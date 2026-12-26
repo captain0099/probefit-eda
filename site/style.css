@@ -56,6 +56,8 @@ ol{padding:0;list-style:none;flex:1;display:grid;grid-template-rows:repeat(9,1fr
 .chapters [aria-current=true]{background:#24493c;color:#f0fadb;font-weight:650}
 .chapters [aria-current=true] time{color:var(--lime)}
 .film-info{font-size:13px;line-height:1.8;color:#a8c4b8;padding:17px 0 21px}
+.quality-row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+#quality{color:#dff3e6;background:#17392f;border:1px solid #527568;border-radius:7px;font:inherit;height:33px;margin-left:4px;padding:0 4px}
 .film-info div{display:flex;gap:23px;color:#d8e8dd}
 .description{color:#d8e7df;font-size:15px;line-height:1.9;max-width:980px}
 #transcript{margin-top:12px;font-size:14px}
@@ -127,5 +129,6 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
  nav{font-size:13px;gap:12px}
  .primary{padding:8px 10px}
  .film-info{font-size:12px}
+ .quality-row{gap:8px 15px}
  #play{width:49px}
 }

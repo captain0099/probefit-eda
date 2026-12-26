@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Script } from 'node:vm';
-import { webFiles } from '../tools/site.mjs';
+import { createHash } from 'node:crypto';
+import { webFiles,firstPaint } from '../tools/site.mjs';
 import { render } from '../tools/render.mjs';
 
 test('the manual video page uses local artifacts, working chapters, and the standalone tool',()=>{
@@ -20,6 +21,19 @@ test('the manual video page uses local artifacts, working chapters, and the stan
     assert.match(files['ProbeFit.zh-CN.srt'],/00:02:28,000/);
   }
 });
+test('the first screen is one document and videos wait for deliberate playback',()=>{
+  const files=webFiles();
+  const html=firstPaint({...files,'poster-1024.webp':Buffer.from('dummy poster')});
+  assert.match(html,/poster="data:image\/webp;base64,/);
+  assert.match(html,/preload="none"/);
+  assert.doesNotMatch(html,/src="player\.js"|href="style\.css"|src="mark\.svg"/);
+  for(const tag of ['script','style']){
+    const source=html.split('<'+tag+'>')[1].split('</'+tag+'>')[0];
+    const hash=createHash('sha256').update(source).digest('base64');
+    assert.ok(html.includes(tag+"-src 'sha256-"+hash+"'"));
+  }
+});
+
 test('caption times cover the entire talk without gaps or overlaps',()=>{
   const files=webFiles();
   const time=s=>s.split(':').reduce((r,n)=>r*60+Number(n),0);

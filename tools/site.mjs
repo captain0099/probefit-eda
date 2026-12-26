@@ -1,5 +1,5 @@
 // Package the public demonstration. The only media read from outside this
-// checkout are the two enumerated, byte-checked assets from the pages branch.
+// checkout are the enumerated, byte-checked assets from the pages branch.
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -11,7 +11,9 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const read=name=>readFileSync(join(root,'site',name),'utf8').replace(/\r\n/g,'\n');
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const media={
-  'ProbeFit-demo.mp4':'497467798840bb77e443b4250cfa322b996eac4c1a90d9e9bc15e3e9fbfb0a86',
+  'ProbeFit-demo.mp4':'c61ee21fdc5f94fccc8114de7b5832090374bf346784fd4e7a1aa46558f96c31',
+  'ProbeFit-web.mp4':'80df92b5dd58d6d198c84b33d84837475d21f31a72295887853dd1bd60f7f7a4',
+  'poster-1024.webp':'59aae78dda9e268d085e9578aef447b3fd9e3fe52497ce5d01f953a0a5bbc628',
   'poster.jpg':'bfcee4da05a2931babb1e203a2341da8ba1344c7cf82f11bd1c043dbc3def1bf'
 };
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -35,7 +37,24 @@ export function webFiles(branch='prototype'){
   return { 'index.html':html,'style.css':read('style.css'),'player.js':read('player.js'),'mark.svg':read('mark.svg'),
     'ProbeFit.html':render(),'ProbeFit.zh-CN.vtt':vtt,
     'ProbeFit.zh-CN.srt':'\ufeff'+body.join('\n\n').replaceAll(/(\d\d:\d\d:\d\d)\./g,'$1,'),
-    '.nojekyll':'','.gitattributes':'* text=auto eol=lf\n*.jpg binary\n*.mp4 binary\n' };
+    '.nojekyll':'','.gitattributes':'* text=auto eol=lf\n*.jpg binary\n*.webp binary\n*.mp4 binary\n' };
+}
+
+// One request before the visitor presses play, even on a distant CDN.
+export function firstPaint(files){
+  const js=files['player.js'],css=files['style.css'];
+  if(/<\/script/i.test(js)||/<\/style/i.test(css))throw Error('Unexpected tag');
+  const permit=s=>"'sha256-"+createHash('sha256').update(s).digest('base64')+"'";
+  const icon='data:image/svg+xml;base64,'+Buffer.from(files['mark.svg']).toString('base64');
+  return files['index.html']
+    .replace("img-src 'self'","img-src 'self' data:")
+    .replace("style-src 'self'","style-src "+permit(css))
+    .replace("script-src 'self'","script-src "+permit(js))
+    .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>')
+    .replace('<script defer src="player.js"></script>','')
+    .replace('</body>',()=>'<script>'+js+'</script>\n</body>')
+    .replaceAll('"mark.svg"','"'+icon+'"')
+    .replace('poster="poster.jpg"','poster="data:image/webp;base64,'+files['poster-1024.webp'].toString('base64')+'"');
 }
 
 export function buildSite(dir,branch){
@@ -45,6 +64,7 @@ export function buildSite(dir,branch){
     if(hash(bytes)!==expected)throw Error('演示文件与已核验版本不一致，已停止打包。'+file);
     payload[file]=bytes;
   }
+  payload['index.html']=firstPaint(payload);
   payload['SHA256SUMS.txt']=Object.keys(payload).filter(n=>!n.startsWith('.')).sort()
     .map(file=>hash(payload[file])+'  '+file+'\n').join('');
   mkdirSync(join(root,'out'),{recursive:true});

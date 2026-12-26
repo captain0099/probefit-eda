@@ -34,8 +34,8 @@
     </div>
     <div class="theater">
       <div class="film">
-        <video id="film" poster="poster.jpg" controls playsinline preload="metadata" width="1920" height="1080" aria-label="ProbeFit 针位复核，两分二十八秒普通话演示，画面带中文字幕">
-          <source src="ProbeFit-demo.mp4" type="video/mp4">
+        <video id="film" poster="poster.jpg" controls playsinline preload="none" width="1920" height="1080" aria-label="ProbeFit 针位复核，两分二十八秒普通话演示，画面带中文字幕">
+          <source src="ProbeFit-web.mp4" type="video/mp4">
           <a href="ProbeFit-demo.mp4">打开 MP4</a>
         </video>
         <button id="play" type="button" aria-label="播放演示" hidden><svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 5 27 16 9 27Z"/></svg></button>
@@ -57,8 +57,11 @@
       </aside>
     </div>
     <div class="film-info">
-      <span>1080p　·　普通话合成旁白　·　中文字幕</span>
-      <div><a href="ProbeFit.zh-CN.srt" download>下载字幕</a><a href="ProbeFit-demo.mp4" download>下载视频 ↓</a></div>
+      <span class="quality-row"><label id="switcher" hidden>清晰度 <select id="quality">
+        <option value="ProbeFit-web.mp4">720p · 9.8 MB</option>
+        <option value="ProbeFit-demo.mp4">1080p · 25.8 MB</option>
+      </select></label> 普通话合成旁白　·　中文字幕</span>
+      <div><a href="ProbeFit.zh-CN.srt" download>下载字幕</a><a href="ProbeFit-demo.mp4" download>下载 1080p 视频 ↓</a></div>
     </div>
     <p class="description">给硬件和测试工程师的改版复核演示。用嘉立创 EDA 专业版的五张自制 PCB，查清每根旧针会碰到哪条网络，试算两版可共用的针位，再把导出的针表放回两版验证。板图由编辑器导出，操作画面来自工具实录，探针动作是三维示意。样板尚未打样。</p>
     <p id="play-error" hidden>播放器未能载入。可<a href="ProbeFit-demo.mp4" download>保存 MP4</a>后在本机播放，或展开下方的文字稿。</p>
