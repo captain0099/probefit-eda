@@ -4,6 +4,7 @@ import { resolve, join, dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { audit, VERSION } from './src/audit.mjs';
+import { checkBrief, studyBrief, errorBrief } from './src/brief.mjs';
 import { loadBoard, loadJSON, textFile } from './src/files.mjs';
 import { parseProbes, mm6 } from './src/csv.mjs';
 import { guard, InputError } from './src/registration.mjs';
@@ -17,9 +18,9 @@ const usage=[
   '  node cli.mjs inspect <工程或 PCB> [--board 名称] [--out 新目录] [--json]',
   '  node cli.mjs check <旧工程或 PCB> [新工程或 PCB] --plan 配置.json',
   '     [--from 旧板名] [--to 新板名] [--csv 实测针表] [--out 新目录]',
-  '     [--pin 针号] [--gate unchanged|dual|coverage] [--json]',
+  '     [--pin 针号] [--gate unchanged|dual|coverage] [--json|--brief]',
   '  node cli.mjs study <旧工程或 PCB> [新工程或 PCB] --plan 配置.json',
-  '     [--from 旧板名] [--to 新板名] [--csv 实测针表] [--out 新目录] [--json]',
+  '     [--from 旧板名] [--to 新板名] [--csv 实测针表] [--out 新目录] [--json|--brief]',
   '     --parameter toleranceMm|maxMoveMm|radiusMm|minPitchMm|moveStepMm --values 0.05,0.10,0.16',
   '  node cli.mjs locate <完整报告.json> --pin 针号 --which source|hit|target|shared|reference [--pad 焊盘键]',
   '     --editor 专业版可执行文件绝对路径 --session 副本会话ID [--mark] [--json]',
@@ -28,6 +29,7 @@ const usage=[
   '  node tools/demo.mjs',
   '',
   '支持 .eprj3 文件夹、工程索引和 .epcb2。未给出第二个工程时，在同一工程中选板。',
+  'check 和 study 支持 --brief 输出精简 JSON。带 --pin 会附单针设计信息，--out 仍写完整报告。',
   '不带 --out 只向终端打印。输出目录必须尚不存在，以免混用两次结果。',
   '退出码 0 计算完成并满足指定条件，2 输入或输出错误，3 未通过 --gate，1 内部错误。',
   '例  node cli.mjs check examples/PF-Link --from A_Base --to C_ECO --plan examples/plan.json --pin TP03'
@@ -122,7 +124,7 @@ async function check([first,second],v) {
     }
     if(v.parameter==='radiusMm'&&result.fixedRadii)lines.push('其中 '+result.fixedRadii+' 根针使用 CSV 给定半径，不随默认半径改变。');
     lines.push('判定、分配或目标有变化的针数  '+result.changes.filter(r=>r.changed).length);
-    return {code:0,data:result,text:lines.join('\n')};
+    return {code:0,data:v.brief?studyBrief(result):result,text:lines.join('\n')};
   }
   const {report,fixture}=packageReview(a,b,audit(a,b,plan,measured));
   const focus=v.pin?report.rows.find(r=>r.id===v.pin):null;
@@ -138,7 +140,7 @@ async function check([first,second],v) {
     files['report.json']=pretty(report);
     writeNew(v.out,files);
   }
-  return {code:passed?0:3,data:report,text:printCheck(report,focus,passed,v.gate)};
+  return {code:passed?0:3,data:v.brief?checkBrief(report,focus):report,text:printCheck(report,focus,passed,v.gate)};
 }
 
 export async function execute(args){
@@ -150,9 +152,11 @@ export async function execute(args){
     ...(cmd==='study'?['parameter','values']:['gate','pin'])];
   for(const k of keys)options[k]={type:'string'};
   if(cmd==='locate')options.mark={type:'boolean'};
+  if(cmd==='check'||cmd==='study')options.brief={type:'boolean'};
   let positionals,values,tokens;
   try { ({positionals,values,tokens}=parseArgs({args:rest,options,allowPositionals:true,tokens:true})); }
   catch(e){ throw new InputError('ARGS',e.message); }
+  guard(!(values.json&&values.brief),'ARGS','--brief 和 --json 请选择一种输出方式。');
   const names=tokens.filter(t=>t.kind==='option').map(t=>t.name);
   guard(names.length===new Set(names).size&&Object.values(values).every(Boolean),'ARGS','参数不能重复或留空。');
   if(cmd==='locate'){
@@ -168,14 +172,14 @@ export async function execute(args){
 }
 
 async function main(args){
-  const json=args.includes('--json');
+  const brief=args.includes('--brief'),json=brief||args.includes('--json');
   try {
     const r=await execute(args);
     console.log(json?JSON.stringify(r.data):r.text);
     process.exitCode=r.code;
   } catch(error) {
     const details={code:error.code||'INTERNAL',message:error.message,details:error.details??{}};
-    if(json)console.error(JSON.stringify({error:details}));
+    if(json)console.error(JSON.stringify(brief?errorBrief(details.code):{error:details}));
     else console.error('['+details.code+'] '+details.message);
     process.exitCode=error instanceof InputError||error.syscall?2:1;
   }

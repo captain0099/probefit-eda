@@ -141,6 +141,7 @@ function openExport(){
   const actionList=[
     ['moves','逐针复核清单','CSV · 坐标区分治具与新版，包含判定、余量、建议与记录行号。',()=>download(basename+'-moves.csv',PF.exports.reviewCSV(report),'text/csv')],
     ['fixture','整套双版共针表',fixture?'CSV · 已将实际导出坐标回读两版。可重新导入，仍需实物验证。':report.verification.message,()=>download(basename+'-dual.csv',fixture,'text/csv')],
+    ['brief','试用统计摘要','JSON · 仅含统计和状态，不含文件名、坐标、网络或针号。数量也可能敏感，分享前请检查。',()=>download('ProbeFit-brief.json',prettyJSON(PF.brief.checkBrief(report)),'application/json')],
     ['json','完整结果','JSON · 包含设置、基准残差、逐针证据和回读结论。',()=>download(basename+'.json',prettyJSON(report),'application/json')],
     ['html','交互式离线报告','HTML · 含板图、网络与针表。文件保存在本机，请注意保密。',()=>download(basename+'.html',savedHTML(),'text/html')],
     ['plan','复核配置','JSON · 供 CLI 或下次导入使用，不含针表。',()=>download('plan.json',prettyJSON(plan),'application/json')],

@@ -1,0 +1,4 @@
+interface:
+  display_name: "ProbeFit 针位复核"
+  short_description: "在本机比较嘉立创 EDA 两版 PCB，核对原针落点并试算共针条件"
+  default_prompt: "使用 $probefit-eda 核对 PF-Link 的 A、C 两版板图，解释 TP03 的错网和移针建议能否用于混测。"

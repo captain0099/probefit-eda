@@ -9,7 +9,7 @@ import { VERSION } from '../src/audit.mjs';
 // with node --test and makes the packaged HTML usable directly on file://.
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root),'utf8').replace(/\r\n/g,'\n');
-const modules=['registration','geometry','grid','holes','eda','csv','matching','pitch','plan','contacts','audit','exports','study'];
+const modules=['registration','geometry','grid','holes','eda','csv','matching','pitch','plan','contacts','audit','exports','study','brief'];
 function packModule(name){
   const exports=[];
   const code=read('src/'+name+'.mjs')

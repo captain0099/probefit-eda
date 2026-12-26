@@ -2,7 +2,7 @@
 
 **板子改版后，旧针床还能用吗？如果两版要混测，针该往哪儿移？**
 
-[看 2 分 28 秒普通话演示](https://captain0099.github.io/probefit-eda/)　·　[打开工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[做五项试用任务](https://captain0099.github.io/probefit-eda/#try)　·　[目标验收表](docs/acceptance.md)　·　[原生板图核对](docs/native/)
+[看 2 分 28 秒普通话演示](https://captain0099.github.io/probefit-eda/)　·　[打开工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[做五项试用任务](https://captain0099.github.io/probefit-eda/#try)　·　[目标验收表](docs/acceptance.md)　·　[原生板图核对](docs/native/)　·　[Agent 用法](docs/agent.md)
 
 同一根旧针，过去接 3V3，现在可能碰到 GND。ProbeFit 读入嘉立创 EDA 专业版的两份 PCB，按定位孔对齐，逐针核对网络、探测面和接触余量。旧针落空时，优先寻找两版都能接触的坐标。只能给新版用的建议单独列出。
 
@@ -142,6 +142,10 @@ P13,VREF,27.94,6.096,bottom,0.2,TP13
 **5. 识别临界值。** 当原针或建议点有一项余量的绝对值 ≤ 0.002 mm，页面可点「查看临界针」，CSV 的 `within_2um_of_limit` 列出相关项。2 µm 是本项目提醒核对输入精度的范围，沿用四层板的数值比对阈值。它不改变任何通过条件，也不代表治具的实际精度。校验值按 PCB 文件原始字节计算，可在「配准明细」中核对同名版本。
 
 **6. 接入脚本。** 加 `--json` 获取结构化结果。`--gate unchanged` 要求旧针全数不动，`dual` 要求共针表通过回读，`coverage` 只要求新版全覆盖。未指定条件时，正常算完退出 0，即使报告中仍有错网。指定条件未满足退出 3，输入、定位或输出错误退出 2，内部错误退出 1。
+
+## 让本地 Agent 核算
+
+给能运行本地命令的助手指定 [中文 Skill](skills/probefit-eda/SKILL.md) 和本仓库根目录。也可直接照着[命令与预期结果](docs/agent.md)运行。使用 `--brief` 先读统计摘要。混测要看 `verification.ok`，仅有新版落点不能代替双版回读。加 `--pin` 会带出指定针的相关设计信息。网页「导出结果」中也可单独保存试用统计摘要。程序不会代发反馈。
 
 ## 验证与限制
 
