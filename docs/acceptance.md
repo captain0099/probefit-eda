@@ -66,3 +66,7 @@ node tools/build.mjs
 0.8.0 在 [446337b](https://github.com/captain0099/probefit-eda/tree/446337b) 换用按问题检索示范的方式。四个版本的 Node.js 均通过 113 项测试和六组演示。试用包 SHA-256 同为 `5da326c860ca03afd919339e8a545a323394f6ed932966405317ce8e4b9fee8c`。CLI 的 7 项分类和 1 项拦截详见[0.8.0 实测](models-080/)。控制用例之外的[24 句对照](phrasing/)也有错判，不能由模型替工程师选定放行条件。
 
 同一问答程序的 [9ca7953](https://github.com/captain0099/probefit-eda/tree/9ca7953) 增加定位孔换号对照。用未登录的 Git 下载这个提交，按 README 跑 12 条命令，返回值与说明相符。Node.js 20.20.2、22.24.0、24.24.0、26.13.1 各通过 123 项测试和六组演示，生成的 ZIP 与浏览器下载的 [9ad6e72 发布文件](https://github.com/captain0099/probefit-eda/blob/9ad6e72/ProbeFit-trial.zip) 内容一致，SHA-256 为 `4081ea8e2a5a3cb68b73e9dd9af2e4dd7b890fa9e39657bd6f70c4ec0d32f545`。解压后，校验单中的 22 个文件逐项相符。
+
+同日，0.9.0 增加双针联调和按问法逐项回看。用未登录的 Git 下载 [57db1ba](https://github.com/captain0099/probefit-eda/tree/57db1ba)，重跑 README 的 12 条检查命令和六组演示，核对 PC 端编辑器的 179 个焊盘。上述四个版本的 Node.js 各通过 135 项测试，生成的 ZIP 均与浏览器从 [6834f9f](https://github.com/captain0099/probefit-eda/blob/6834f9f/ProbeFit-trial.zip) 对应公开页下载的 ZIP 一致，SHA-256 为 `4ccd54be581d955a65fe6d43b653662761e1954cda9dfe9754e032754642311f`。解压后 26 个文件通过清单核对。在新下载的源码中实跑 [Qwen3 1.7B](models/qwen3-17.json)，八项检查的选项、输入和工程数据与首次记录一致。
+
+在 375 像素宽的浏览器中打开这一版公开页面，逐个选择 8 道验收题，对照当时 8 个模型的原始记录。另逐一选择 32 个模拟提问，核对 7 款模型、2 版程序的 448 个答案。在双针详情中逐组查看 4.245 mm 下的 6 种搭配，换成 4.247 mm 后只显示最远组合。此处验证的是网页对存档和计算结果的显示，不计作新增推理或社区用户试用。

@@ -165,7 +165,7 @@ P13,VREF,27.94,6.096,bottom,0.2,TP13
 
 “能用旧针床吗”可能指一根针都不动，也可能允许调一次后混测。可在命令行用 [`ask` 和本机模型](docs/questions.md)选择要核对的条件。程序会分别列出原位、混测、新版覆盖的结果，再说明哪些原位问题导致了当前缺口。模型不接触板图和计算结果，不改参数。使用问答需要另备 llama.cpp 和本地 GGUF 文件。模型即使通过固定用例，也可能把“能不能继续用？”误认为明确要求。可核对[32 条模拟提问中的误判](docs/phrasing/)。对固定要求，直接用 `check --gate` 即可。
 
-[同一版本逐题实测](https://captain0099.github.io/probefit-eda/#models)中，IBM Granite 4.0 1B 和 OpenBMB MiniCPM4 0.5B 都通过了 7 道问题和 1 次异常拦截。换用[另外 24 种说法](docs/phrasing/)时，MiniCPM4 有 3 次误判。[使用说明](docs/questions.md)还保留了一次把“允许挪针”理解成“不调整”的实际结果，以及如何用明确条件复核。
+[逐题实测](https://captain0099.github.io/probefit-eda/#models)只统计当前程序的记录。以 0.9.0 的 OpenBMB MiniCPM4 0.5B 为例，7 次分类和 1 次拦截都符合预期，换用[另外 32 个口语情境](https://captain0099.github.io/probefit-eda/#phrasing)却有 8 次误判。IBM Granite 4.0 1B 在 0.8.0 全部通过，到 0.9.0 答错了 Q04。[使用说明](docs/questions.md)保留了两次“允许挪针”的实际对照和工程复核命令。
 
 ## 验证与限制
 

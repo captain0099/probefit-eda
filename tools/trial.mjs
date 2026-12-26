@@ -49,7 +49,7 @@ export function trialFiles(app=render()){
   return files;
 }
 
-// Plain ZIP32 STORE for a small fixed list (< 1 MiB today). No executable
+// Plain ZIP32 STORE for a small fixed list (about 1 MiB). No executable
 // helpers, compression-version variability, machine paths or local mtimes.
 // 1980-01-01 is the earliest representable DOS date, not a build timestamp.
 const table=Uint32Array.from({length:256},(_,v)=>{
