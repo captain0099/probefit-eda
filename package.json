@@ -1,0 +1,13 @@
+{
+  "name": "probefit-eda",
+  "version": "0.1.0",
+  "private": true,
+  "description": "嘉立创 EDA 改版后的测试治具复用检查",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node tools/demo.mjs",
+    "build": "node tools/build.mjs"
+  }
+}
