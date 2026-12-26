@@ -142,6 +142,30 @@ function polyPath(data,no){
   return result;
 }
 
+// A leftover .epcb2 in pcb/ may belong to a different revision or project.
+// Directly opened PCB files intentionally have no project index to check.
+export function projectMembers(manifest) {
+  const index=manifest?.profile?.pcbs;
+  guard(manifest?.format==='folder'||index,'PROJECT_FORMAT','索引缺少文件夹工程标识。');
+  if(index===undefined)return null;
+  guard(index&&typeof index==='object'&&!Array.isArray(index),'PROJECT_FORMAT','工程中的 PCB 索引格式无效。');
+  const members=new Set();
+  for(const [key,entry] of Object.entries(index)){
+    guard(key&&entry&&typeof entry==='object'&&!Array.isArray(entry)&&
+      (entry.uuid===undefined||entry.uuid===key),'PROJECT_FORMAT','工程中的 PCB 标识不一致，请先在编辑器核对。');
+    members.add(key);
+  }
+  return members;
+}
+
+export function checkMembership(board,members,project) {
+  board.project=project??null;
+  if(!project)return board;
+  if(!members)board.warnings.push('工程没有 PCB 清单，无法核对文件归属，请人工确认板图和版本。');
+  else guard(members.has(board.uuid),'PROJECT_MISMATCH',board.filename+' 的 PCB 标识不在 '+project+' 的索引内，请核对版本后再导入。',{pcb:board.uuid});
+  return board;
+}
+
 export function parseBoard(text,filename='PCB.epcb2'){
   const {live,count,tombstones,stale}=readDocuments(text);
   const candidates=live.filter(d=>d.type==='PCB');

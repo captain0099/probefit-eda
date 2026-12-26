@@ -116,17 +116,19 @@ function openInput(){
     pending++;next.disabled=true;
     try {
       const list=[...files];
+      let project=null,members=null;
       if(folder){
         const manifests=list.filter(f=>/^[^/]+\/[^/]+\.eprj3$/i.test(f.webkitRelativePath));
         if(manifests.length!==1)throw Error('请选择直接含一个 .eprj3 索引与 pcb 子目录的工程根目录。');
         const manifest=JSON.parse(await readLocal(manifests[0],4194304));
-        if(manifest?.format!=='folder'&&!manifest?.profile?.pcbs)throw Error('工程索引不完整。');
+        project=manifests[0].name;
+        members=PF.eda.projectMembers(manifest);
       }
       const valid=list.filter(f=>folder?/^[^/]+\/pcb\/[^/]+\.epcb2$/i.test(f.webkitRelativePath):/\.epcb2$/i.test(f.name));
       if(!valid.length)throw Error('没有读到 PCB，请选择 .epcb2 文件或完整的工程根目录。');
       const total=[...valid,...buffer.map(i=>i.file)].reduce((n,f)=>n+f.size,0);
       if(total>192*1024*1024)throw Error('本次所选文件合计超过 192 MiB，可分别选两份 PCB 或使用 CLI。');
-      const options=valid.map(f=>({file:f,label:(f.webkitRelativePath||f.name),project:folder?list.find(i=>i.name.toLowerCase().endsWith('.eprj3')).name:null}));
+      const options=valid.map(f=>({file:f,label:(f.webkitRelativePath||f.name),project,members}));
       const prev=buffer.length;
       buffer.push(...options);
       for(const id of ['load-a','load-b']){
@@ -148,8 +150,7 @@ function openInput(){
     try {
       async function parse(entry){
         const b=PF.eda.parseBoard(await readLocal(entry.file),entry.file.name);
-        b.project=entry.project;
-        return b;
+        return PF.eda.checkMembership(b,entry.members,entry.project);
       }
       const i=Number($('load-a').value),j=Number($('load-b').value);
       const a=await parse(buffer[i]),b=i===j?a:await parse(buffer[j]);

@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync, realpathSync, statSync, existsSync, lstatSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
-import { parseBoard, MAX_FILE } from './eda.mjs';
+import { parseBoard, MAX_FILE, projectMembers, checkMembership } from './eda.mjs';
 import { guard } from './registration.mjs';
 
 export function textFile(input,limit=MAX_FILE) {
@@ -41,19 +41,18 @@ export function findPCB(input, selection) {
   }
   guard(ext==='.eprj3','FILE_TYPE','请使用 .eprj3 文件夹工程或 .epcb2 文件。');
   const manifest=loadJSON(path);
-  guard(manifest?.format==='folder'||manifest?.profile?.pcbs,'PROJECT_FORMAT','索引缺少文件夹工程标识。');
+  const members=projectMembers(manifest);
   const dir=join(dirname(path),'pcb');
   guard(existsSync(dir)&&lstatSync(dir).isDirectory()&&!lstatSync(dir).isSymbolicLink(),
     'PCB_FOLDER','找不到同级 pcb 目录，请完整复制工程文件夹。');
   const files=names(dir,'.epcb2');
   const matched=selection?files.filter(f=>f===selection||f.slice(0,-6)===selection):files;
   guard(matched.length===1,'PCB_CHOICE','请明确选择一张 PCB。可选文件 '+(files.join('、')||'无'),{files});
-  return {path:join(dir,matched[0]),project:basename(path)};
+  return {path:join(dir,matched[0]),project:basename(path),members};
 }
 
 export function loadBoard(input, selection){
-  const {path,project}=findPCB(input,selection);
+  const {path,project,members}=findPCB(input,selection);
   const pcb=parseBoard(textFile(path),basename(path));
-  pcb.project=project;
-  return pcb;
+  return checkMembership(pcb,members,project);
 }

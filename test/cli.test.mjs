@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { mkdirSync, mkdtempSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync, existsSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
@@ -27,6 +27,25 @@ test('inspect each board by project, index and direct source',t=>{
     assert.equal(one.status,0,one.stderr);
     assert.deepEqual(JSON.parse(one.stdout).boards[0].stats,boards[0].stats);
   }
+});
+
+test('a stale board under pcb/ cannot impersonate an indexed revision',t=>{
+  const dir=privateDir(t),pcb=join(dir,'pcb'),index=join(dir,'lab.eprj3');
+  mkdirSync(pcb);
+  const path=join(pcb,'A_Base.epcb2');
+  copyFileSync(join(root,project,'pcb','A_Base.epcb2'),path);
+  const manifest=JSON.parse(readFileSync(join(root,project,'PF-Link.eprj3'),'utf8'));
+  const key=Object.keys(manifest.profile.pcbs).find(k=>manifest.profile.pcbs[k].title==='A_Base');
+  delete manifest.profile.pcbs[key];
+  writeFileSync(index,JSON.stringify(manifest));
+  const result=cmd('inspect',dir,'--json');
+  assert.equal(result.status,2);
+  assert.equal(JSON.parse(result.stderr).error.code,'PROJECT_MISMATCH');
+  assert.equal(cmd('inspect',path).status,0);
+  writeFileSync(index,JSON.stringify({format:'folder',profile:{pcbs:{x:{uuid:'y'}}}}));
+  assert.equal(JSON.parse(cmd('inspect',dir,'--json').stderr).error.code,'PROJECT_FORMAT');
+  writeFileSync(index,JSON.stringify({format:'folder'}));
+  assert.match(cmd('inspect',dir).stdout,/无法核对文件归属/);
 });
 
 test('gate, human explanation and refusal of stale outputs',t=>{
