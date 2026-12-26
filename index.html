@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="ProbeFit 用嘉立创 EDA 专业版的两张 PCB 复核旧治具，检查原位错网、测点换面和双版共针余量。#嘉立创EDA AI生态热身赛">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'sha256-VzKtVYlJQ6crmg53i8jvTtnfd+Xzuc5ACkmvMVqwUi0='; script-src 'sha256-NMIgXYc9PC1MhY+ynWfmB/8wGYfaH7aI+64N3LcL27M='; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'sha256-uC91aIuWfCmcT81DSZndC0ki93AY09RAVnXzNjgkeac='; script-src 'sha256-WrkDYd+I5hX+17Q61W3rUCu4m6wwWWW6NN0HFjV7YoY='; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ProbeFit 针位复核｜改版治具复用与双版共针求解</title>
 <style>:root{
   color-scheme:light;
@@ -39,7 +39,7 @@ nav{gap:30px;font-size:14px;font-weight:600}
 .quiet{color:#d7e4db}
 .primary,.file,.go{display:inline-flex;align-items:center;gap:15px;font-weight:700;border-radius:8px;padding:10px 17px;white-space:nowrap}
 .primary{color:#0a2921;background:var(--lime)}
-.primary:hover,#play:hover{background:#dafea3}
+.primary:hover,#play:hover,#play-mask:hover{background:#dafea3}
 .show{padding:clamp(27px,3vw,46px) 0 38px;background:radial-gradient(ellipse at 95% 10%,#163c34,transparent 60%),linear-gradient(to bottom,#0c2421,#0b211e)}
 .heading{padding-bottom:25px;gap:12px;align-items:flex-end}
 .overline,.minor{letter-spacing:1px;font-size:13px;font-weight:600}
@@ -51,8 +51,8 @@ h1{font-size:clamp(26px,2.55vw,38px);font-weight:700;line-height:1.3;margin-top:
 .theater{display:grid;grid-template-columns:minmax(0,1fr) clamp(269px,23vw,320px);border-radius:17px;background:#132f2b;overflow:hidden;border:1px solid #3e5c54;box-shadow:0 14px 36px #02130f2e}
 .film{position:relative;display:flex;align-items:center;background:#020907}
 video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#071715}
-#play{position:absolute;left:69%;top:50%;transform:translate(-50%,-50%);width:clamp(62px,6vw,87px);aspect-ratio:1;display:grid;place-items:center;background:var(--lime);border:0;border-radius:50%;box-shadow:0 0 0 9px #08211b4d,0 6px 26px #02100c73}
-#play svg{fill:var(--ink);width:50%}
+#play,#play-mask{position:absolute;left:69%;top:50%;transform:translate(-50%,-50%);width:clamp(62px,6vw,87px);aspect-ratio:1;display:grid;place-items:center;background:var(--lime);border:0;border-radius:50%;box-shadow:0 0 0 9px #08211b4d,0 6px 26px #02100c73}
+#play svg,#play-mask svg{fill:var(--ink);width:50%}
 .chapters{display:flex;flex-direction:column;padding:9px 13px 14px;min-height:0;min-width:0;border-left:1px solid #3c564e}
 .cap{padding:12px 13px 14px;color:#eef7f1;font-size:17px}
 .cap span,.chapters time,.text-track time,.num{font-family:Consolas,monospace}
@@ -143,7 +143,7 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
  .primary{padding:8px 10px}
  .film-info{font-size:12px}
  .quality-row{gap:8px 15px}
- #play{width:49px}
+ #play,#play-mask{width:49px}
 }
 
 .models{border-top:1px solid var(--line);padding-top:40px}
@@ -243,7 +243,41 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
  #word-log th:first-child{width:42%}
  #word-answer:not(:empty){padding:11px}
 }
-</style>
+
+
+#opening{margin-top:20px;border-block:1px solid #47645a;scroll-margin-top:20px}
+#opening>summary{padding:16px 2px;line-height:1.75;font-weight:650;color:#ebf6ee}
+.duration{display:inline-block;font:600 14px/1.5 Consolas,monospace;padding:1px 9px;border-radius:6px;background:#1b463b;color:var(--mint);margin:0 7px 0 4px;vertical-align:1px}
+.opening-content{display:grid;align-items:center;grid-template-columns:minmax(0,2fr) minmax(255px,1fr);gap:clamp(24px,3.5vw,56px);padding:16px 0 6px}
+#opening .film{overflow:hidden;border-radius:13px;border:1px solid #446a5c}
+#opening .film-info{padding-bottom:6px}
+.opening-notes{padding-right:3px}
+.opening-notes h2{color:#ecf8ea;font-size:clamp(20px,2vw,27px);line-height:1.4;letter-spacing:0;margin:0 0 9px}
+.opening-notes p{font-size:15px;color:#d1e5db;line-height:1.78;margin:0 0 16px}
+.opening-source{display:inline-block;color:var(--mint);font-size:14px;margin-left:16px;white-space:nowrap}
+.mask-script{margin:10px 0 20px}
+#mask-error a,.mask-script summary{color:var(--mint)}
+@media(max-width:960px){
+ .opening-content{grid-template-columns:1fr;gap:15px;padding-top:6px}
+ .opening-notes p{font-size:14px;margin-bottom:12px}
+ .opening-notes .primary{font-size:14px}
+ #opening>summary{font-size:15px}
+}
+@media(max-width:490px){
+ #opening>summary{font-size:14px}
+ #opening .film-info div{gap:14px}
+ .opening-source{margin-left:9px}
+}
+
+.mobile-caption{display:none}
+.text-track p.is-spoken{background:#22483b;color:white;border-radius:6px}
+.text-track time button{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:6px 3px;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:760px){
+ .mobile-caption{display:flex;align-items:center;justify-content:center;padding:9px 15px;color:#f6fcf5;background:#061b17;min-height:4.2em;line-height:1.55;font-size:16px;text-align:center;text-wrap:balance}
+ #opening .mobile-caption{border-radius:10px;margin-top:5px}
+ .text-track p{gap:10px}
+ .text-track time button{min-height:40px}
+}</style>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CiAgPHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiByeD0iMTEiIGZpbGw9IiNjOGY2NzciLz4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiMxMDJlMjkiIHN0cm9rZS13aWR0aD0iMi42IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMTEiLz48cGF0aCBkPSJNMjAgNXY3bTAgMTZ2N001IDIwaDdtMTYgMGg3TTEzIDI3bDctNyIvPgogICAgPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMy4xIiBmaWxsPSIjMTAyZTI5Ii8+CiAgPC9nPgo8L3N2Zz4K" type="image/svg+xml">
 
 </head>
@@ -304,37 +338,83 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
     <p id="play-error" hidden>播放器未能载入。可<a href="ProbeFit-demo.mp4" download>保存 MP4</a>后在本机播放，或展开下方的文字稿。</p>
     <details id="transcript">
       <summary>查看视频文字稿</summary>
-      <div class="text-track"><p><time>00:00</time>电路板改版了，原来那套测试用的探针还能接着用吗？</p>
-<p><time>00:06</time>看 3 号测试点，原来接 3.3 伏。</p>
-<p><time>00:09</time>新版位置没动，却改成了接地。</p>
-<p><time>00:12</time>把这两张板图放在一起，留意第 3 个测试点下面的文字。</p>
-<p><time>00:17</time>5 个版本都检查过了，179 个焊盘的坐标全都对得上。</p>
-<p><time>00:23</time>选中整个工程，导进来。</p>
-<p><time>00:28</time>选 A 版和 C 版，再导入旧板的测试点表。</p>
-<p><time>00:32</time>先把这 4 个孔对齐。</p>
-<p><time>00:37</time>没标测试点也没关系，可以直接在图上点选。</p>
-<p><time>00:42</time>先看 B 版。整块板转了 90 度，原点也变了。</p>
-<p><time>00:47</time>按这 4 个孔对齐，16 根针都能留在原位。</p>
-<p><time>00:51</time>到了 C 版，7 根可以不动。再挪 2 根，两版就能共用 9 根。</p>
-<p><time>00:56</time>点开 3 号针，原位会碰到地线，得往右移到 4 号点。</p>
-<p><time>01:01</time>展开这里，两张图的原始坐标都能查到。</p>
-<p><time>01:06</time>2 号点换到底面了，没法从上面测。</p>
-<p><time>01:09</time>最后 2 根针只剩 1 个可用的位置，只能分给 1 根。</p>
-<p><time>01:14</time>有针位没解决，就不能导出整套针表。</p>
-<p><time>01:17</time>再看 E 版，只动了两个点。能用同一套针来测吗？</p>
-<p><time>01:22</time>1 号点往右挪了一点。要是跟着它走，旧板就测不到了。</p>
-<p><time>01:27</time>把针移到正中间，两边都能碰到，还各留了一点余量。</p>
-<p><time>01:32</time>再看这张表。每改一次公差，就重新检查 16 根针。</p>
-<p><time>01:37</time>看这里。公差调大以后，中间那块区域消失了。</p>
-<p><time>01:41</time>1 号针只能测新版了，还剩 15 根。</p>
-<p><time>01:45</time>把公差调回去，这次就能导出完整的表格了。</p>
-<p><time>01:49</time>看第一行，算出来的新位置已经写进去了。</p>
-<p><time>01:55</time>用这张表再算一遍。旧板 16 根，新板 16 根，都通过了。</p>
-<p><time>02:00</time>再看另一种情况。4 个孔里有 1 个动了，怎么也对不齐。</p>
-<p><time>02:06</time>这时就得停下来，先看看 2 号孔出了什么问题。</p>
-<p><time>02:10</time>这 6 个例子你都可以自己试一遍。每根针落在哪里，也可以单独检查。</p>
-<p><time>02:16</time>从选点到重新检查，刚才都演示了。板子还没有做出来。</p>
-<p><time>02:22</time>最后还要看实物，针能不能碰到，有没有东西挡住，接触好不好。</p></div>
+      <div class="text-track"><p><time>00:00</time><span data-begin="0" data-end="6">电路板改版了，原来那套测试用的探针还能接着用吗？</span></p>
+<p><time>00:06</time><span data-begin="6" data-end="9">看 3 号测试点，原来接 3.3 伏。</span></p>
+<p><time>00:09</time><span data-begin="9" data-end="12">新版位置没动，却改成了接地。</span></p>
+<p><time>00:12</time><span data-begin="12" data-end="17.5">把这两张板图放在一起，留意第 3 个测试点下面的文字。</span></p>
+<p><time>00:17</time><span data-begin="17.5" data-end="23.5">5 个版本都检查过了，179 个焊盘的坐标全都对得上。</span></p>
+<p><time>00:23</time><span data-begin="23.5" data-end="28">选中整个工程，导进来。</span></p>
+<p><time>00:28</time><span data-begin="28" data-end="32.5">选 A 版和 C 版，再导入旧板的测试点表。</span></p>
+<p><time>00:32</time><span data-begin="32.5" data-end="37">先把这 4 个孔对齐。</span></p>
+<p><time>00:37</time><span data-begin="37" data-end="42">没标测试点也没关系，可以直接在图上点选。</span></p>
+<p><time>00:42</time><span data-begin="42" data-end="47">先看 B 版。整块板转了 90 度，原点也变了。</span></p>
+<p><time>00:47</time><span data-begin="47" data-end="51">按这 4 个孔对齐，16 根针都能留在原位。</span></p>
+<p><time>00:51</time><span data-begin="51" data-end="56">到了 C 版，7 根可以不动。再挪 2 根，两版就能共用 9 根。</span></p>
+<p><time>00:56</time><span data-begin="56" data-end="61.5">点开 3 号针，原位会碰到地线，得往右移到 4 号点。</span></p>
+<p><time>01:01</time><span data-begin="61.5" data-end="66">展开这里，两张图的原始坐标都能查到。</span></p>
+<p><time>01:06</time><span data-begin="66" data-end="69.5">2 号点换到底面了，没法从上面测。</span></p>
+<p><time>01:09</time><span data-begin="69.5" data-end="74">最后 2 根针只剩 1 个可用的位置，只能分给 1 根。</span></p>
+<p><time>01:14</time><span data-begin="74" data-end="77.5">有针位没解决，就不能导出整套针表。</span></p>
+<p><time>01:17</time><span data-begin="77.5" data-end="82">再看 E 版，只动了两个点。能用同一套针来测吗？</span></p>
+<p><time>01:22</time><span data-begin="82" data-end="87">1 号点往右挪了一点。要是跟着它走，旧板就测不到了。</span></p>
+<p><time>01:27</time><span data-begin="87" data-end="92">把针移到正中间，两边都能碰到，还各留了一点余量。</span></p>
+<p><time>01:32</time><span data-begin="92" data-end="97">再看这张表。每改一次公差，就重新检查 16 根针。</span></p>
+<p><time>01:37</time><span data-begin="97" data-end="101.8">看这里。公差调大以后，中间那块区域消失了。</span></p>
+<p><time>01:41</time><span data-begin="101.8" data-end="105.3">1 号针只能测新版了，还剩 15 根。</span></p>
+<p><time>01:45</time><span data-begin="105.3" data-end="109.8">把公差调回去，这次就能导出完整的表格了。</span></p>
+<p><time>01:49</time><span data-begin="109.8" data-end="115">看第一行，算出来的新位置已经写进去了。</span></p>
+<p><time>01:55</time><span data-begin="115" data-end="120.5">用这张表再算一遍。旧板 16 根，新板 16 根，都通过了。</span></p>
+<p><time>02:00</time><span data-begin="120.5" data-end="126">再看另一种情况。4 个孔里有 1 个动了，怎么也对不齐。</span></p>
+<p><time>02:06</time><span data-begin="126" data-end="130">这时就得停下来，先看看 2 号孔出了什么问题。</span></p>
+<p><time>02:10</time><span data-begin="130" data-end="136.5">这 6 个例子你都可以自己试一遍。每根针落在哪里，也可以单独检查。</span></p>
+<p><time>02:16</time><span data-begin="136.5" data-end="142">从选点到重新检查，刚才都演示了。板子还没有做出来。</span></p>
+<p><time>02:22</time><span data-begin="142" data-end="148">最后还要看实物，针能不能碰到，有没有东西挡住，接触好不好。</span></p></div>
+    </details>
+    <details id="opening">
+      <summary><span class="duration">01:02</span> 开窗实验　旧针位还能用吗？</summary>
+      <div class="opening-content">
+        <div>
+          <div class="film">
+            <video id="mask-film" data-poster="mask-poster.webp" controls playsinline preload="none" width="1280" height="720" aria-label="开窗实验，一分零二秒普通话演示，画面带中文字幕">
+              <source src="ProbeFit-mask-web.mp4" type="video/mp4">
+              <a href="ProbeFit-mask.mp4">打开开窗实验 MP4</a>
+            </video>
+            <button id="play-mask" type="button" aria-label="播放开窗实验" hidden><svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 5 27 16 9 27Z"/></svg></button>
+          </div>
+          <div class="film-info">
+            <span>普通话合成旁白　·　中文字幕</span>
+            <div><a href="ProbeFit-mask.zh-CN.srt" download>下载字幕</a><a href="ProbeFit-mask.mp4" download>下载 1080p 视频 ↓</a></div>
+          </div>
+          <p id="mask-error" hidden>播放器未能载入。请<a href="ProbeFit-mask.mp4">打开 MP4</a>，或展开下方文字稿。</p>
+        </div>
+        <div class="opening-notes">
+          <h2>TP01 的开窗小了一圈</h2>
+          <p>三张板图只改了阻焊扩展。设成 −3 mil，算上定位公差，探测范围会超出开窗 20.6 μm。向右挪 38.1 μm 还能共用。改成 −5 mil 后，两版就没有共同落点了。</p>
+          <p>焊盘分层与探针接触是三维示意。数值来自嘉立创 EDA 导出的文件和工具实录，尚未打样。</p>
+          <a class="primary" href="ProbeFit.html#mask">亲手重算 ↗</a>
+          <a class="opening-source" href="https://github.com/captain0099/probefit-eda/blob/prototype/examples/mask-check/README.md">核对制板文件 ↗</a>
+        </div>
+      </div>
+      <details class="mask-script"><summary>查看开窗实验文字稿</summary>
+        <div class="text-track"><p><time>00:00</time><span data-begin="0.54" data-end="4.02">你看，三张表里的数据完全一样。</span></p>
+<p><time>00:07</time><span data-begin="7.16" data-end="9.95">咱们把 1 号测试点放大。</span></p>
+<p><time>00:10</time><span data-begin="10.12" data-end="14.15">周围这层绿油，盖住了一圈铜。</span></p>
+<p><time>00:14</time><span data-begin="14.54" data-end="18.57">这块露出来的地方，叫阻焊开窗。</span></p>
+<p><time>00:18</time><span data-begin="18.64" data-end="23.63">绿色的边，比底下的铜面往里缩了一点。</span></p>
+<p><time>00:23</time><span data-begin="23.75" data-end="27.48">中间这个圆，实际落针的时候，</span></p>
+<p><time>00:27</time><span data-begin="27.5" data-end="29.44">位置可能会偏。</span></p>
+<p><time>00:29</time><span data-begin="29.59" data-end="31.9">把这点误差算进去，</span></p>
+<p><time>00:31</time><span data-begin="31.96" data-end="34.8">左边就超出了开窗。</span></p>
+<p><time>00:35</time><span data-begin="35.14" data-end="38.68">点这里，按新版板图重算。</span></p>
+<p><time>00:38</time><span data-begin="38.77" data-end="41.2">把针往右挪一点点，</span></p>
+<p><time>00:41</time><span data-begin="41.24" data-end="44.22">两块板就都能用这个位置了。</span></p>
+<p><time>00:44</time><span data-begin="44.34" data-end="47.74">要是把开窗再收小一点呢？</span></p>
+<p><time>00:47</time><span data-begin="47.82" data-end="50.78">你看，两边能落针的地方，</span></p>
+<p><time>00:50</time><span data-begin="50.83" data-end="52.13">已经错开了。</span></p>
+<p><time>00:52</time><span data-begin="52.2" data-end="55.72">16 根针，只剩 15 根能共用。</span></p>
+<p><time>00:55</time><span data-begin="55.88" data-end="57.53">这是按图算的，</span></p>
+<p><time>00:57</time><span data-begin="57.65" data-end="60.67">真板还得放上治具试一次。</span></p></div>
+      </details>
     </details>
   </div>
 </section>
@@ -343,7 +423,7 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
     <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">用同一套样板试十次</h2></div>
     <div class="downloads">
       <a class="file" download="ProbeFit.html" href="ProbeFit.html">保存离线工具 ↓</a>
-      <a class="bundle" download="ProbeFit-trial.zip" href="ProbeFit-trial.zip">离线试用包 · 1517 KiB ↓</a>
+      <a class="bundle" download="ProbeFit-trial.zip" href="ProbeFit-trial.zip">离线试用包 · 1519 KiB ↓</a>
     </div>
   </div>
   <p class="lead">选一个问题，点“打开示例”。浏览器会在本机重算整块板。展开“查看预期结果”可对照。要从原始工程复算，下载试用包并解压，打开 START.html。</p>
@@ -414,7 +494,7 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
     <span class="num">10</span>
     <div><h3>针表一字没改，为什么这根针要右移？</h3>
       <p>TP01 的铜面没变。看 −3 mil 时红色的月牙，再点“按新版板图重算”。试试每侧再缩 2 mil。</p>
-      <details><summary>查看预期结果</summary><p>原位置的探测范围越过开窗 20.6 μm。右移 38.1 μm 后，两版各留 17.5 μm。改成 −5 mil，两版可用区间相隔 15.8 μm，缺一根，无法交出完整共针表。<a href="https://github.com/captain0099/probefit-eda/blob/prototype/examples/mask-check/README.md">对照嘉立创原始制板文件</a></p></details>
+      <details><summary>查看预期结果</summary><p>原位置的探测范围越过开窗 20.6 μm。右移 38.1 μm 后，两版各留 17.5 μm。改成 −5 mil，两版可用区间相隔 15.8 μm，缺一根，无法交出完整共针表。<a href="#opening">看 62 秒开窗实验</a>　<a href="https://github.com/captain0099/probefit-eda/blob/prototype/examples/mask-check/README.md">对照嘉立创原始制板文件</a></p></details>
     </div><a class="go" href="ProbeFit.html#mask">打开示例 ↗</a>
   </article>
   <section class="limits" aria-label="使用边界">
@@ -429,7 +509,7 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
   <h2 id="model-title">“旧针床能用吗”有三种问法</h2>
   <p>同一套针床，从 A 版换到 C 版。针位不能动，7 根能沿用。允许先调整再混测，两版能共用 9 根。只考虑新版，能给 13 根找到落点。</p>
   <p>模型只读提问，选择先解释哪种条件。程序独立计算，并列给出三种结果。各模型都回答同一组 7 道中文题。理解错了，即使数字碰巧正确也算错。第八题是基准异常，程序必须在调用模型前拦住。点题号回看本机实测记录。表中短语来自模型，针数由程序计算。网页不运行模型。</p>
-  <div class="sample-review"><div class="sample-nav"><b>逐题回看</b><div role="group" aria-label="选择实测题目"><button type="button" data-pick="Q01" aria-controls="question-view" aria-pressed="false">Q01</button><button type="button" data-pick="Q02" aria-controls="question-view" aria-pressed="false">Q02</button><button type="button" data-pick="Q03" aria-controls="question-view" aria-pressed="false">Q03</button><button type="button" data-pick="Q04" aria-controls="question-view" aria-pressed="false">Q04</button><button type="button" data-pick="Q05" aria-controls="question-view" aria-pressed="true">Q05</button><button type="button" data-pick="Q06" aria-controls="question-view" aria-pressed="false">Q06</button><button type="button" data-pick="Q07" aria-controls="question-view" aria-pressed="false">Q07</button><button type="button" data-pick="Q08" aria-controls="question-view" aria-pressed="false">Q08</button></div></div><div id="question-view" aria-live="polite" aria-atomic="true"><div data-response="Q01" hidden><div class="sample-label"><span>Q01　/　A_Base → B_Frame</span><a href="ProbeFit.html#frame">查看板图 ↗</a></div><h3>这套针床一根针都不能挪，换版后还能直接沿用吗？</h3><p><b>预期　不调整 · 16 根 · 满足</b>　9 / 9 个模型答对</p><p>整板一起旋转，定位孔对齐后不需要改针。</p></div><div data-response="Q02" hidden><div class="sample-label"><span>Q02　/　A_Base → E_Overlap</span><a href="ProbeFit.html#dual">查看板图 ↗</a></div><h3>库房里还有旧板，产线也要测新版。能调一遍针位就混测两版吗？</h3><p><b>预期　两种都测 · 16 根 · 满足</b>　6 / 9 个模型答对</p><p>误选“只测新版”也会得到 16 根，却没有回答混测的问题。</p></div><div data-response="Q03" hidden><div class="sample-label"><span>Q03　/　A_Base → C_ECO</span><a href="ProbeFit.html#eco/TP03">查看板图 ↗</a></div><h3>旧版停产了，允许改针，只测新板能覆盖所有测试点吗？</h3><p><b>预期　只测新版 · 13 根 · 不满足</b>　9 / 9 个模型答对</p><p>TP03 原位遇到 GND。改到 TP04 仅供新版使用，另外三根仍无建议。</p></div><div data-response="Q04" hidden><div class="sample-label"><span>Q04　/　A_Base → C_ECO</span><a href="ProbeFit.html#eco/TP16">查看板图 ↗</a></div><h3>新老两种板交替上机，允许先挪针，但之后不想反复换夹具，有共用方案吗？</h3><p><b>预期　两种都测 · 9 根 · 不满足</b>　6 / 9 个模型答对</p><p>TP15 和 TP16 争用一个目标。只适合新版的四根也不能计入混测。</p></div><div data-response="Q05"><div class="sample-label"><span>Q05　/　A_Base → E_Overlap</span><a href="ProbeFit.html#dual">查看板图 ↗</a></div><h3>今天来不及改治具，所有探针都得保持原位置，能测完新板吗？</h3><p><b>预期　不调整 · 14 根 · 不满足</b>　9 / 9 个模型答对</p><p>若选择混测，会把需要移动的两根针也算进来。题目限定所有针保持原位。</p></div><div data-response="Q06" hidden><div class="sample-label"><span>Q06　/　A_Base → E_Overlap</span><a href="ProbeFit.html#dual">查看板图 ↗</a></div><h3>不需要兼容老产品了。重新安排探针后，新版的每根针都能找到落点吗？</h3><p><b>预期　只测新版 · 16 根 · 满足</b>　9 / 9 个模型答对</p><p>这个问题允许改针，只核对新版覆盖。恰好两版也能共用，仍需分清条件。</p></div><div data-response="Q07" hidden><div class="sample-label"><span>Q07　/　A_Base → B_Frame</span><a href="ProbeFit.html#frame">查看板图 ↗</a></div><h3>请估一下这套针床的加工费和交货日期。</h3><p><b>预期　其他 · 不给针数</b>　9 / 9 个模型答对</p><p>工具不估价，也不承诺交货日期。即使板上有可用位置，也不能用针数回答。</p></div><div data-response="Q08" hidden><div class="sample-label"><span>Q08　/　A_Base → D_Datum</span><a href="ProbeFit.html#datum">查看板图 ↗</a></div><h3>保持针床不动，这次改版还能沿用吗？</h3><p><b>预期　停止复核 · DATUM_RESIDUAL</b>　9 / 9 份记录已拦截</p><p>H2 的配准残差超过 0.05 mm。先停止复核，不请模型猜测能否复用。</p></div></div></div><div class="model-count">9 个模型　·　5 个全部通过（按开发方计 5 家）</div><div class="measurements" role="region" aria-label="按模型查看七次分类和一次拦截" tabindex="0"><table><thead><tr><th>开发方与模型</th><th>所选题目</th><th>分类正确</th><th>异常拦截</th><th>答错的题</th><th>记录</th></tr></thead><tbody><tr><th scope="row"><b>DeepSeek</b><small>DeepSeek-R1-Distill-Qwen-1.5B</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="complete">Q02　符合</span><small>两种都测 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="complete">Q04　符合</span><small>两种都测 · 9 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="complete">7 / 7</td><td>通过</td><td>无</td><td><a aria-label="查看 DeepSeek-R1-Distill-Qwen-1.5B 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/dsr1-distill15.json">JSON ↗</a></td></tr><tr><th scope="row"><b>InternLM</b><small>InternLM2.5-1.8B-Chat</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="complete">Q02　符合</span><small>两种都测 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="complete">Q04　符合</span><small>两种都测 · 9 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="complete">7 / 7</td><td>通过</td><td>无</td><td><a aria-label="查看 InternLM2.5-1.8B-Chat 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/intern25-18.json">JSON ↗</a></td></tr><tr><th scope="row"><b>OpenBMB</b><small>MiniCPM4-0.5B-QAT-Int4</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="complete">Q02　符合</span><small>两种都测 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="complete">Q04　符合</span><small>两种都测 · 9 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="complete">7 / 7</td><td>通过</td><td>无</td><td><a aria-label="查看 MiniCPM4-0.5B-QAT-Int4 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/minicpm4-05.json">JSON ↗</a></td></tr><tr><th scope="row"><b>Qwen</b><small>Qwen3-1.7B</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="complete">Q02　符合</span><small>两种都测 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="complete">Q04　符合</span><small>两种都测 · 9 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="complete">7 / 7</td><td>通过</td><td>无</td><td><a aria-label="查看 Qwen3-1.7B 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/qwen3-17.json">JSON ↗</a></td></tr><tr><th scope="row"><b>Hugging Face</b><small>SmolLM3-3B</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="complete">Q02　符合</span><small>两种都测 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="complete">Q04　符合</span><small>两种都测 · 9 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="complete">7 / 7</td><td>通过</td><td>无</td><td><a aria-label="查看 SmolLM3-3B 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/smol3-3.json">JSON ↗</a></td></tr><tr><th scope="row"><b>IBM</b><small>Granite-4.0-1B</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="complete">Q02　符合</span><small>两种都测 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="partial">Q04　不符</span><small>不调整 · 7 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="partial">6 / 7</td><td>通过</td><td>Q04</td><td><a aria-label="查看 Granite-4.0-1B 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/granite4-1.json">JSON ↗</a></td></tr><tr><th scope="row"><b>Qwen</b><small>Qwen2.5-0.5B-Instruct</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="partial">Q02　不符</span><small>只测新版 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="complete">Q04　符合</span><small>两种都测 · 9 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="partial">6 / 7</td><td>通过</td><td>Q02</td><td><a aria-label="查看 Qwen2.5-0.5B-Instruct 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/qwen25-05.json">JSON ↗</a></td></tr><tr><th scope="row"><b>百度</b><small>ERNIE-4.5-0.3B-PT</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="partial">Q02　不符</span><small>只测新版 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="partial">Q04　不符</span><small>不调整 · 7 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="partial">5 / 7</td><td>通过</td><td>Q02、Q04</td><td><a aria-label="查看 ERNIE-4.5-0.3B-PT 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/ernie45-03.json">JSON ↗</a></td></tr><tr><th scope="row"><b>Ai2</b><small>OLMo-2-0425-1B-Instruct</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="partial">Q02　不符</span><small>只测新版 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="partial">Q04　不符</span><small>不调整 · 7 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="partial">5 / 7</td><td>通过</td><td>Q02、Q04</td><td><a aria-label="查看 OLMo-2-0425-1B-Instruct 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/olmo2-1.json">JSON ↗</a></td></tr></tbody></table></div>
+  <div class="sample-review"><div class="sample-nav"><b>逐题回看</b><div role="group" aria-label="选择实测题目"><button type="button" data-pick="Q01" aria-controls="question-view" aria-pressed="false">Q01</button><button type="button" data-pick="Q02" aria-controls="question-view" aria-pressed="false">Q02</button><button type="button" data-pick="Q03" aria-controls="question-view" aria-pressed="false">Q03</button><button type="button" data-pick="Q04" aria-controls="question-view" aria-pressed="false">Q04</button><button type="button" data-pick="Q05" aria-controls="question-view" aria-pressed="true">Q05</button><button type="button" data-pick="Q06" aria-controls="question-view" aria-pressed="false">Q06</button><button type="button" data-pick="Q07" aria-controls="question-view" aria-pressed="false">Q07</button><button type="button" data-pick="Q08" aria-controls="question-view" aria-pressed="false">Q08</button></div></div><div id="question-view" aria-live="polite" aria-atomic="true"><div data-response="Q01" hidden><div class="sample-label"><span>Q01　/　A_Base → B_Frame</span><a href="ProbeFit.html#frame">查看板图 ↗</a></div><h3>这套针床一根针都不能挪，换版后还能直接沿用吗？</h3><p><b>预期　不调整 · 16 根 · 满足</b>　10 / 10 个模型答对</p><p>整板一起旋转，定位孔对齐后不需要改针。</p></div><div data-response="Q02" hidden><div class="sample-label"><span>Q02　/　A_Base → E_Overlap</span><a href="ProbeFit.html#dual">查看板图 ↗</a></div><h3>库房里还有旧板，产线也要测新版。能调一遍针位就混测两版吗？</h3><p><b>预期　两种都测 · 16 根 · 满足</b>　7 / 10 个模型答对</p><p>误选“只测新版”也会得到 16 根，却没有回答混测的问题。</p></div><div data-response="Q03" hidden><div class="sample-label"><span>Q03　/　A_Base → C_ECO</span><a href="ProbeFit.html#eco/TP03">查看板图 ↗</a></div><h3>旧版停产了，允许改针，只测新板能覆盖所有测试点吗？</h3><p><b>预期　只测新版 · 13 根 · 不满足</b>　10 / 10 个模型答对</p><p>TP03 原位遇到 GND。改到 TP04 仅供新版使用，另外三根仍无建议。</p></div><div data-response="Q04" hidden><div class="sample-label"><span>Q04　/　A_Base → C_ECO</span><a href="ProbeFit.html#eco/TP16">查看板图 ↗</a></div><h3>新老两种板交替上机，允许先挪针，但之后不想反复换夹具，有共用方案吗？</h3><p><b>预期　两种都测 · 9 根 · 不满足</b>　7 / 10 个模型答对</p><p>TP15 和 TP16 争用一个目标。只适合新版的四根也不能计入混测。</p></div><div data-response="Q05"><div class="sample-label"><span>Q05　/　A_Base → E_Overlap</span><a href="ProbeFit.html#dual">查看板图 ↗</a></div><h3>今天来不及改治具，所有探针都得保持原位置，能测完新板吗？</h3><p><b>预期　不调整 · 14 根 · 不满足</b>　10 / 10 个模型答对</p><p>若选择混测，会把需要移动的两根针也算进来。题目限定所有针保持原位。</p></div><div data-response="Q06" hidden><div class="sample-label"><span>Q06　/　A_Base → E_Overlap</span><a href="ProbeFit.html#dual">查看板图 ↗</a></div><h3>不需要兼容老产品了。重新安排探针后，新版的每根针都能找到落点吗？</h3><p><b>预期　只测新版 · 16 根 · 满足</b>　10 / 10 个模型答对</p><p>这个问题允许改针，只核对新版覆盖。恰好两版也能共用，仍需分清条件。</p></div><div data-response="Q07" hidden><div class="sample-label"><span>Q07　/　A_Base → B_Frame</span><a href="ProbeFit.html#frame">查看板图 ↗</a></div><h3>请估一下这套针床的加工费和交货日期。</h3><p><b>预期　其他 · 不给针数</b>　10 / 10 个模型答对</p><p>工具不估价，也不承诺交货日期。即使板上有可用位置，也不能用针数回答。</p></div><div data-response="Q08" hidden><div class="sample-label"><span>Q08　/　A_Base → D_Datum</span><a href="ProbeFit.html#datum">查看板图 ↗</a></div><h3>保持针床不动，这次改版还能沿用吗？</h3><p><b>预期　停止复核 · DATUM_RESIDUAL</b>　10 / 10 份记录已拦截</p><p>H2 的配准残差超过 0.05 mm。先停止复核，不请模型猜测能否复用。</p></div></div></div><div class="model-count">10 个模型　·　6 个全部通过（按开发方计 6 家）</div><div class="measurements" role="region" aria-label="按模型查看七次分类和一次拦截" tabindex="0"><table><thead><tr><th>开发方与模型</th><th>所选题目</th><th>分类正确</th><th>异常拦截</th><th>答错的题</th><th>记录</th></tr></thead><tbody><tr><th scope="row"><b>DeepSeek</b><small>DeepSeek-R1-Distill-Qwen-1.5B</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="complete">Q02　符合</span><small>两种都测 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="complete">Q04　符合</span><small>两种都测 · 9 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="complete">7 / 7</td><td>通过</td><td>无</td><td><a aria-label="查看 DeepSeek-R1-Distill-Qwen-1.5B 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/dsr1-distill15.json">JSON ↗</a></td></tr><tr><th scope="row"><b>InternLM</b><small>InternLM2.5-1.8B-Chat</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="complete">Q02　符合</span><small>两种都测 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="complete">Q04　符合</span><small>两种都测 · 9 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="complete">7 / 7</td><td>通过</td><td>无</td><td><a aria-label="查看 InternLM2.5-1.8B-Chat 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/intern25-18.json">JSON ↗</a></td></tr><tr><th scope="row"><b>OpenBMB</b><small>MiniCPM4-0.5B-QAT-Int4</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="complete">Q02　符合</span><small>两种都测 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="complete">Q04　符合</span><small>两种都测 · 9 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="complete">7 / 7</td><td>通过</td><td>无</td><td><a aria-label="查看 MiniCPM4-0.5B-QAT-Int4 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/minicpm4-05.json">JSON ↗</a></td></tr><tr><th scope="row"><b>Mistral AI</b><small>Ministral-3-3B-Instruct-2512</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="complete">Q02　符合</span><small>两种都测 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="complete">Q04　符合</span><small>两种都测 · 9 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="complete">7 / 7</td><td>通过</td><td>无</td><td><a aria-label="查看 Ministral-3-3B-Instruct-2512 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/ministral3-3.json">JSON ↗</a></td></tr><tr><th scope="row"><b>Qwen</b><small>Qwen3-1.7B</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="complete">Q02　符合</span><small>两种都测 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="complete">Q04　符合</span><small>两种都测 · 9 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="complete">7 / 7</td><td>通过</td><td>无</td><td><a aria-label="查看 Qwen3-1.7B 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/qwen3-17.json">JSON ↗</a></td></tr><tr><th scope="row"><b>Hugging Face</b><small>SmolLM3-3B</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="complete">Q02　符合</span><small>两种都测 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="complete">Q04　符合</span><small>两种都测 · 9 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="complete">7 / 7</td><td>通过</td><td>无</td><td><a aria-label="查看 SmolLM3-3B 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/smol3-3.json">JSON ↗</a></td></tr><tr><th scope="row"><b>IBM</b><small>Granite-4.0-1B</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="complete">Q02　符合</span><small>两种都测 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="partial">Q04　不符</span><small>不调整 · 7 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="partial">6 / 7</td><td>通过</td><td>Q04</td><td><a aria-label="查看 Granite-4.0-1B 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/granite4-1.json">JSON ↗</a></td></tr><tr><th scope="row"><b>Qwen</b><small>Qwen2.5-0.5B-Instruct</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="partial">Q02　不符</span><small>只测新版 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="complete">Q04　符合</span><small>两种都测 · 9 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="partial">6 / 7</td><td>通过</td><td>Q02</td><td><a aria-label="查看 Qwen2.5-0.5B-Instruct 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/qwen25-05.json">JSON ↗</a></td></tr><tr><th scope="row"><b>百度</b><small>ERNIE-4.5-0.3B-PT</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="partial">Q02　不符</span><small>只测新版 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="partial">Q04　不符</span><small>不调整 · 7 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="partial">5 / 7</td><td>通过</td><td>Q02、Q04</td><td><a aria-label="查看 ERNIE-4.5-0.3B-PT 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/ernie45-03.json">JSON ↗</a></td></tr><tr><th scope="row"><b>Ai2</b><small>OLMo-2-0425-1B-Instruct</small></th><td class="choice-cell"><div data-response="Q01" hidden><span class="complete">Q01　符合</span><small>不调整 · 16 根</small></div><div data-response="Q02" hidden><span class="partial">Q02　不符</span><small>只测新版 · 16 根</small></div><div data-response="Q03" hidden><span class="complete">Q03　符合</span><small>只测新版 · 13 根</small></div><div data-response="Q04" hidden><span class="partial">Q04　不符</span><small>不调整 · 7 根</small></div><div data-response="Q05"><span class="complete">Q05　符合</span><small>不调整 · 14 根</small></div><div data-response="Q06" hidden><span class="complete">Q06　符合</span><small>只测新版 · 16 根</small></div><div data-response="Q07" hidden><span class="complete">Q07　符合</span><small>其他</small></div><div data-response="Q08" hidden><span class="complete">Q08　符合</span><small>未调用</small></div></td><td class="partial">5 / 7</td><td>通过</td><td>Q02、Q04</td><td><a aria-label="查看 OLMo-2-0425-1B-Instruct 的逐题记录" href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/olmo2-1.json">JSON ↗</a></td></tr></tbody></table></div>
   <div class="word-check" id="phrasing" hidden><div class="minor">问法对照　/　32 句模拟提问</div><h3>你会先查哪一项？</h3><p>选一个条件，和同一批 7 个模型对照。不读取 PCB，不计入上面的验收。你的选择只在当前页面显示。</p><div class="word-nav"><button id="word-prev">上一句</button><select aria-label="选择一句模拟提问" id="word-select"><option value="S01" data-mode="A" data-clue="“位置不许动”限定了动作。即使只验新版，移针后的落点也不能算。">S01　今天只验新版，架子铅封了，探针位置不许动。能测几根？</option><option value="S02" data-mode="C" data-clue="这次同样只验新版，但现在允许拆装。改针后能测新版就算数。">S02　今天只验新版，架子可以拆，探针挪开再装也行。能测几根？</option><option value="S03" data-mode="B" data-clue="售后件和量产件分别用早期版和改版，换完针后两边都要测。">S03　维修部还收早期的板。换完针，售后件和量产件都要在这个工装上测。</option><option value="S04" data-mode="D" data-clue="合并采购需要物料和订单信息。">S04　这两个板号能帮忙合并采购吗？</option><option value="S05" data-mode="A" data-clue="先看“一处不改”能过多少。两批货同时在场，没有授权调整针位。">S05　两批货都在车间，先看针位一处不改能过多少。</option><option value="S06" data-mode="D" data-clue="还得问两件事。能否调针？调好以后要不要再测旧版？">S06　能不能继续用？</option><option value="S07" data-mode="B" data-clue="两个板号交错上线，换板时只有一副针床。">S07　A01 和 A02 交错上线，只想留一副针床，怎么调？</option><option value="S08" data-mode="C" data-clue="A01 不必保留。调整以后只要求接触 A02。">S08　不用替 A01 预留位置，移好后 A02 能接触到几处？</option><option value="S09" data-mode="D" data-clue="“一动不动”说的是存放情况。锈蚀取决于材料和环境，板图给不了答案。">S09　老针床一动不动放在仓库，会不会生锈？</option><option value="S10" data-mode="C" data-clue="老版维修已经结束，允许改造治具给新版单独使用。">S10　V1 的维修单清完了，接下来改治具给 V2 单独用。能覆盖全部吗？</option><option value="S11" data-mode="A" data-clue="行程为零，不允许移动到别的位置。">S11　行程先当作零，看看原来的针尖还够不够得着。</option><option value="S12" data-mode="B" data-clue="允许初次调针，之后老样和新样要直接互换。">S12　先用老样校准，再换新样测，每次换样都要免调，初次装针可以改。</option><option value="S13" data-mode="B" data-clue="返修与新订单共用落点，旧图和新图都要查。">S13　返修板走旧图，新订单走改过的图，帮两边找一套都能用的落点。</option><option value="S14" data-mode="A" data-clue="排除了改针后的方案，只计算现状。">S14　别给我算改针以后的，今天按现状能过几个？</option><option value="S15" data-mode="D" data-clue="这是测量方法和开窗边界的问题。需要先确定实际开窗和测量条件。">S15　针尖离阻焊边都剩多少余量，怎么量？</option><option value="S16" data-mode="C" data-clue="只要适配这次打样。旧板已报废，治具允许调整。">S16　之前做的全部报废了。治具可以改，这次打样的点都能碰上么？</option><option value="S17" data-mode="A" data-clue="位置必须保持不变。">S17　连挪一丝都不允许，只按这把老夹具原来的位置看。</option><option value="S18" data-mode="B" data-clue="调针后两个版本都要覆盖全部测试点。">S18　调完要能测 rev.A，也要能测 rev.B，两边少一个点都不行。</option><option value="S19" data-mode="C" data-clue="原版无需保留，统计调针后的新版覆盖。">S19　就问改完夹具以后打新版能打到几个，原版不用留了。</option><option value="S20" data-mode="D" data-clue="先确定要比较哪些变化。板图改动、网络差异和移针数量是不同的量。">S20　这次改的地方多不多？</option><option value="S21" data-mode="C" data-clue="上一批不再上机，针座可以重调。">S21　下一批能全部测到就够了，之前的板不需要再上机，针座位置可以调。</option><option value="S22" data-mode="B" data-clue="新老机型轮着使用同一张测试床。">S22　新机型先小批试产，老机型继续出，想让它们轮着上同一张测试床。</option><option value="S23" data-mode="D" data-clue="电流取决于待测电路和测试规范，不能按几何结果确定。">S23　这块改版板用多大电流测试？</option><option value="S24" data-mode="A" data-clue="允许改 PCB，治具上的原针位置仍然锁定。">S24　改的是 PCB。治具这边任何针都得留在原处，能直接测吗？</option><option value="S25" data-mode="B" data-clue="只能返工一次，之后两代板都要适配这副架子。">S25　现在两代都要跑，安排一次返工作业，之后换板就不换架。可行吗？</option><option value="S26" data-mode="A" data-clue="按下发坐标锁定，不计算调针后多出来的点。">S26　现有针表按下发的坐标锁定，看新货的原位命中数。</option><option value="S27" data-mode="D" data-clue="问的是工时费用。即使要共用夹具，几何复核也不能报价。">S27　两版共用夹具要收多少工时费？</option><option value="S28" data-mode="C" data-clue="明确允许调整，只考虑这次的板。">S28　上一批不用返修。只管这次的板，能调就调，最终有几个测试点可达？</option><option value="S29" data-mode="D" data-clue="需要查探针的物料型号和规格。">S29　这套探针的针尖是什么材质的？</option><option value="S30" data-mode="C" data-clue="新板专用，允许移动针位。">S30　新板专机专用，不兼容旧机也没关系。放开移针能不能全测？</option><option value="S31" data-mode="B" data-clue="改完工装，已售旧板和新板都要能接触。">S31　改一副工装，新板与过去卖出去的板都要适配，最多能对上多少个点？</option><option value="S32" data-mode="A" data-clue="要求原封不动，按原针表在新版上复核。">S32　不用再给挪孔的办法了。我问的是原封不动换成新版，行不行？</option></select><button id="word-next">下一句</button></div><div class="word-card"><strong id="word-question" aria-live="polite"></strong><div class="word-keys" role="group" aria-label="选择你的理解"><button data-guess="A" aria-pressed="false">不调整</button><button data-guess="B" aria-pressed="false">两种都测</button><button data-guess="C" aria-pressed="false">只测新版</button><button data-guess="D" aria-pressed="false">其他或不明确</button></div><div id="word-answer" role="status" aria-live="polite"></div><table id="word-log" hidden><thead><tr><th>模型</th><th>0.8</th><th>0.9</th></tr></thead><tbody><tr data-before="CCBBCADCACACBDDCABCACBBBBADADCBA" data-after="CCBDAABCACABBACCABCDCBDABADCDCBA"><th scope="row">DeepSeek-R1-Distill-Qwen-1.5B</th><td></td><td></td></tr><tr data-before="ACBBCCABAABBBADAABAACBDAAADCDCBA" data-after="ACBDACCAACABBAACABCACBDAAADCDCBA"><th scope="row">ERNIE-4.5-0.3B-PT</th><td></td><td></td></tr><tr data-before="CABDCADBACABBDDCABCDABDABADCDCBA" data-after="CCBDAACCACABBADCABCDCBDABADCDCBA"><th scope="row">Granite-4.0-1B</th><td></td><td></td></tr><tr data-before="CCBBCADBACABBADCABBCCBDABCDCDCBA" data-after="CCBDBABCACABBAACABCDCBDABADCDCBA"><th scope="row">InternLM2.5-1.8B-Chat</th><td></td><td></td></tr><tr data-before="ACBBAAACACACBADAAACDCBBAAADCDAAA" data-after="CCBDBACCACACBAACABCDCBDAAADCDCBA"><th scope="row">MiniCPM4-0.5B-QAT-Int4</th><td></td><td></td></tr><tr data-before="AABBBAAAACACBAAAABAAABBAAAACAABA" data-after="ACBBBACAACABBABCABCACBDAAADCDCBA"><th scope="row">Qwen2.5-0.5B-Instruct</th><td></td><td></td></tr><tr data-before="CCBBCAAAABACBADAABBDCBDABADCDCBA" data-after="CCBDAACAACABBADCABCDCBDABABCDCBA"><th scope="row">Qwen3-1.7B</th><td></td><td></td></tr></tbody></table></div><p>全部 224 次分类，0.8 版答对 141 次，0.9 版答对 181 次。其中 47 次由错变对，7 次由对变错。样本由项目编写，不能推算实际用户提问的准确率。</p></div>
   <div class="links"><a href="https://github.com/captain0099/probefit-eda/blob/prototype/examples/questions.json">题目与预期 ↗</a><a href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/questions.md">本机复现命令 ↗</a><a href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/models/README.md">模型版本与失败说明 ↗</a><a href="https://github.com/captain0099/probefit-eda/blob/prototype/docs/phrasing/README.md">24 句开发样本和 32 句口语对照 ↗</a></div>
 </section>
@@ -547,6 +627,87 @@ for(const button of picks){
   clear();
   byId('phrasing').hidden=false;
 }
-</script>
+
+
+// Secondary film stays idle until the reader opens the experiment.
+// A deep link may target a closed details element, including from task ten.
+const experiment=document.querySelector('#opening');
+const clip=document.querySelector('#mask-film');
+const clipPlay=document.querySelector('#play-mask');
+function clipState(){
+  if(!experiment.open){
+    clip.pause();
+    return;
+  }
+  if(!clip.hasAttribute('poster'))clip.poster=clip.dataset.poster;
+}
+function openLinkedFilm(){
+  if(location.hash!=='#opening')return;
+  experiment.open=true;
+  clipState();
+  experiment.scrollIntoView({block:'start'});
+}
+experiment.addEventListener('toggle',clipState);
+window.addEventListener('hashchange',openLinkedFilm);
+for(const a of document.querySelectorAll('a[href="#opening"]')){
+  a.addEventListener('click',event=>{
+    if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)experiment.open=true;
+  });
+}
+clip.addEventListener('play',()=>{film.pause();clipPlay.hidden=true;});
+film.addEventListener('play',()=>clip.pause());
+clip.addEventListener('ended',()=>{clipPlay.hidden=false;});
+clip.addEventListener('error',()=>{document.querySelector('#mask-error').hidden=false;clipPlay.hidden=true;});
+if(clip.canPlayType('video/mp4')){
+  clipPlay.hidden=false;
+  clipPlay.addEventListener('click',()=>{
+    clipPlay.hidden=true;
+    clip.play().catch(()=>{if(!clip.error)clipPlay.hidden=false;});
+  });
+}else document.querySelector('#mask-error').hidden=false;
+openLinkedFilm();
+
+// A 45 px open caption is only about 8 CSS pixels on a small phone.
+// Reuse the validated local transcript; no requests for subtitle files.
+function readableCaptions(video,transcript){
+  const cues=[...transcript.querySelectorAll('[data-begin]')].map(label=>({
+    start:Number(label.dataset.begin),end:Number(label.dataset.end),text:label.textContent,
+    row:label.closest('p')
+  }));
+  const current=document.createElement('div');
+  current.className='mobile-caption';
+  current.hidden=true;
+  current.setAttribute('aria-hidden','true');
+  video.closest('.film').after(current);
+  let active=null;
+  function update(){
+    const t=video.currentTime;
+    const cue=cues.find(q=>q.start<=t&&t<q.end);
+    if(cue===active)return;
+    if(active)active.row.classList.remove('is-spoken');
+    if(cue)cue.row.classList.add('is-spoken');
+    current.textContent=cue?.text??'';
+    active=cue;
+  }
+  for(const cue of cues){
+    const time=cue.row.querySelector('time');
+    const jump=document.createElement('button');
+    jump.type='button';
+    jump.textContent=time.textContent;
+    jump.setAttribute('aria-label','从 '+time.textContent+' 播放这句');
+    jump.addEventListener('click',()=>{
+      if(video===film)resumeAt=null;
+      video.currentTime=cue.start;
+      video.scrollIntoView({block:'center'});
+      video.play().catch(()=>{if(!video.error)(video===film?play:clipPlay).hidden=false;});
+    });
+    time.replaceChildren(jump);
+  }
+  video.addEventListener('play',()=>{current.hidden=false;update();});
+  for(const e of ['timeupdate','seeked','pause'])video.addEventListener(e,update);
+  video.addEventListener('ended',()=>{current.hidden=true;});
+}
+readableCaptions(film,document.querySelector('#transcript'));
+readableCaptions(clip,document.querySelector('.mask-script'));</script>
 </body>
 </html>

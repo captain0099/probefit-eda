@@ -110,3 +110,85 @@ for(const button of picks){
   clear();
   byId('phrasing').hidden=false;
 }
+
+
+// Secondary film stays idle until the reader opens the experiment.
+// A deep link may target a closed details element, including from task ten.
+const experiment=document.querySelector('#opening');
+const clip=document.querySelector('#mask-film');
+const clipPlay=document.querySelector('#play-mask');
+function clipState(){
+  if(!experiment.open){
+    clip.pause();
+    return;
+  }
+  if(!clip.hasAttribute('poster'))clip.poster=clip.dataset.poster;
+}
+function openLinkedFilm(){
+  if(location.hash!=='#opening')return;
+  experiment.open=true;
+  clipState();
+  experiment.scrollIntoView({block:'start'});
+}
+experiment.addEventListener('toggle',clipState);
+window.addEventListener('hashchange',openLinkedFilm);
+for(const a of document.querySelectorAll('a[href="#opening"]')){
+  a.addEventListener('click',event=>{
+    if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)experiment.open=true;
+  });
+}
+clip.addEventListener('play',()=>{film.pause();clipPlay.hidden=true;});
+film.addEventListener('play',()=>clip.pause());
+clip.addEventListener('ended',()=>{clipPlay.hidden=false;});
+clip.addEventListener('error',()=>{document.querySelector('#mask-error').hidden=false;clipPlay.hidden=true;});
+if(clip.canPlayType('video/mp4')){
+  clipPlay.hidden=false;
+  clipPlay.addEventListener('click',()=>{
+    clipPlay.hidden=true;
+    clip.play().catch(()=>{if(!clip.error)clipPlay.hidden=false;});
+  });
+}else document.querySelector('#mask-error').hidden=false;
+openLinkedFilm();
+
+// A 45 px open caption is only about 8 CSS pixels on a small phone.
+// Reuse the validated local transcript; no requests for subtitle files.
+function readableCaptions(video,transcript){
+  const cues=[...transcript.querySelectorAll('[data-begin]')].map(label=>({
+    start:Number(label.dataset.begin),end:Number(label.dataset.end),text:label.textContent,
+    row:label.closest('p')
+  }));
+  const current=document.createElement('div');
+  current.className='mobile-caption';
+  current.hidden=true;
+  current.setAttribute('aria-hidden','true');
+  video.closest('.film').after(current);
+  let active=null;
+  function update(){
+    const t=video.currentTime;
+    const cue=cues.find(q=>q.start<=t&&t<q.end);
+    if(cue===active)return;
+    if(active)active.row.classList.remove('is-spoken');
+    if(cue)cue.row.classList.add('is-spoken');
+    current.textContent=cue?.text??'';
+    active=cue;
+  }
+  for(const cue of cues){
+    const time=cue.row.querySelector('time');
+    const jump=document.createElement('button');
+    jump.type='button';
+    jump.textContent=time.textContent;
+    jump.setAttribute('aria-label','从 '+time.textContent+' 播放这句');
+    jump.addEventListener('click',()=>{
+      if(video===film)resumeAt=null;
+      video.currentTime=cue.start;
+      video.scrollIntoView({block:'center'});
+      video.play().catch(()=>{if(!video.error)(video===film?play:clipPlay).hidden=false;});
+    });
+    time.replaceChildren(jump);
+  }
+  video.addEventListener('play',()=>{current.hidden=false;update();});
+  for(const e of ['timeupdate','seeked','pause'])video.addEventListener(e,update);
+  video.addEventListener('ended',()=>{current.hidden=true;});
+}
+readableCaptions(film,document.querySelector('#transcript'));
+readableCaptions(clip,document.querySelector('.mask-script'));
