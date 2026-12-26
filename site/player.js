@@ -67,3 +67,46 @@ for(const button of picks){
     for(const row of responses)row.hidden=row.dataset.response!==button.dataset.pick;
   });
 }
+
+// All answers below come from the same archived runs. No user input leaves
+// this document and a new phrase always starts with the answers concealed.
+{
+  const byId=id=>document.getElementById(id);
+  const list=byId('word-select'),log=byId('word-log'),answer=byId('word-answer');
+  const buttons=[...document.querySelectorAll('[data-guess]')];
+  const phrases={A:'不调整',B:'两种都测',C:'只测新版',D:'其他','?':'运行异常'};
+  const current=()=>list.options[list.selectedIndex];
+  const clear=()=>{
+    answer.replaceChildren();
+    log.hidden=true;
+    byId('word-question').textContent=current().textContent;
+    for(const button of buttons)button.setAttribute('aria-pressed','false');
+  };
+  list.addEventListener('change',clear);
+  for(const [id,delta] of [['word-prev',-1],['word-next',1]]){
+    byId(id).onclick=()=>{
+      list.selectedIndex=(list.selectedIndex+list.length+delta)%list.length;
+      clear();
+    };
+  }
+  for(const button of buttons)button.onclick=()=>{
+    const {mode,clue}=current().dataset;
+    for(const item of buttons)item.setAttribute('aria-pressed',String(item===button));
+    const title=document.createElement('b');
+    const right=mode===button.dataset.guess;
+    title.textContent=(right?'与预期一致':'本题预期')+'　'+phrases[mode];
+    title.className=right?'as-expected':'check-again';
+    answer.replaceChildren(title,document.createTextNode(clue));
+    for(const row of log.tBodies[0].rows){
+      for(const [i,key] of ['before','after'].entries()){
+        const choice=row.dataset[key][list.selectedIndex],cell=row.cells[i+1];
+        cell.textContent=phrases[choice];
+        cell.className=choice===mode?'as-expected':'check-again';
+        cell.setAttribute('aria-label',phrases[choice]+(choice===mode?'，符合':'，不符'));
+      }
+    }
+    log.hidden=false;
+  };
+  clear();
+  byId('phrasing').hidden=false;
+}

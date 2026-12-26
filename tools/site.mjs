@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { render } from './render.mjs';
 import { trialZip } from './trial.mjs';
 import { records,summary } from './model-table.mjs';
+import { phrasingCard } from './phrasing-card.mjs';
 import { VERSION } from '../src/audit.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -91,7 +92,7 @@ export function webFiles(branch='prototype'){
     return '<p><time>'+range.slice(3,8)+'</time>'+esc(lines.join(' '))+'</p>';
   }).join('\n');
   const app=render(),zip=trialZip(app);
-  const fields={transcript,modelTests:measuredModels(branch),trialSize:Math.ceil(zip.length/1024),version:VERSION,stage:branch==='main'?'作品演示':'原型演示',
+  const fields={transcript,phrasing:phrasingCard(),modelTests:measuredModels(branch),trialSize:Math.ceil(zip.length/1024),version:VERSION,stage:branch==='main'?'作品演示':'原型演示',
     source:repo+'/tree/'+branch,docs:repo+'/blob/'+branch};
   const html=read('index.html').replace(/@@(\w+)@@/g,(_,key)=>{
     if(!Object.hasOwn(fields,key))throw Error('Unknown field '+key);

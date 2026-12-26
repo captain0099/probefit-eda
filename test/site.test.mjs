@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { webFiles,firstPaint } from '../tools/site.mjs';
 import { render } from '../tools/render.mjs';
 import { readFileSync } from 'node:fs';
+import { comparison } from '../tools/compare-phrasing.mjs';
 import { records } from '../tools/model-table.mjs';
 
 test('the manual video page uses local artifacts, working chapters, and the standalone tool',()=>{
@@ -83,4 +84,21 @@ test('reviewing an item displays the actual selected intent and solver count for
       else assert.doesNotMatch(recorded,/\d+ 根/);
     }
   }
+});
+
+test('the phrasing exercise keeps all 32 questions and every before/after answer aligned',()=>{
+  const html=webFiles()['index.html'];
+  const {rows,stats}=comparison('operator');
+  const options=[...html.matchAll(/<option value="(S\d\d)" data-mode="([ABCD])" data-clue="([^"]+)">([^<]+)<\/option>/g)];
+  assert.equal(options.length,stats.length);
+  for(const [i,[,id,mode,clue,label]] of options.entries()){
+    assert.equal(id,stats[i].id);
+    assert.equal(label,id+'　'+stats[i].question);
+    assert.equal(mode,stats[i].correct);
+    assert.ok(clue.length>5);
+  }
+  const measured=[...html.matchAll(/<tr data-before="([ABCD?]+)" data-after="([ABCD?]+)"><th scope="row">([^<]+)<\/th>/g)];
+  assert.deepEqual(measured.map(m=>m.slice(1)),rows.map(r=>[r.a.answers,r.b.answers,r.model]));
+  assert.ok(html.includes('47 次由错变对，7 次由对变错'));
+  assert.doesNotMatch(webFiles()['player.js'],/\b(fetch|WebSocket|XMLHttpRequest|localStorage|sessionStorage)\b/);
 });
