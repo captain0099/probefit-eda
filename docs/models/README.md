@@ -1,12 +1,13 @@
 # 本地模型实测 · 0.8.0
 
-[固定验收题](../../examples/questions.json)　·　[运行命令和验收规则](../questions.md)　·　[逐题回看](https://captain0099.github.io/probefit-eda/#models)　·　[0.7.0 原始记录](../models-070/)
+[0.8.0 程序 446337b](https://github.com/captain0099/probefit-eda/tree/446337b)　·　[固定验收题](../../examples/questions.json)　·　[运行命令和验收规则](../questions.md)　·　[逐题回看](https://captain0099.github.io/probefit-eda/#models)　·　[0.7.0 原始记录](../models-070/)
 
 所有模型跑同一套 PCB、程序、七条中文提示词、输出语法和推理参数。Q01 到 Q07 各调用模型一次。第八项是先行拦截，定位基准出错，不应启动模型。**8/8** 代表七次分类及对应工程结果均正确，一次异常被拦住。只计算下表中本版全部通过的开发方，同一开发方的多个参数量、量化和版本合并计数。
 
 | 模型开发方 | 模型及版本 | GGUF 发布方 | 本组结果 | 未通过的题目 | 逐题记录 |
 | --- | --- | --- | ---: | --- | --- |
 | OpenBMB | [MiniCPM4-0.5B-QAT-Int4](https://huggingface.co/openbmb/MiniCPM4-0.5B-QAT-Int4-GGUF) | [openbmb](https://huggingface.co/openbmb/MiniCPM4-0.5B-QAT-Int4-GGUF/blob/4d70679dbea99c0dfa7bef0c6fa1bffc25997246/MiniCPM4-0.5B-QAT-Int4_gptq_aware_q4_0.gguf) | 8/8 | 无 | [JSON](minicpm4-05.json) |
+| InternLM | [InternLM2.5-1.8B-Chat](https://huggingface.co/internlm/internlm2_5-1_8b-chat) | [internlm](https://huggingface.co/internlm/internlm2_5-1_8b-chat-gguf/blob/916410ad25d03d5dee11b451fe2b6e0353913b64/internlm2_5-1_8b-chat-q4_k_m.gguf) | 7/8 | Q05 | [JSON](intern25-18.json) |
 | Qwen | [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) | [Qwen](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/blob/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf) | 7/8 | Q03 | [JSON](qwen25-05.json) |
 | 百度 | [ERNIE-4.5-0.3B-PT](https://huggingface.co/baidu/ERNIE-4.5-0.3B-PT) | [unsloth](https://huggingface.co/unsloth/ERNIE-4.5-0.3B-PT-GGUF/blob/32b9743ef4cb56af53d71a6ab4b822d191ccb4fc/ERNIE-4.5-0.3B-PT-Q4_K_M.gguf) | 6/8 | Q06、Q07 | [JSON](ernie45-03.json) |
 

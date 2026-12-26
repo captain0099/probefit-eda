@@ -58,3 +58,5 @@ node tools/build.mjs
 2026-12-26 对 0.6.0 的 Windows x64 原型分别用 Node.js 20.20.2、22.24.0、24.24.0 和 26.13.1 执行 `node --test`、`node tools/demo.mjs`、`node tools/trial.mjs`。四组均通过 96 项自动化测试和六组演示，生成的 ZIP 逐字节一致。该次 ZIP 的 SHA-256 是 `fee033b1139930227fff6b09efad83a0825814d479f91a67bce467132b3e663a`。后续更新按相应版本的校验清单核对。旧版本仅用于兼容性测试，新装运行环境建议选[在维护期内的 LTS](https://nodejs.org/en/about/previous-releases)。
 
 同日，0.7.0 增加本地问答、纸面复核和按题回看。上述四个 Node.js 版本再次完成 108 项测试和六组演示，四个试用包的 SHA-256 均为 `eb8c9efaa709fba15aa33617243a2bc349e4eba001877e5350c26c1f8cd22ead`。这些测试会核对保存的问答记录与工程数据是否一致。记录中的模型答错题目仍记作该题失败，重跑整套 Node.js 测试不会启动模型。
+
+0.8.0 在 [446337b](https://github.com/captain0099/probefit-eda/tree/446337b) 换用按问题检索示范的方式。四个版本的 Node.js 均通过 113 项测试和六组演示。试用包 SHA-256 同为 `5da326c860ca03afd919339e8a545a323394f6ed932966405317ce8e4b9fee8c`。CLI 的 7 项分类和 1 项拦截详见[本版实测](models/)。控制用例之外的[24 句对照](phrasing/)也有错判，不能由模型替工程师选定放行条件。
