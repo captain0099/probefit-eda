@@ -73,7 +73,7 @@
 </section>
 <section class="wrap tasks" id="try" aria-labelledby="try-title">
   <div class="subhead">
-    <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">用同一套样板试三次</h2></div>
+    <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">用同一套样板试四次</h2></div>
     <a class="file" download="ProbeFit.html" href="ProbeFit.html">保存离线工具 ↓</a>
   </div>
   <p class="lead">选一个问题，点“打开示例”。浏览器会在本机重算整块板。可以先自己判断，再展开下面的预期结果。</p>
@@ -97,6 +97,13 @@
       <p>对照<a href="ProbeFit.html#frame">整板旋转</a>与“基准异常”两组，检查 4 个基准的残差，找出偏差最大的定位孔。</p>
       <details><summary>查看预期结果</summary><p>只旋转和平移时，16 根原位保留。D 版 H2 的残差约 0.3119 mm，超过 0.05 mm 上限，工具停止判定。先核对实际基准，不能靠删除异常点得出复用结论。</p></details>
     </div><a class="go" href="ProbeFit.html#datum">打开示例 ↗</a>
+  </article>
+  <article>
+    <span class="num">04</span>
+    <div><h3>0.20 mm 不行，0.25 mm 却行？</h3>
+      <p>在 TP01 的局部图上方切换移针步距，比较 0.20 和 0.25 mm。白点是针心可选择的步距位置。</p>
+      <details><summary>查看预期结果</summary><p>共用时 X 至少移动 0.4016 mm，最多 0.5128 mm。0.20 mm 的两步不够，三步又过头。0.25 mm 正好可以走两步，16 根针都能回读通过。</p></details>
+    </div><a class="go" href="ProbeFit.html#steps/TP01">打开示例 ↗</a>
   </article>
   <section class="limits" aria-label="使用边界">
     <h3>带自己的工程来试</h3>

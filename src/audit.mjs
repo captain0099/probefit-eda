@@ -2,6 +2,7 @@ import { prepare } from './plan.mjs';
 import { guard, distance, transform, inverse } from './registration.mjs';
 import { contact, movePad, commonPoint, landingWithin, EPS } from './geometry.mjs';
 import { allocate } from './pitch.mjs';
+import { gridLanding, stepBudget, stepGap } from './grid.mjs';
 import { classify, contactIndex, isolated, groupKey, indexNets } from './contacts.mjs';
 
 export const VERSION='0.2.0';
@@ -15,17 +16,21 @@ function targetsFor(row,ctx){
     if(target.unknown||locked.has(target.key)||contact(target,target,row.needB)<-EPS)continue;
     if(distance(target,row.at)>cfg.maxMoveMm+Math.hypot(target.w,target.h)/2+EPS)continue;
     for(const mode of ['common','new']){
-      const point=landingWithin(mode==='common'?nominal:null,target,row.needA,row.needB,row.at,cfg.maxMoveMm);
+      const common=mode==='common';
+      const accept=(point,fixture)=>isolated(newSpace,target,point,row.needB)&&
+        (!common||isolated(oldSpace,s,fixture,row.needA))&&
+        (!cfg.minPitchMm||!ctx.still.some(q=>q.side===row.side&&q.id!==row.id&&
+          distance(q.at,point)<cfg.minPitchMm-EPS));
+      const point=cfg.moveStepMm?gridLanding({oldPad:common?s:null,target,fit,origin:row,
+        needA:row.needA,needB:row.needB,step:cfg.moveStepMm,travel:cfg.maxMoveMm,accept,budget:ctx.grid}):
+        landingWithin(common?nominal:null,target,row.needA,row.needB,row.at,cfg.maxMoveMm);
       if(!point)continue;
       const move=distance(point,row.at);
-      if(move>cfg.maxMoveMm+EPS||!isolated(newSpace,target,point,row.needB))continue;
-      const fixture=inverse(fit,point);
-      if(mode==='common'&&!isolated(oldSpace,s,fixture,row.needA))continue;
-      if(cfg.minPitchMm && ctx.still.some(q=>q.side===row.side&&q.id!==row.id&&
-          distance(q.at,point)<cfg.minPitchMm-EPS))continue;
+      const fixture=point.fixture??inverse(fit,point);
+      if(move>cfg.maxMoveMm+EPS||!accept(point,fixture))continue;
       const delta={x:fixture.x-row.x,y:fixture.y-row.y};
       offers.push({id:row.id,mode,target:target.key,targetLine:target.line,point:{x:point.x,y:point.y},
-        fixture,delta,distance:move,limited:point.limited,marginB:contact(target,point,row.needB),
+        fixture,delta,distance:move,...(point.steps?{steps:point.steps}:{}),limited:point.limited,marginB:contact(target,point,row.needB),
         marginA:mode==='common'?contact(s,fixture,row.needA):null});
       break;
     }
@@ -84,7 +89,8 @@ export function audit(a,b,plan,measured=null) {
       row.action=keepAction(row,B.index.get(row.hit));
     }
   }
-  const ctx={byNet,locked,cfg,fit,oldSpace,newSpace,sourceIndex:A.index,
+  const grid=stepBudget();
+  const ctx={byNet,locked,cfg,fit,oldSpace,newSpace,grid,sourceIndex:A.index,
     still:rows.filter(r=>['KEEP','REVIEW','CONFLICT'].includes(r.status))};
   const offers=[];
   for(const row of rows){
@@ -103,7 +109,18 @@ export function audit(a,b,plan,measured=null) {
     if(!row.action&&row.candidates)row.note=allocation.initialBlocked?
       '候选被占用或与其他针的间距不足，未分配。':'候选被其他针占用，未重复分配。';
     if(!row.action&&!row.candidates&&!['REVIEW','CONFLICT'].includes(row.status))
-      row.note='指定探测面、移针上限和尺寸条件下没有可用建议。';
+      row.note=cfg.moveStepMm?'当前探测面、步距、行程和几何条件下没有可用建议。':
+        '指定探测面、移针上限和尺寸条件下没有可用建议。';
+    if(cfg.moveStepMm&&(!row.action||row.action.mode==='new')&&
+       !['REVIEW','CONFLICT'].includes(row.status)){
+      const gap=stepGap(A.index.get(row.source),B.index.get(row.action?.target??row.nearest),fit,row,cfg);
+      if(gap){
+        row.stepGap=gap;
+        const fmt=v=>String(Number(v.toFixed(9)));
+        row.note+='要在 '+gap.target+' 共用，Δ'+gap.axis+' 必须在 '+fmt(gap.lo)+' 至 '+fmt(gap.hi)+
+          ' mm 内。相邻两步是 '+fmt(gap.below)+' 和 '+fmt(gap.above)+' mm，都在范围外。';
+      }
+    }
   }
   const status={},modes={keep:0,common:0,new:0,none:0};
   const marginWatch={bandMm:watchBandMm,ids:[]};
@@ -117,5 +134,5 @@ export function audit(a,b,plan,measured=null) {
   const summary={total,status,modes,unchanged:modes.keep===total,dualUse:modes.keep+modes.common,
     covered:total-modes.none,travelMm:rows.reduce((sum,r)=>sum+(r.action?.distance||0),0)};
   return {version:VERSION,unit:'mm',frame:'PCB data origin, top view, +Y up',input:measured?'csv':'pcb',
-    old:boardMeta(A),next:boardMeta(B),config:cfg,fit,allocation,summary,marginWatch,rows};
+    old:boardMeta(A),next:boardMeta(B),config:cfg,fit,allocation,summary,marginWatch,...(cfg.moveStepMm?{grid}:{}),rows};
 }

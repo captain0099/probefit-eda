@@ -29,9 +29,20 @@ function world(pad, x, y) {
 export function clearance(pad, p) {
   if (pad.unknown) return null;
   const {x,y}=local(pad,p);
+  return localClearance(pad,x,y);
+}
+function localClearance(pad,x,y){
   const a=Math.abs(x)-pad.w/2+pad.r;
   const b=Math.abs(y)-pad.h/2+pad.r;
   return pad.r - Math.min(Math.max(a,b),0) - Math.hypot(Math.max(a,0),Math.max(b,0));
+}
+// Conservative upper bound over an axis-aligned rectangle. In the pad's
+// frame the rotated query rectangle lies inside its coordinate intervals.
+// Clearance can only decrease as either absolute coordinate increases.
+export function maxClearanceBound(pad,center,hx,hy){
+  const {x,y}=local(pad,center);
+  const theta=radians(pad.angle),c=Math.abs(Math.cos(theta)),s=Math.abs(Math.sin(theta));
+  return localClearance(pad,Math.max(0,Math.abs(x)-c*hx-s*hy),Math.max(0,Math.abs(y)-s*hx-c*hy));
 }
 export function contact(pad, p, required) {
   const d=clearance(pad,p);

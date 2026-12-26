@@ -13,6 +13,8 @@ test('the manual video page uses local artifacts, working chapters, and the stan
     assert.ok(html.includes('#嘉立创EDA AI生态热身赛'));
     assert.ok(html.includes('/tree/'+branch+'"'));
     assert.ok(html.includes('/blob/'+branch+'/docs/acceptance.md'));
+    assert.ok(html.includes('/blob/'+branch+'/docs/native/README.md'));
+    assert.ok(html.includes('ProbeFit.html#steps/TP01'));
     assert.doesNotThrow(()=>new Script(files['player.js']));
     const times=[...html.matchAll(/data-seconds="([\d.]+)"/g)].map(m=>Number(m[1]));
     assert.deepEqual(times,[0,12,23.5,42,51,77.5,92,120.5,130]);

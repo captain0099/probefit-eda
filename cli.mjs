@@ -20,7 +20,7 @@ const usage=[
   '     [--pin 针号] [--gate unchanged|dual|coverage] [--json]',
   '  node cli.mjs study <旧工程或 PCB> [新工程或 PCB] --plan 配置.json',
   '     [--from 旧板名] [--to 新板名] [--csv 实测针表] [--out 新目录] [--json]',
-  '     --parameter toleranceMm|maxMoveMm|radiusMm|minPitchMm --values 0.05,0.10,0.16',
+  '     --parameter toleranceMm|maxMoveMm|radiusMm|minPitchMm|moveStepMm --values 0.05,0.10,0.16',
   '  node cli.mjs locate <完整报告.json> --pin 针号 --which source|hit|target|shared [--pad 焊盘键]',
   '     --editor 专业版可执行文件绝对路径 --session 副本会话ID [--mark] [--json]',
   '     --mark 清除该页的所有临时指示标记，再画针尖与公差包络。请在专用副本中使用。',
@@ -71,6 +71,7 @@ function printCheck(r,focus,passed,gate) {
     '原位 '+m.keep+'  ·  移后共用 '+m.common+'  ·  仅新版 '+m.new+'  ·  无建议 '+m.none,
     '两版共用 '+s.dualUse+'/'+s.total+'  ·  新版覆盖 '+s.covered+'/'+s.total+'  ·  建议总行程 '+mm6(s.travelMm)+' mm'
   ];
+  if(r.grid)lines.push('移针步距 '+mm6(r.config.moveStepMm)+' mm  ·  按旧治具 X、Y 轴相对原针计步');
   if(!focus)lines.push(...Object.entries(s.status).map(([k,v])=>'  '+statusNames[k]+'  '+v));
   else {
     const {id,net,side,status,detail,note,action:a,commonTolerance:t}=focus;
@@ -78,6 +79,7 @@ function printCheck(r,focus,passed,gate) {
     if(note)lines.push(note);
     if(a)lines.push('  目标 '+a.target+'  ·  治具坐标 ('+mm6(a.fixture.x)+', '+mm6(a.fixture.y)+') mm',
       '  旧板余量 '+(a.marginA===null?'不适用':mm6(a.marginA)+' mm')+'  ·  新板余量 '+mm6(a.marginB)+' mm');
+    if(a?.steps)lines.push('  相对原针  X '+a.steps.x+' 步  ·  Y '+a.steps.y+' 步');
     if(t!==null)lines.push('  与 '+focus.nearest+' 共用的几何公差上限 '+mm6(t)+' mm');
   }
   if(r.old.title===r.next.title||r.old.pcb===r.next.pcb){

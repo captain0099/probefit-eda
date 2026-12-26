@@ -19,7 +19,7 @@ function openThreshold(){
     kv('当前径向位置公差',fixed(plan.toleranceMm,6)+' mm')+
     kv('这对焊盘的几何上限',fixed(t,6)+' mm')+
     '<p>固定针尖半径、阻焊内缩与配准残差，逐步缩小两版可落针区域。两片区域刚好还有公共点时，得到这个上限。</p>'+
-    '<p>上限只针对列出的这对焊盘。针距、邻网、原针可靠性、移针行程与其他针的占用仍可能排除这个落点。页面显示值有四舍五入。</p>'+
+    '<p>上限只针对这对焊盘的连续可行区。移针步距、针距、邻网、原针可靠性、移针行程与其他针的占用仍可能排除这个落点。页面显示值有四舍五入。</p>'+
     '<div class="actions"><button class="primary" id="try-higher">试算上限再加 0.001 mm</button>'+act('close','返回')+'</div>');
   $('try-higher').onclick=()=>{closeModal();adjust('toleranceMm',Math.min(1000,Number((t+.001).toFixed(7))));};
 }
@@ -64,13 +64,15 @@ function openDetails(){
     (a?kv('目标焊盘',a.target)+kv('治具坐标 A',pos(a.fixture))+kv('实际落点 B',pos(a.point))+
       kv('治具移动 ΔX / ΔY',signed(a.delta.x,6)+' / '+signed(a.delta.y,6))+
       kv('两版余量 A / B',signed(a.marginA,6)+' / '+signed(a.marginB,6)):'')+
+    (plan.moveStepMm?kv('移针步距',concise(plan.moveStepMm,6)+' mm')+
+     (a?.steps?kv('X / Y 相对步数',a.steps.x+' / '+a.steps.y):''):'')+
     (r.status!=='KEEP'?kv('移针候选个数',r.candidates):'')+kv('最大移针 / 最小针距',concise(plan.maxMoveMm)+' / '+concise(plan.minPitchMm))+
     '<p>'+esc(r.detail)+' '+esc(r.note)+'</p><div class="actions">'+act('alignment','配准明细')+act('save','导出结果','primary','download')+'</div>',true);
 }
 function openHelp(){
   modal('用 ProbeFit 做一次复核',
-    '<h3>先看三处关键变化</h3>'+
-    '<p>在「综合改版」点 TP03。针没有动，焊盘却从 3V3 变成了 GND。点 TP01，看旧板与新版的重叠区域。换到「双版共针」，把位置公差由 0.10 调到 0.16 mm，看共针建议怎样变化。</p>'+
+    '<h3>从示例开始</h3>'+
+    '<p>在「综合改版」点 TP03。针没有动，焊盘却从 3V3 变成了 GND。点 TP01，看旧板与新版的重叠区域。换到「双版共针」，把位置公差由 0.10 调到 0.16 mm，看共针建议怎样变化。再试「移针步距」的 0.20 和 0.25 mm，对照整数步能到的位置。</p>'+
     '<h3>换入自己的设计</h3><p>在嘉立创 EDA 专业版保存两版工程，导入两个 .epcb2 文件，或选择含 .eprj3 索引与 pcb 子目录的文件夹。可同时导入英文原生测试点 CSV 或实测表。坐标一律使用顶视图 PCB 数据原点，底面针表请先换算，工具不会静默镜像。</p>'+
     '<p>至少配对三个不共线的可靠基准。核对 TEST 标记或手动指定未装件且可接触的焊盘，按实际针具设置半径、公差、行程与针距。导出菜单提供复核清单、JSON 与可重新打开的离线报告。</p>'+
     '<h3>看懂叠图</h3><p>琥珀虚线为旧板，青绿实线为新版，十字是原针心。清单左侧圆点表示最终建议，文字说明原针不动时的结论。局部图的实线圆为针尖，虚线圆包含公差和新版配准残差。针位标签采用原针号。</p>'+
@@ -107,7 +109,7 @@ function printView(){
   $('print-view').innerHTML='<h2>全部针位 · mm</h2>'+
     [boardA,boardB].map((b,i)=>'<p>'+(i?'B':'A')+' · '+esc(b.filename)+'　SHA-256　'+esc(b.sha256||'—')+'</p>').join('')+
     (report.marginWatch.ids.length?'<p>'+report.marginWatch.ids.length+' 根针接近边界，请核对输入精度和公差预算。</p>':'')+residualsTable(report.fit)+
-    '<p>针尖默认半径 '+esc(plan.radiusMm)+'　位置公差 '+esc(plan.toleranceMm)+'　最大行程 '+esc(plan.maxMoveMm)+'　最小针距 '+esc(plan.minPitchMm)+'</p>'+
+    '<p>针尖默认半径 '+esc(plan.radiusMm)+'　位置公差 '+esc(plan.toleranceMm)+'　最大行程 '+esc(plan.maxMoveMm)+'　最小针距 '+esc(plan.minPitchMm)+'　移针步距 '+(plan.moveStepMm?esc(plan.moveStepMm):'连续')+'</p>'+
     '<table><thead><tr><th>针号</th><th>网络</th><th>面</th><th>原位</th><th>建议</th><th>目标</th><th>治具坐标</th><th>A / B 余量</th></tr></thead><tbody>'+
     report.rows.map(r=>'<tr>'+[r.id,r.net,sideNames[r.side],PF.contacts.statusNames[r.status],modeLabel[mode(r)],r.action?.target||'—',
       pos(r.action?.fixture),signed(r.action?.marginA,6)+' / '+signed(r.action?.marginB,6)].map(s=>'<td>'+esc(s)+'</td>').join('')+'</tr>').join('')+
@@ -202,6 +204,8 @@ function openConfig(draft=bundle(),isImport=false){
     '<h3>治具参数 · mm</h3><div class="three-cols">'+inputNumber('cfg-radius','针尖半径',p.radiusMm)+inputNumber('cfg-tol','位置公差',p.toleranceMm)+
     inputNumber('cfg-limit','配准残差上限',p.datumLimitMm)+inputNumber('cfg-move','最大移针距离',p.maxMoveMm)+
     inputNumber('cfg-pitch','同面最小针距',p.minPitchMm)+inputNumber('cfg-mask','继承阻焊内缩量',p.inheritedMaskInsetMm??'','未知时留空')+'</div>'+
+    '<div class="increment">'+inputNumber('cfg-step','移针步距（0 为连续）',p.moveStepMm)+
+    '<p>可选。非零时，只允许相对原针沿旧治具 X、Y 轴移动整数步。例如 0.0254 mm 为 1 mil。</p></div>'+
     '<p>阻焊继承值留空时，涉及它的针位需人工复核。填写 0 表示已经确认开窗覆盖整个铜面。针表内逐针半径优先。</p>'+
     '<h3>允许接触的焊盘</h3><p>TEST 代表该版所有已标记的测试点。也可逐行填写精确的焊盘键。选普通焊盘前请确认该处没有实装件遮挡，且允许探针接触。</p>'+
     '<div class="two-cols">'+selection('src-pads','A · 原针来源',p.sources)+selection('dst-pads','B · 允许的落点',p.targets)+'</div>'+
@@ -255,7 +259,7 @@ function openConfig(draft=bundle(),isImport=false){
       }
       const cfg={datums,sources:pads('src-pads'),targets:pads('dst-pads'),radiusMm:cfgNum('radius',.000001),
         toleranceMm:cfgNum('tol'),datumLimitMm:cfgNum('limit'),maxMoveMm:cfgNum('move'),minPitchMm:cfgNum('pitch'),
-        inheritedMaskInsetMm:$('cfg-mask').value===''?null:cfgNum('mask')};
+        moveStepMm:cfgNum('step'),inheritedMaskInsetMm:$('cfg-mask').value===''?null:cfgNum('mask')};
       const replacement=$('replace-measured').files[0],centers=$('use-centers').checked;
       const pins=centers?null:replacement?PF.csv.parseProbes(await readLocal(replacement,4194304)):draft.measured;
       if(!centers&&!pins)throw Error('请导入一份针表，或勾选按旧板选点中心建表。');

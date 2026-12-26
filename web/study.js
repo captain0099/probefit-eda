@@ -4,6 +4,7 @@ function openStudy(){
     toleranceMm:[0,.05,.08,.1,.12,.14,.15,.16,.18,.2,.25,.3,.35],
     radiusMm:[.1,.15,.2,.25,.3,.35,.4,.45,.5],
     maxMoveMm:[0,.2,.3,.4,.42,.5,.75,1,2,3,4,5,6],
+    moveStepMm:[0,.01,.0254,.05,.1,.2,.25,.5],
     minPitchMm:[0,.8,1,1.27,1.5,2,2.54,3,4,5,5.08]
   };
   const mark={keep:'原',common:'共',new:'新',none:'×'};
@@ -27,7 +28,8 @@ function openStudy(){
       '<td>'+s.summary[key]+'</td>').join('')+'</tr>';
     const verified='<tr class="study-summary"><th>整套回读</th>'+samples.map(s=>
       '<td class="'+(s.verified?'ink-keep':'muted')+'">'+(s.verified?'通过':'—')+'</td>').join('')+'</tr>';
-    const notes=(k==='radiusMm'&&result.fixedRadii?'<p>CSV 为 '+result.fixedRadii+' 根针指定了半径。这些针不随默认半径改变。</p>':'')+
+    const notes=(k==='moveStepMm'?'<p>步距为 0 时允许连续移动。每个非零值都按旧治具坐标系在原针周围重新选点，不能用较小步距的结果直接推断下一列。</p>':'')+
+      (k==='radiusMm'&&result.fixedRadii?'<p>CSV 为 '+result.fixedRadii+' 根针指定了半径。这些针不随默认半径改变。</p>':'')+
       (samples.some(s=>s.truncated)?'<p>部分列达到针距搜索上限，可能还有其他可行分配。</p>':'');
     const keyLegend=Object.entries(modeLabel).map(([m,name])=>'<span><i class="bg-'+m+' dot"></i>'+name+'</span>').join('');
     out.innerHTML=notes+'<div class="study-caption"><b>'+changed.length+' 根针的判定、建议或目标变化</b>'+

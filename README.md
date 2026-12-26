@@ -2,7 +2,7 @@
 
 **板子改版后，旧针床还能用吗？如果两版要混测，针该往哪儿移？**
 
-[看 2 分 28 秒普通话演示](https://captain0099.github.io/probefit-eda/)　·　[打开工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[做三项试用任务](https://captain0099.github.io/probefit-eda/#try)　·　[目标验收表](docs/acceptance.md)　·　[原生板图核对](docs/native/)
+[看 2 分 28 秒普通话演示](https://captain0099.github.io/probefit-eda/)　·　[打开工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[做四项试用任务](https://captain0099.github.io/probefit-eda/#try)　·　[目标验收表](docs/acceptance.md)　·　[原生板图核对](docs/native/)
 
 同一根旧针，过去接 3V3，现在可能碰到 GND。ProbeFit 读入嘉立创 EDA 专业版的两份 PCB，按定位孔对齐，逐针核对网络、探测面和接触余量。旧针落空时，优先寻找两版都能接触的坐标。只能给新版用的建议单独列出。
 
@@ -12,11 +12,12 @@
 
 > 工具生态赛道 · [立项目标和需求依据](docs/proposal.md)。立项申请已提交。审核期间的工程样板、验证实验和可运行原型保留在 `prototype` 分支。这里列出的结果来自设计文件和编辑器，尚未做治具加工和实物测量。
 
-## 先试三处
+## 先试四处
 
 1. **[TP03 原位换网](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP03)**　点「核对来源与计算依据」。旧板来源是 TP03 / 3V3，新版原位是 TP03 / GND，新版建议是 TP04 / 3V3。不能把这个建议拿去混测。
 2. **[TP01 双版共针](https://captain0099.github.io/probefit-eda/ProbeFit.html#dual/TP01)**　新板焊盘右移 0.9144 mm。只把针右移 0.4572 mm，两版还能各剩 0.0556 mm。把位置公差从 0.10 调到 0.16 mm，整套共针表停止导出。恢复后再导出，用针表重算。
 3. **[整板旋转](https://captain0099.github.io/probefit-eda/ProbeFit.html#frame) 与 [定位孔失配](https://captain0099.github.io/probefit-eda/ProbeFit.html#datum)**　整板旋转仍保留 16 根。若单独移动 H2，残差超限，页面停止判定并列出各孔偏差。
+4. **[按步距移针](https://captain0099.github.io/probefit-eda/ProbeFit.html#steps/TP01)**　在 TP01 上方点 0.20，再点 0.25。步距换大后，整套共针从 15 根恢复到 16 根。
 
 想用自己的设计，请在[演示页](https://captain0099.github.io/probefit-eda/)点击「保存离线工具」。用桌面浏览器打开下载的 `ProbeFit.html`，可以断网使用。没有后端或模型密钥。工程、针表和计算都留在本机。导出的 HTML、CSV、JSON 包含设计信息，请按原工程的保密要求保管。
 
@@ -79,6 +80,19 @@ node cli.mjs study examples/PF-Link --from A_Base --to E_Overlap --plan examples
 ```sh
 node cli.mjs check examples/PF-Link --from A_Base --to D_Datum --plan examples/plan.json --gate unchanged
 ```
+
+## 治具只能整步移动时
+
+`moveStepMm` 缺省为 0，允许连续移动。[步距示例](examples/plan-grid.json)设为 0.05 mm。给出非零步距后，以**每根原针为起点**，沿旧治具的 X、Y 轴分别移动整数步。步距按毫米填写，最多六位小数。它描述相对调整，不要求原针本身在某个统一网格上。
+
+```sh
+node cli.mjs check examples/PF-Link --from A_Base --to E_Overlap --plan examples/plan-grid.json --pin TP01 --gate dual
+node cli.mjs study examples/PF-Link --from A_Base --to E_Overlap --plan examples/plan.json --parameter moveStepMm --values 0,0.05,0.1,0.2,0.25
+```
+
+- 第一个命令按 0.05 mm 步距求得 TP01 水平向右 9 步。旧板余量 0.0628 mm，新版余量 0.0484 mm。两版都能回读。
+- 第二个命令依次得到 16、16、16、15、16 根共用针。TP01 要兼顾两版，X 至少移 0.4016 mm，最多 0.5128 mm。0.20 mm 步距跨过这一区间，0.25 mm 却能走两步到达 0.50 mm。
+- 搜索会重新检查离散位置的余量、行程与邻点，再分配目标，详见[步距搜索](src/grid.mjs)和[穷举对照](test/grid.test.mjs)。每对焊盘只提交一个优选落点参加后续分配。单次复核超过 240,000 个搜索节点时停止并报告 `GRID_LIMIT`。CSV 六位小数回读还会检查实际移动量能否按步数复现。
 
 ## 回到工程核对落点
 

@@ -14,7 +14,7 @@ export function reviewCSV(report) {
     'checked_pad','checked_line','checked_margin_mm','pair_tolerance_ceiling_mm','candidate_count',
     'target_pad','target_line','fixture_x_mm','fixture_y_mm','delta_x_mm','delta_y_mm','move_mm',
     'landing_in_next_x_mm','landing_in_next_y_mm','proposed_old_margin_mm','proposed_next_margin_mm',
-    '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid','within_2um_of_limit'
+    '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid','within_2um_of_limit','step_mm','delta_x_steps','delta_y_steps'
   ];
   const body=report.rows.map(r=>{
     const a=r.action, mode=a?.mode??'none';
@@ -25,7 +25,9 @@ export function reviewCSV(report) {
       a?.target,a?.targetLine,mm6(a?.fixture.x),mm6(a?.fixture.y),mm6(a?.delta.x),mm6(a?.delta.y),mm6(a?.distance),
       mm6(a?.point.x),mm6(a?.point.y),mm6(a?.marginA),mm6(a?.marginB),r.detail,r.note,
       r.evidence?.source?.uid,JSON.stringify(r.evidence?.hits.map(p=>p.uid)??[]),
-      JSON.stringify(r.evidence?.hits.map(p=>p.line)??[]),r.evidence?.target?.uid,r.nearLimit?.join('|')];
+      JSON.stringify(r.evidence?.hits.map(p=>p.line)??[]),r.evidence?.target?.uid,r.nearLimit?.join('|'),mm6(report.config.moveStepMm),
+      a?.steps?.x??(report.config.moveStepMm&&mode==='keep'?0:''),
+      a?.steps?.y??(report.config.moveStepMm&&mode==='keep'?0:'')];
   });
   return csv([header,...body]);
 }
@@ -60,6 +62,10 @@ export function verifyFixture(a,b,report) {
     const cfg=report.config;
     guard(parsed.every((p,i)=>distance(p,report.rows[i])<=cfg.maxMoveMm+EPS),
       'ROUNDTRIP','坐标取整后移动距离超过上限，已停止导出。');
+    if(cfg.moveStepMm)guard(parsed.every((p,i)=>{
+      const row=report.rows[i],steps=row.action.steps??{x:0,y:0};
+      return ['x','y'].every(k=>Number.isSafeInteger(steps[k])&&Math.abs(p[k]-row[k]-steps[k]*cfg.moveStepMm)<=EPS);
+    }),'STEP_ROUNDTRIP','导出精度下移动量与指定步距不符，请核对原始针表精度。');
     const oldPlan={...cfg,datums:cfg.datums.map(d=>Array.isArray(d)?d[0]:d),targets:cfg.sources??'TEST'};
     const original=proof(audit(a,a,oldPlan,parsed),new Map(report.rows.map(r=>[r.id,r.source])));
     const revised=proof(audit(a,b,cfg,parsed),new Map(report.rows.map(r=>[r.id,r.action.target])));

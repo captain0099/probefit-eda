@@ -5,7 +5,7 @@ import { guard } from './registration.mjs';
 import { modeNames, statusNames } from './contacts.mjs';
 
 export const parameters=Object.freeze({
-  toleranceMm:'位置公差',maxMoveMm:'最大移针距离',radiusMm:'默认针尖半径',minPitchMm:'同面最小针距'
+  toleranceMm:'位置公差',maxMoveMm:'最大移针距离',radiusMm:'默认针尖半径',minPitchMm:'同面最小针距',moveStepMm:'移针步距'
 });
 
 export function studyValues(key,input){

@@ -2,7 +2,7 @@ import { guard, distance, register } from './registration.mjs';
 import { contact, EPS } from './geometry.mjs';
 
 export const defaults = Object.freeze({
-  radiusMm:0.20, toleranceMm:0.10, datumLimitMm:0.05, maxMoveMm:6, minPitchMm:1.27,
+  radiusMm:0.20, toleranceMm:0.10, datumLimitMm:0.05, maxMoveMm:6, minPitchMm:1.27, moveStepMm:0,
   inheritedMaskInsetMm:null
 });
 const options=new Set([...Object.keys(defaults),'datums','sources','targets']);
@@ -17,6 +17,9 @@ function checkOptions(raw) {
     guard(Number.isFinite(cfg[k])&&cfg[k]>=0&&cfg[k]<=1000,'PLAN_VALUE',k+' 必须在 0 至 1000 mm 之间。');
   }
   guard(cfg.radiusMm>0,'PLAN_VALUE','针尖半径必须大于零。');
+  guard(cfg.moveStepMm===0||cfg.moveStepMm>=.000001&&
+    Math.abs(cfg.moveStepMm*1e6-Math.round(cfg.moveStepMm*1e6))<.000001,
+    'PLAN_STEP','移针步距为 0 表示连续移动。非零步距至少 0.000001 mm，最多六位小数。');
   guard(Array.isArray(cfg.datums)&&cfg.datums.length>=3,'DATUM_COUNT','至少需要三对不共线定位基准。');
   return cfg;
 }

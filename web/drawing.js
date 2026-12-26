@@ -234,9 +234,20 @@ function drawLens(row) {
   for(const other of actual)add(padShape(other,map,scale,'fill="#ff6e65" fill-opacity=".24" stroke="#ff8573" stroke-width="1.5"'));
   if(ea)add(padShape(ea,map,scale,'fill="#f6bd4f" fill-opacity=".15" stroke="#cfaa59" stroke-width=".9"'));
   if(eb)add(padShape(eb,map,scale,'fill="#4ed9bc" fill-opacity=".18" stroke="#57c7ae" stroke-width=".9"'));
-  if(ea&&eb&&row.action&&row.action.mode!=='new'){
+  if(ea&&eb&&row.action&&(row.action.mode!=='new'||plan.moveStepMm)){
     add('<defs><clipPath id="lens-clip">'+padShape(ea,map,scale,'')+'</clipPath></defs>');
     add('<g clip-path="url(#lens-clip)">'+padShape(eb,map,scale,'fill="#c8f677" fill-opacity=".86"')+'</g>');
+  }
+  // Pattern origin is the *old needle*, rotated into the B frame. A
+  // decorative screen-aligned grid would be misleading on a turned board.
+  const spacing=plan.moveStepMm*scale;
+  const grid=spacing>=6;
+  if(grid){
+    const half=spacing/2;
+    add('<defs><pattern id="fixture-grid" x="'+(-half)+'" y="'+(-half)+'" width="'+spacing+'" height="'+spacing+
+      '" patternUnits="userSpaceOnUse" patternTransform="translate('+p.x+' '+p.y+') rotate('+(-report.fit.angle)+')">'+
+      circle(half,half,spacing>10?1.35:1,'fill="#f6fffc" stroke="#153a32" stroke-width=".6"')+
+      '</pattern></defs><rect x="12" y="12" width="296" height="138" fill="url(#fixture-grid)" opacity=".74"/>');
   }
   const landing=q??p;
   add(circle(landing.x,landing.y,row.needB*scale,'stroke="#f3fff5" stroke-width="1" stroke-dasharray="2 2" fill="none" opacity=".87"'));
@@ -248,7 +259,7 @@ function drawLens(row) {
   add(textAt(308,17,'B','#64e4bd',11,'end','font-weight="700"'));
   if(row.status==='WRONG_NET')add(textAt(12,150,(row.nets[0]||'').slice(0,22),'#ff948c',11,'start','font-weight="700"'));
   if(b)add(textAt(308,150,b.key.slice(0,20),'#8fe5d1',11,'end','font-weight="700"'));
-  return parts.join('')+'</svg>';
+  return {graphic:parts.join('')+'</svg>',grid};
 }
 
 function resetCamera(){zoom=1;pan={x:0,y:0};requestMap();}

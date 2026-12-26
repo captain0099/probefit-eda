@@ -186,6 +186,11 @@ small{font-size:12px;font-weight:450}
 .pin-meta>span{padding-left:9px;border-left:1px solid #d9e3dd}
 .lens{overflow:hidden;border-radius:10px;background-color:#12332d;background-image:radial-gradient(circle,#9ed2ca25 .85px,transparent .95px);background-size:12px 12px;color:white;display:flex;align-items:center;justify-content:center;min-height:112px}
 .lens svg{width:100%;max-height:clamp(132px,calc(var(--panel) * .23),185px)}
+.lens.stepped{background-image:none}
+.step-trial{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:0 0 10px;color:#516a5f;font-size:11px}
+.step-trial span{margin-right:2px}
+.step-trial button{flex:1;padding:5px 3px;min-width:37px;border-radius:6px;font:600 11px var(--mono);border:1px solid var(--line);color:#155645}
+.step-trial button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:white}
 .lens p{padding:16px;font-size:12px}
 .lens-label{font-size:11px;color:#6a8076;margin:6px 0 8px;line-height:1.5}
 .explain,.note{font-size:13px;color:#314c42;line-height:1.65;overflow-wrap:anywhere}
@@ -248,6 +253,9 @@ body:has(dialog[open]){overflow:hidden}
 #incoming{margin:10px 0}
 .two-cols,.three-cols,.datum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
 .three-cols{grid-template-columns:repeat(3,minmax(0,1fr))}
+.increment{display:grid;grid-template-columns:minmax(145px,1fr) 2fr;align-items:end;gap:12px}
+#dialog-body .increment p{margin:0 0 3px;font-size:12px;line-height:1.6}
+@media(max-width:520px){.increment{grid-template-columns:1fr;gap:5px}}
 .datum{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) 32px;align-items:center;gap:9px;margin:7px 0}
 .datum .ic{color:#6d887b}
 .field{display:flex;flex-direction:column;gap:6px;min-width:0;font-weight:550;font-size:12px}
