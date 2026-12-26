@@ -15,7 +15,7 @@ const read=f=>raw(f).toString('utf8').replace(/\r\n/g,'\n');
 
 function guide(){
   const tasks=read('site/index.html').match(/<article>[\s\S]*?<\/article>/g);
-  if(tasks?.length!==8)throw Error('Expected eight exercises');
+  if(tasks?.length!==9)throw Error('Expected nine exercises');
   // Omit the links to web-only appendices. The entire exercise works
   // on file://, with no HTTP references or executable guide content.
   const cards=tasks.join('\n').replace(/<a href="@@docs@@[^"]+">[^<]*<\/a>/g,'');
@@ -26,7 +26,7 @@ function guide(){
 }
 
 export function trialFiles(app=render()){
-  const {boards:[a,c,e],plan,inward,jointPlan}=samples();
+  const {boards:[a,c,e],plan,inward,jointPlan,returns}=samples();
   const files={'START.html':guide(),'ProbeFit.html':app,'LICENSE.txt':read('LICENSE')};
   const names=['plan.json','plan-grid.json','plan-pitch.json','bore-check/B_H2_100.epcb2',
     'mount-check/B_Renamed.epcb2','mount-check/plan.json','paired-grid/E_Inward.epcb2',
@@ -34,6 +34,7 @@ export function trialFiles(app=render()){
   for(const n of ['A_Base','B_Frame','C_ECO','D_Datum','E_Overlap']){
     names.push('PF-Link/pcb/'+n+'.epcb2','PF-Link/evidence/'+n+'.csv');
   }
+  for(const entry of returns)names.push('delivery/'+entry.file);
   for(const file of names)files['examples/'+file]=raw('examples/'+file);
   const pins=parseProbes(files['examples/PF-Link/evidence/A_Base.csv'].toString('utf8'));
   const eco=packageReview(a,c,audit(a,c,plan,pins));

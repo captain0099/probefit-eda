@@ -74,7 +74,7 @@
 </section>
 <section class="wrap tasks" id="try" aria-labelledby="try-title">
   <div class="subhead">
-    <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">用同一套样板试八次</h2></div>
+    <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">用同一套样板试九次</h2></div>
     <div class="downloads">
       <a class="file" download="ProbeFit.html" href="ProbeFit.html">保存离线工具 ↓</a>
       <a class="bundle" download="ProbeFit-trial.zip" href="ProbeFit-trial.zip">离线试用包 · @@trialSize@@ KiB ↓</a>
@@ -136,6 +136,13 @@
       <p>在 TP01 的详情里点“双针联调 · 查看组合”，把最小针距调到 4.245 mm。先点“各自单独选点”，再点“下一组”。注意两根针的 Y 坐标。</p>
       <details><summary>查看预期结果</summary><p>单独选点，两针相距 4.16 mm。联调后有 6 种搭配合格，都要上下错开。改成 4.247 mm，7,225 种搭配里连最远的一组也不够。这个算例用来检验判断边界，实际加工还要留足余量。<a href="@@docs@@/examples/paired-grid/README.md">用整数复算针距</a></p></details>
     </div><a class="go" href="ProbeFit.html#paired/TP01">打开示例 ↗</a>
+  </article>
+  <article>
+    <span class="num">09</span>
+    <div><h3>回传的 15 根全能测，少的那根去哪了？</h3>
+      <p>对照 16 根针的原任务。先找缺的针，再点“改针号”和“倒序”。最后对比 TP01 的“取两位”和“移过头”。</p>
+      <details><summary>查看预期结果</summary><p>漏了 TP03。把它写成 TP30，会同时报缺针和多针。倒序不影响结果。X 取到 8.08 mm，两版仍接触，坐标需复核。改成 8.14 mm，旧板余量为 −0.0072 mm。<a href="@@docs@@/examples/delivery/README.md">下载五张模拟针表复核</a></p></details>
+    </div><a class="go" href="ProbeFit.html#delivery">打开示例 ↗</a>
   </article>
   <section class="limits" aria-label="使用边界">
     <h3>带自己的工程来试</h3>

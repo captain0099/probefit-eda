@@ -33,7 +33,9 @@ node tools/build.mjs
 2. `demo.mjs` 为每次运行新建 `out/demo-…`。查看 `runs.json` 的命令和退出码。第 2、5 组故意不满足指定条件，退出 3。第 6 组定位失配，退出 2。六组断言都满足时演示脚本自身退出 0。
 3. 打开 `02-eco/report.html` 和 `03-dual/report.html`，对照同目录的 `moves.csv`、`report.json`。只有全套双版坐标通过回读，才应出现 `dual-fixture.csv`。
 4. `independent.json` 来自[另一份校验程序](../tools/eda/witness.mjs)。它从编辑器读回值和已知的板图变换出发，针对 86 次接触检查各取 4096 个支撑方向，并扣除方向间隙可能带来的误差。该校验限定于 PF-Link，未调用主程序的接触、配准或分配函数。它只校验所给落点，不证明全局最优。
-5. 可下载[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)，对照 [SHA256SUMS.txt](https://captain0099.github.io/probefit-eda/SHA256SUMS.txt) 校验。解压后在 `ProbeFit/START.html` 做八项任务。按页末步骤从文件复算，比较 `expected/E-dual.csv`、`expected/C-moves.csv` 和 `expected/Inward-dual.csv`，再导入自己导出的针表。要单独保存工具，在[演示页](https://captain0099.github.io/probefit-eda/#try)选择“保存离线工具”。
+5. 可下载[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)，对照 [SHA256SUMS.txt](https://captain0099.github.io/probefit-eda/SHA256SUMS.txt) 校验。解压后在 `ProbeFit/START.html` 做九项任务。按页末步骤从文件复算，比较 `expected/E-dual.csv`、`expected/C-moves.csv` 和 `expected/Inward-dual.csv`，再导入自己导出的针表。要单独保存工具，在[演示页](https://captain0099.github.io/probefit-eda/#try)选择“保存离线工具”。
+
+[回传针表核对](../examples/delivery/)以原任务的 16 根为准。删掉 TP03 后，其余 15 根虽然都能原位复用，回传件仍不完整。改成 TP30 总数不变，同时报缺针和多针。试用包包含 5 张刻意改动的模拟 CSV。对照独立载入的两版 PCB、原生 A 版 CSV 和模拟偏移表，网页导出的 JSON 与命令行的全部字段相同。
 
 [同面固定针避让](spacing.md)延续双版共针试板，将最小针距改为 4.66 mm 时，TP01 应右移 0.42 mm。逐针对照两版原生数据和导出坐标。设为 4.69 mm 时，最远间距仍差 0.0116 mm，撤回 TP01 的建议。
 

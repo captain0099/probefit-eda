@@ -26,7 +26,7 @@
   <div class="minor">PF-LINK　/　离线试用　v@@version@@</div>
   <h1>先找一根接错网的针，再试两版共针</h1>
   <p>请先解压整个文件夹。用桌面浏览器打开本页，点“打开示例”即可重算，也可<a href="#files">从原始文件复算</a>。浏览器后退可返回本页。</p>
-  <h2>八个问题</h2>
+  <h2>九个问题</h2>
   @@cards@@
   <section class="limits" aria-label="从文件复算" id="files">
     <h3>从文件复算一次</h3>
@@ -39,6 +39,7 @@
     </ol>
     <p>用 <code>plan-grid.json</code> 可以试 0.05 mm 步距。<code>plan-pitch.json</code> 把同面最小针距改为 4.66 mm。第 5 题单独使用 A_Base 和 <code>examples/bore-check/B_H2_100.epcb2</code>。第 7 题使用 A_Base 和 <code>examples/mount-check/B_Renamed.epcb2</code>。自己试配时不选配置，在设置里点「按孔距试配」。配好后可与 <code>examples/mount-check/plan.json</code> 对照。两个独立的 B 版副本沿用 B_Frame 的板图标识，请不要把它们加入原工程。</p>
     <p>第 8 题用 A_Base 和 <code>examples/paired-grid/E_Inward.epcb2</code>。选用同目录的 <code>plan.json</code> 和旧版 A_Base.csv，可与 <code>expected/Inward-dual.csv</code> 对照。E_Inward 沿用 E_Overlap 的板图标识，请保留为独立文件。</p>
+    <p>第 9 题在 A_Base 和 E_Overlap 上用原针表复核。打开“导出结果” → “核对回传针表”，选择 <code>examples/delivery</code> 中的任一张模拟 CSV。回传表要和最初的任务分开，别拿回传件当作原始针表。</p>
     <p>要在嘉立创 EDA 专业版查看五版板图，请复制整个 PF-Link 文件夹后再打开副本中的 PF-Link.eprj3。</p>
   </section>
   <h3>使用边界</h3>
