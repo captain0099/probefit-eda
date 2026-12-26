@@ -2,10 +2,12 @@
 const film=document.querySelector('#film');
 const play=document.querySelector('#play');
 const chapters=[...document.querySelectorAll('[data-seconds]')];
+const quality=document.querySelector('#quality');
+let resumeAt=null;
 const elapsed=document.querySelector('#clock');
 const two=n=>String(Math.floor(n)).padStart(2,'0');
 function refresh(){
-  const t=film.currentTime;
+  const t=resumeAt??film.currentTime;
   const active=chapters.filter(a=>Number(a.dataset.seconds)<=t).at(-1);
   for(const a of chapters){
     if(a===active)a.setAttribute('aria-current','true');
@@ -23,6 +25,24 @@ function start(){
 if(film.canPlayType('video/mp4')){
   play.hidden=false;
   play.addEventListener('click',start);
+  document.querySelector('#switcher').hidden=false;
+  const seek=t=>{
+    if(film.readyState<1)resumeAt=t;
+    else film.currentTime=t;
+    refresh();
+  };
+  film.addEventListener('loadedmetadata',()=>{
+    if(resumeAt!==null)film.currentTime=resumeAt;
+    resumeAt=null;
+  });
+  quality.addEventListener('change',()=>{
+    const playing=!film.paused;
+    resumeAt=film.ended?0:resumeAt??film.currentTime;
+    film.src=quality.value;
+    film.load();
+    if(playing)start();
+    else play.hidden=false;
+  });
   film.addEventListener('play',()=>{play.hidden=true;});
   film.addEventListener('ended',()=>{play.hidden=false;});
   film.addEventListener('timeupdate',refresh);
@@ -31,8 +51,7 @@ if(film.canPlayType('video/mp4')){
     item.addEventListener('click',event=>{
       if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||film.error)return;
       event.preventDefault();
-      film.currentTime=Number(item.dataset.seconds);
-      refresh();
+      seek(Number(item.dataset.seconds));
       start();
     });
   }
