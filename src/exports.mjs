@@ -14,7 +14,7 @@ export function reviewCSV(report) {
     'checked_pad','checked_line','checked_margin_mm','pair_tolerance_ceiling_mm','candidate_count',
     'target_pad','target_line','fixture_x_mm','fixture_y_mm','delta_x_mm','delta_y_mm','move_mm',
     'landing_in_next_x_mm','landing_in_next_y_mm','proposed_old_margin_mm','proposed_next_margin_mm',
-    '判定依据','分配备注'
+    '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid'
   ];
   const body=report.rows.map(r=>{
     const a=r.action, mode=a?.mode??'none';
@@ -23,7 +23,9 @@ export function reviewCSV(report) {
       mm6(r.sourceMargin),mm6(r.at.x),mm6(r.at.y),JSON.stringify(r.nets),JSON.stringify(r.hits),
       r.nearest,r.nearestLine,mm6(r.margin),mm6(r.commonTolerance),r.candidates,
       a?.target,a?.targetLine,mm6(a?.fixture.x),mm6(a?.fixture.y),mm6(a?.delta.x),mm6(a?.delta.y),mm6(a?.distance),
-      mm6(a?.point.x),mm6(a?.point.y),mm6(a?.marginA),mm6(a?.marginB),r.detail,r.note];
+      mm6(a?.point.x),mm6(a?.point.y),mm6(a?.marginA),mm6(a?.marginB),r.detail,r.note,
+      r.evidence?.source?.uid,JSON.stringify(r.evidence?.hits.map(p=>p.uid)??[]),
+      JSON.stringify(r.evidence?.hits.map(p=>p.line)??[]),r.evidence?.target?.uid];
   });
   return csv([header,...body]);
 }
@@ -71,7 +73,22 @@ export function verifyFixture(a,b,report) {
   }
 }
 
+// Preserve separate witnesses for the old pad, every pad under the original
+// center in the next revision, and the assigned target. Pad names and line
+// numbers alone can point to a different net after an ECO.
+function padWitness(p) {
+  if(!p)return null;
+  const {key,uid,num,net,side,type,line,netLine,componentLine,x,y,angle,shape,w,h,r,drill}=p;
+  return {key,uid,num,net,side,type,line,netLine,componentLine,x,y,angle,shape,w,h,r,drill};
+}
+
 export function packageReview(a,b,report) {
   const {contents,...verification}=verifyFixture(a,b,report);
-  return {report:{...report,verification},fixture:contents};
+  const old=new Map(a.pads.map(p=>[p.key,p])),next=new Map(b.pads.map(p=>[p.key,p]));
+  const rows=report.rows.map(row=>({...row,evidence:{
+    source:padWitness(old.get(row.source)),
+    hits:row.hits.map(key=>padWitness(next.get(key))).filter(Boolean),
+    target:padWitness(next.get(row.action?.target))
+  }}));
+  return {report:{...report,rows,verification},fixture:contents};
 }

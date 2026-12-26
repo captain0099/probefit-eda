@@ -15,8 +15,8 @@ export function textFile(input,limit=MAX_FILE) {
   catch {guard(false,'FILE_ENCODING','文件编码错误，请使用 UTF-8 或 UTF-16LE（带 BOM）。');}
 }
 
-export function loadJSON(path){
-  const s=textFile(path,4*1024*1024);
+export function loadJSON(path,limit=4*1024*1024){
+  const s=textFile(path,limit);
   try{return JSON.parse(s);}catch{guard(false,'JSON','无法解析 '+basename(path)+'，请检查 JSON 标点和引号。');}
 }
 

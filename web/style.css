@@ -258,7 +258,20 @@ thead{background:#f0f4f2}
 .save-list button .ic:last-child,.blocked-list button .ic{margin-left:auto}
 .save-list b{display:block;margin-bottom:4px;font-size:14px}
 .save-list small{color:#586f64;line-height:1.6}
-.evidence-cards section{border:1px solid var(--line);border-radius:10px;padding:14px}
+.evidence-cards section{border:1px solid var(--line);border-radius:10px;padding:14px;overflow-wrap:anywhere}
+.native-evidence{list-style:none;padding:0;border-radius:10px;border:1px solid var(--line);overflow:hidden;margin:10px 0}
+.native-evidence li{display:grid;grid-template-columns:82px 1fr 1fr 2fr;align-items:center;gap:8px;padding:10px 14px;overflow-wrap:anywhere}
+.native-evidence li+li{border-top:1px solid var(--line)}
+.native-evidence li.wrong{background:#fff2ed;color:#a2332c}
+.native-evidence li b,.native-evidence li strong{font:600 14px var(--mono)}
+.native-evidence li span:last-child{font-size:12px;line-height:1.6;color:#435d55}
+.native-evidence li small{font:12px var(--mono);display:block}
+.empty-ref{grid-column:2/-1}
+@media(max-width:630px){
+ .native-evidence li{grid-template-columns:64px 1fr 1fr;padding:10px;gap:6px}
+ .native-evidence li span:last-child{grid-column:2/-1}
+ .native-evidence li b,.native-evidence li strong{font-size:13px}
+}
 .error-text{color:#ae3b2e!important;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
 .error-text:not(:empty){padding:10px;border-radius:8px;background:#fff0ec;margin-top:10px}
 #error-panel{max-width:960px;margin:20px auto;padding:32px}

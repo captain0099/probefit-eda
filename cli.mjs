@@ -21,6 +21,9 @@ const usage=[
   '  node cli.mjs study <旧工程或 PCB> [新工程或 PCB] --plan 配置.json',
   '     [--from 旧板名] [--to 新板名] [--csv 实测针表] [--out 新目录] [--json]',
   '     --parameter toleranceMm|maxMoveMm|radiusMm|minPitchMm --values 0.05,0.10,0.16',
+  '  node cli.mjs locate <完整报告.json> --pin 针号 --which source|hit|target|shared [--pad 焊盘键]',
+  '     --editor 专业版可执行文件绝对路径 --session 副本会话ID [--mark] [--json]',
+  '     --mark 清除该页的所有临时指示标记，再画针尖与公差包络。请在专用副本中使用。',
   '  node tools/demo.mjs',
   '',
   '支持 .eprj3 文件夹、工程索引和 .epcb2。未给出第二个工程时，在同一工程中选板。',
@@ -123,15 +126,21 @@ export async function execute(args){
   if(!args.length||args.includes('--help')||args.includes('-h'))return {code:0,data:{usage},text:usage};
   if(args.length===1&&args[0]==='--version')return {code:0,data:{version:VERSION},text:VERSION};
   const [cmd,...rest]=args, options={json:{type:'boolean'}};
-  guard(['inspect','check','study'].includes(cmd),'ARGS','未知子命令。请运行 node cli.mjs --help。');
-  const keys=cmd==='inspect'?['board','out']:['from','to','plan','csv','out',
+  guard(['inspect','check','study','locate'].includes(cmd),'ARGS','未知子命令。请运行 node cli.mjs --help。');
+  const keys=cmd==='locate'?['editor','session','which','pad','pin']:cmd==='inspect'?['board','out']:['from','to','plan','csv','out',
     ...(cmd==='study'?['parameter','values']:['gate','pin'])];
   for(const k of keys)options[k]={type:'string'};
+  if(cmd==='locate')options.mark={type:'boolean'};
   let positionals,values,tokens;
   try { ({positionals,values,tokens}=parseArgs({args:rest,options,allowPositionals:true,tokens:true})); }
   catch(e){ throw new InputError('ARGS',e.message); }
   const names=tokens.filter(t=>t.kind==='option').map(t=>t.name);
   guard(names.length===new Set(names).size&&Object.values(values).every(Boolean),'ARGS','参数不能重复或留空。');
+  if(cmd==='locate'){
+    guard(positionals.length===1,'ARGS','定位时请提供一份完整 JSON 报告。');
+    const {locate}=await import('./src/locate.mjs');
+    return locate(positionals[0],values);
+  }
   if(cmd==='study')guard(values.parameter&&values.values,'ARGS','请指定 --parameter 和 --values。');
   guard(positionals.length>0&&positionals.length<=(cmd==='inspect'?1:2),'ARGS','工程路径数量有误。请运行 node cli.mjs --help。');
   const result=cmd==='inspect'?inspect(positionals[0],values):await check(positionals,values);
