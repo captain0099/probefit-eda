@@ -86,7 +86,8 @@ function renderError(e){
   out.hidden=false;
   const details=(e.code==='DATUM_HOLE'?boreSketch(d):'')+(d.residuals?residualsTable(d):'');
   out.innerHTML='<div class="error-main"><div class="error-icon">'+icon('alert')+'</div><div><div class="kicker">已停止复核 · '+esc(e.code||'INPUT')+
-    '</div><h1>当前输入不能给出复用结论</h1><p>'+esc(e.message)+'</p></div></div>'+details+
+    '</div><h1>当前输入不能给出复用结论</h1><p>'+esc(e.message)+'</p></div></div>'+
+    '<div class="print-only">'+sheetSources(boardA,boardB)+'</div>'+details+
     '<p class="muted">先核对旧板与新版的对应位置、探测方向和单位。这里不会丢弃异常基准，也不会保留上一次的可用针数。</p>'+
     '<div class="actions">'+act('config','检查基准与选点','primary','sliders')+act('open','重新导入','secondary','folder')+act('defaults','恢复本次输入')+'</div>';
 }

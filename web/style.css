@@ -391,14 +391,57 @@ thead{background:#f0f4f2}
   .wordmark svg{width:27px;height:27px}.needle-size{gap:4px}.number{width:66px}
   #alignment .ic{display:none}
 }
+@page{size:auto;margin:10mm;
+  @bottom-center{content:"ProbeFit     /     " counter(page) "   ·   " counter(pages);font:9px sans-serif;color:#3a5750}
+}
 @media print{
-  body,:root{background:white;font-size:11px}.layout,.tools,.row-actions,.notice,.toast,.verification button,dialog{display:none!important}
-  .print-only{display:block!important}.bound{width:100%}.top,.wordmark>b{background:white;color:black}
-  .metric{min-height:42px;padding-inline:8px}.metric strong,.metric.all strong{font-size:18px}
-  .metric span,.metric>span,.metric>div>span{font-size:11px}.facts{grid-template-columns:1.4fr repeat(4,1fr)}
-  .metric.all{grid-column:auto}.meter{display:none}.filenames{position:static}.project-row{padding:4px 0;min-height:40px}
-  .case-select{display:none}.print-only{margin-top:16px}table{font-size:9px;white-space:normal;overflow-wrap:anywhere}
+  body,:root,body:has(dialog[open]),body.focus-map{background:white;font-size:11px;color:#132f2b;overflow:visible}
+  .bound{width:100%;max-width:none}
+  #workspace>*:not(#print-view),.tools,.row-actions,.toast,.case-select,#error-panel .actions,dialog,
+  body:has(#workspace:not([hidden])) :is(.top,.project-row,footer){display:none!important}
+  .top,.wordmark>b{background:white;color:black}.filenames{position:static}
+  .table-wrap{overflow:visible}table{font-size:10px;white-space:normal;overflow-wrap:anywhere}
   th,td{padding:5px}tr{break-inside:avoid}footer{font-size:9px}
+  #error-panel{margin:5px auto 0;padding:14px 0;border:none;box-shadow:none}
+  #error-panel .bores{padding:10px;margin:6px 0;border:1px solid #577069;background:none}
+  #error-panel .bores :is(span,b,small){color:#143931!important}
+  #error-panel .bores svg{width:78px}
+  #error-panel .summary-line{padding:5px 0}
+  #error-panel .print-only{display:block!important;font-size:11px;overflow-wrap:anywhere}
+  #print-view{display:block!important;font:11px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+  .sheet-top,.sheet-sign,.sheet-datums{display:flex;align-items:center}
+  .sheet-top{justify-content:space-between;border-bottom:2px solid #143931;padding-bottom:5px}
+  .sheet-top h2{font-size:21px;letter-spacing:-.5px}
+  .sheet-top h2 span{margin-left:6px;font-size:16px;letter-spacing:2px}
+  .sheet-sources{margin:7px 0}
+  .sheet-sources>div{display:grid;grid-template-columns:52px 1fr 60%;align-items:center}
+  .sheet-sources code{background:none;padding:2px 0;font:10px/1.4 var(--mono);text-align:right}
+  .sheet-metrics{display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding:4px 0;border-block:1px solid #577069}
+  .sheet-metrics>div{padding-left:12px;border-left:1px solid #bacac5}
+  .sheet-metrics>div:first-child{padding-left:0;border:0}
+  .sheet-metrics span{margin-right:12px}
+  .sheet-metrics b{font-size:18px;font-variant-numeric:tabular-nums}
+  .sheet-metrics>div:last-child{text-align:center}.sheet-metrics>div:last-child b{font-size:14px}
+  .sheet-state,.sheet-note{margin-block:5px}.sheet-state{font-weight:650}
+  .sheet-datums{flex-flow:row wrap;column-gap:10px}.sheet-datums span{font-size:10.5px}
+  .sheet-note{border-left:3px solid #966224;padding-left:8px}
+  .sheet-table{table-layout:fixed;margin:8px 0 5px;font:11px/1.22 "Segoe UI","Microsoft YaHei",sans-serif}
+  .sheet-table thead{display:table-header-group;border-bottom:1px solid #617c77}
+  .sheet-table td,.sheet-table th{padding:4.5px 4px;border-bottom:1px solid #b6c7c2}
+  .sheet-table th{font-weight:650;font-size:10.5px}
+  .sheet-table thead tr:first-child th{padding:4px 0;border-block:1.3px solid #173d35;letter-spacing:.25px}
+  .sheet-table :is(th,td):nth-child(n+5){text-align:right}
+  .sheet-table :is(th,td):nth-child(8){text-align:center}
+  .sheet-num{font:11px/1.21 var(--mono);font-variant-numeric:tabular-nums}
+  .sheet-id div:first-child,.sheet-risk div:last-child,.sheet-mode div:first-child,td.sheet-risk{font-weight:700}
+  .sheet-id div:last-child,.sheet-mode div:last-child{font-size:10px}
+  td.sheet-risk{color:#8a3216}.sheet-risk div:last-child{text-decoration:underline}
+  .sheet-box i{display:inline-block;width:12px;height:12px;border:1px solid #536660;border-radius:2px}
+  .sheet-closing,.sheet-end{break-inside:avoid}
+  .sheet-closing tr:last-child td{padding:6px 0 0;border:none}
+  .sheet-end{font:10.5px/1.5 "Segoe UI","Microsoft YaHei",sans-serif}
+  .sheet-sign{margin-top:15px;gap:12px;font-size:11px}
+  .sheet-sign span{flex:1 1 auto;border-bottom:1px solid #577069;align-self:flex-end}
 }
 
 .actions.pick-actions{justify-content:flex-start;margin:12px 0}

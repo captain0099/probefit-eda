@@ -158,23 +158,12 @@ function openExport(){
     ['json','完整结果','JSON · 包含设置、基准残差、逐针证据和回读结论。',()=>download(basename+'.json',prettyJSON(report),'application/json')],
     ['html','交互式离线报告','HTML · 含板图、网络与针表。文件保存在本机，请注意保密。',()=>download(basename+'.html',savedHTML(),'text/html')],
     ['plan','复核配置','JSON · 供 CLI 或下次导入使用，不含针表。',()=>download('plan.json',prettyJSON(plan),'application/json')],
-    ['print','打印或另存为 PDF','按当前条件汇总全部针位及建议。',()=>{closeModal();window.print();}]
+    ['print','打印或另存为 PDF','完整复核单 · 包含原位网络、逐针半径、移针量和核对栏。',()=>{closeModal();window.print();}]
   ];
   modal('导出结果', '<div class="save-list">'+actionList.map(([key,name,note])=>
     '<button data-file="'+key+'" '+(key==='fixture'&&!fixture?'disabled':'')+'>'+icon(key==='print'?'print':'download')+'<span><b>'+name+
       '</b><small>'+esc(note)+'</small></span>'+icon('next')+'</button>').join('')+'</div>');
   for(const [key,,,fn] of actionList)$('dialog-body').querySelector('[data-file="'+key+'"]').onclick=fn;
-}
-function printView(){
-  if(!report)return;
-  $('print-view').innerHTML='<h2>全部针位 · mm</h2>'+
-    [boardA,boardB].map((b,i)=>'<p>'+(i?'B':'A')+' · '+esc(b.filename)+'　SHA-256　'+esc(b.sha256||'—')+'</p>').join('')+
-    (report.marginWatch.ids.length?'<p>'+report.marginWatch.ids.length+' 根针接近边界，请核对输入精度和公差预算。</p>':'')+residualsTable(report.fit)+
-    '<p>针尖默认半径 '+esc(plan.radiusMm)+'　位置公差 '+esc(plan.toleranceMm)+'　最大行程 '+esc(plan.maxMoveMm)+'　最小针距 '+esc(plan.minPitchMm)+'　移针步距 '+(plan.moveStepMm?esc(plan.moveStepMm):'连续')+'</p>'+
-    '<table><thead><tr><th>针号</th><th>网络</th><th>面</th><th>原位</th><th>建议</th><th>目标</th><th>治具坐标</th><th>A / B 余量</th></tr></thead><tbody>'+
-    report.rows.map(r=>'<tr>'+[r.id,r.net,sideNames[r.side],PF.contacts.statusNames[r.status],modeLabel[mode(r)],r.action?.target||'—',
-      pos(r.action?.fixture),signed(r.action?.marginA,6)+' / '+signed(r.action?.marginB,6)].map(s=>'<td>'+esc(s)+'</td>').join('')+'</tr>').join('')+
-    '</tbody></table><p>顶视图，PCB 数据原点，治具坐标使用旧板坐标系。仅供设计复核。</p>';
 }
 
 function openInput(){
