@@ -108,7 +108,9 @@ function padFrom(record,inst,net,netLine) {
   let x=center.x,y=center.y,a=angle;
   if(inst){
     const theta=radians(inst.angle),c=Math.cos(theta),s=Math.sin(theta);
-    const dx=flip ? -center.x:center.x, dy=center.y;
+    // In the native, top-view coordinate frame a bottom-side instance
+    // reflects the local Y coordinate *before* applying its rotation.
+    const dx=center.x,dy=flip?-center.y:center.y;
     x=inst.x + c*dx - s*dy;
     y=inst.y + s*dx + c*dy;
     a=inst.angle + (flip ? -angle:angle);

@@ -37,6 +37,17 @@ test('footprint pads are expanded only through live components, PAD_NET is insta
   assert.ok(Math.abs(pads[0].y-210*MIL)<1e-9);
   assert.equal(pads[1].netLine,f.length);
 });
+test('bottom instance reflects local Y before rotation, retaining physical pad side',()=>{
+  const lines=[head('FOOTPRINT','f'),pad('e1',1,40,{centerY:25,num:'1',padAngle:15}),head(),
+    record('COMPONENT','c',{layerId:2,x:100,y:250,angle:90}),
+    record('ATTR','a',{key:'Footprint',parentId:'c',value:'f'}),
+    record('PAD_NET',JSON.stringify(['PAD_NET','c','1','e1']),{padNet:'SIG'})];
+  const p=parseBoard(lines.join('\n')).pads[0];
+  assert.equal(p.side,'bottom');
+  assert.ok(Math.abs(p.x-125*MIL)<1e-9);
+  assert.ok(Math.abs(p.y-290*MIL)<1e-9);
+  assert.equal(p.angle,75);assert.equal(p.net,'SIG');
+});
 test('round holes, custom geometry and duplicate numbers never silently become plain pads',()=>{
   const data=[head(),pad('x',1,101,{num:'1',hole:{width:24,height:24}}),
     pad('y',1,200,{num:'1',defaultPad:{padType:'POLYGON',path:[]}})].join('\n');
