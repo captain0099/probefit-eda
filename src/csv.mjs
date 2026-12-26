@@ -85,5 +85,5 @@ export function mm6(n){
 
 export function probeCSV(probes){
   return csv([['id','net','x_mm','y_mm','side','radius_mm','pad'],
-    ...probes.map(p=>[p.id,p.net,mm6(p.x),mm6(p.y),p.side,mm6(p.radius),p.pad||''])]);
+    ...probes.map(p=>[p.id,p.net,mm6(p.x),mm6(p.y),p.side,p.radius??'',p.pad||''])]);
 }
