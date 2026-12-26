@@ -1,10 +1,43 @@
 const datumLabel=(p,i)=>p.id.length>9?'D'+(i+1):p.id;
+function boreSketch(fit){
+  const change=fit.datumChecks?.find(d=>d.message);
+  if(!change)return '';
+  const a=change.from.hole,b=change.to.hole;
+  if(![a,b].every(h=>PF.holes.concentric(h)&&h.type==='ROUND')||a.d===b.d)return '';
+  const scale=38/Math.max(a.d,b.d);
+  const disk=(v,old)=>{
+    const color=old?'#ffca7b':'#91e4cf';
+    return '<div><svg viewBox="0 0 100 100" aria-hidden="true">'+
+      circle(50,50,v.d*scale,'fill="#0a2a25" stroke="'+color+'" stroke-width="2.4"')+
+      (old?'':circle(50,50,a.d*scale,'fill="none" stroke="#ffca7b" stroke-dasharray="3 3" stroke-width="1.4"'))+
+      crosshair({x:50,y:50},9,'#c2d4ce',1.4,0)+'</svg><span>'+(old?'旧板 A':'新版 B')+
+      '<b style="color:'+color+'">Ø '+concise(v.d,8)+' mm</b></span></div>';
+  };
+  return '<section class="bores" aria-label="同一比例的标称孔径对照">'+disk(a,true)+disk(b,false)+
+    '<div><span>'+esc(change.id)+' · 直径'+(b.d<a.d?'缩小':'增大')+'<b>'+concise(Math.abs(a.d-b.d),8)+
+    ' mm</b><small>同一比例 · 虚线为旧孔</small></span></div></section>';
+}
+function datumTable(fit){
+  const checks=fit.datumChecks??[];
+  if(!checks.length)return '';
+  const label=fit.requireRoundHoles?'核对同心圆孔、标称孔径与孔壁':'仅按焊盘中心配准';
+  const features=checks.map(d=>{
+    const describe=v=>esc(PF.holes.describeHole(v.hole))+'<br><small>源文件第 '+esc(v.line)+' 行</small>';
+    const ok=fit.requireRoundHoles?'相符':'仅用中心';
+    return '<tr><th>'+esc(d.id)+'</th><td>'+describe(d.from)+'</td><td>'+describe(d.to)+
+      '</td><td class="'+(d.message&&fit.requireRoundHoles?'ink-none':'')+'">'+
+      esc(!fit.requireRoundHoles&&!d.from.hole&&!d.to.hole?ok:d.message||ok)+'</td></tr>';
+  });
+  return '<h3>'+label+'</h3><div class="table-wrap datum-table"><table><thead><tr><th>基准</th><th>旧板 A</th><th>新版 B</th>'+
+    '<th>核对</th></tr></thead><tbody>'+features.join('')+'</tbody></table></div>'+
+    '<p>配准坐标取焊盘中心。标称孔径不能说明成品孔径、公差、配合或定位销能否穿过。PTH 为金属化孔，NPTH 为非金属化孔。</p>';
+}
 function residualsTable(fit){
   const rows=fit.residuals.map((r,i)=>'<tr><th>'+esc(datumLabel(r,i)===r.id?r.id:datumLabel(r,i)+' · '+r.id)+'</th><td>'+pos(r.from)+'</td><td>'+pos(r.to)+
     '</td><td class="'+(r.error>fit.limit+1e-9?'ink-none':'')+'">'+fixed(r.error,6)+'</td></tr>').join('');
-  return '<div class="table-wrap"><table><thead><tr><th>基准</th><th>A 坐标</th><th>B 坐标</th><th>残差 mm</th></tr></thead><tbody>'+rows+
+  return '<div class="table-wrap datum-table"><table><thead><tr><th>基准</th><th>A 坐标</th><th>B 坐标</th><th>残差 mm</th></tr></thead><tbody>'+rows+
     '</tbody></table></div><div class="summary-line">旋转 '+fixed(fit.angle,4)+'°　平移 ('+fixed(fit.tx)+', '+fixed(fit.ty)+
-    ') mm　最大残差 '+fixed(fit.max,6)+' mm　上限 '+concise(fit.limit)+' mm</div>';
+    ') mm　最大残差 '+fixed(fit.max,6)+' mm　上限 '+concise(fit.limit)+' mm</div>'+datumTable(fit);
 }
 function openAlignment(){
   modal('定位基准',residualsTable(report.fit)+fileProof(boardA,boardB)+
@@ -73,6 +106,7 @@ function openHelp(){
   modal('用 ProbeFit 做一次复核',
     '<h3>从示例开始</h3>'+
     '<p>在「综合改版」点 TP03。针没有动，焊盘却从 3V3 变成了 GND。点 TP01，看旧板与新版的重叠区域。换到「双版共针」，把位置公差由 0.10 调到 0.16 mm，看共针建议怎样变化。再试「移针步距」的 0.20 和 0.25 mm，对照整数步能到的位置。</p>'+
+    '<p>在「定位孔缩小」对照 H2 两版孔径。即使中心一致，孔径或孔壁金属化状态改变仍须复核。</p>'+
     '<h3>换入自己的设计</h3><p>在嘉立创 EDA 专业版保存两版工程，导入两个 .epcb2 文件，或选择含 .eprj3 索引与 pcb 子目录的文件夹。可同时导入英文原生测试点 CSV 或实测表。坐标一律使用顶视图 PCB 数据原点，底面针表请先换算，工具不会静默镜像。</p>'+
     '<p>至少配对三个不共线的可靠基准。核对 TEST 标记或手动指定未装件且可接触的焊盘，按实际针具设置半径、公差、行程与针距。导出菜单提供复核清单、JSON 与可重新打开的离线报告。</p>'+
     '<h3>看懂叠图</h3><p>琥珀虚线为旧板，青绿实线为新版，十字是原针心。清单左侧圆点表示最终建议，文字说明原针不动时的结论。局部图的实线圆为针尖，虚线圆包含公差和新版配准残差。针位标签采用原针号。</p>'+
@@ -195,9 +229,11 @@ function openConfig(draft=bundle(),isImport=false){
     (a.sha256&&a.sha256===b.sha256?'<p class="note">两份 PCB 的内容完全相同，请确认是否要做同版复核。</p>':'')+
     fileProof(a,b)+'<div class="actions pick-actions"><button class="secondary" id="pick-a">'+icon('crosshair')+'在 A 板上选点</button>'+
     '<button class="secondary" id="pick-b">'+icon('crosshair')+'在 B 板上选点</button></div>'+
-    '<p>请确认至少三对分散且不共线的可靠基准。可输入不同的焊盘键。自动推荐的 H 孔和 MARKER 仍须人工确认。</p>'+
+    '<p>请确认至少三对分散且不共线的可靠基准。可输入不同的焊盘键。自动推荐的同心 H 圆孔和 MARKER 仍须人工确认。</p>'+
     keys('old-keys',a)+keys('new-keys',b)+'<div id="datum-list"></div><div class="actions mini"><button class="text-btn" id="add-pair">'+icon('plus')+
     '添加一对</button><button class="text-btn" id="suggest">重新推荐</button></div>'+
+    '<label class="checkwrap"><input id="cfg-holes" type="checkbox" '+(p.requireRoundHoles?'checked':'')+'>逐对核对定位圆孔</label>'+
+    '<p>勾选后，任一对不是同心圆孔、标称孔径不同或孔壁金属化状态不同，复核都会停止。用光学标记或其他基准时可仅按焊盘中心配准。</p>'+
     '<h3>治具参数 · mm</h3><div class="three-cols">'+inputNumber('cfg-radius','针尖半径',p.radiusMm)+inputNumber('cfg-tol','位置公差',p.toleranceMm)+
     inputNumber('cfg-limit','配准残差上限',p.datumLimitMm)+inputNumber('cfg-move','最大移针距离',p.maxMoveMm)+
     inputNumber('cfg-pitch','同面最小针距',p.minPitchMm)+inputNumber('cfg-mask','继承阻焊内缩量',p.inheritedMaskInsetMm??'','未知时留空')+'</div>'+
@@ -251,7 +287,7 @@ function openConfig(draft=bundle(),isImport=false){
       if(datums.length<3||datums.length>128)throw Error('请提供 3 至 128 对定位基准。');
       const cfgNum=(k,min=0)=>numberOr($('cfg-'+k).value,min);
       const pads=id=>PF.plan.parseSelection($(id).value);
-      const cfg={datums,sources:pads('src-pads'),targets:pads('dst-pads'),radiusMm:cfgNum('radius'),
+      const cfg={datums,requireRoundHoles:$('cfg-holes').checked,sources:pads('src-pads'),targets:pads('dst-pads'),radiusMm:cfgNum('radius'),
         toleranceMm:cfgNum('tol'),datumLimitMm:cfgNum('limit'),maxMoveMm:cfgNum('move'),minPitchMm:cfgNum('pitch'),
         moveStepMm:cfgNum('step'),inheritedMaskInsetMm:$('cfg-mask').value===''?null:cfgNum('mask')};
       PF.plan.validatePlan(cfg);

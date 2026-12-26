@@ -297,6 +297,28 @@ thead{background:#f0f4f2}
 .error-main .kicker{font-family:var(--mono);color:#b24a36}
 #error-panel h1{font-size:24px;margin:5px 0}
 #error-panel .actions{justify-content:flex-start}
+#error-panel h3{margin:22px 0 6px}
+@media(max-width:560px){
+  .datum-table table{white-space:normal;overflow-wrap:anywhere}
+  .datum-table th,.datum-table td{padding:7px 4px;vertical-align:top}
+  .datum-table tr>*:first-child{min-width:36px}
+  .datum-table tr>*:last-child{min-width:72px}
+  .datum-table tr>td:not(:last-child){min-width:57px}
+}
+.bores{display:grid;grid-template-columns:1fr 1fr .9fr;gap:10px;background:#143e35;color:#e7f4ef;border-radius:10px;padding:15px 18px;margin:16px 0}
+.bores>div{display:flex;gap:12px;align-items:center;justify-content:center;min-width:0}
+.bores svg{width:min(38%,104px);flex:none}
+.bores span{font-size:13px;overflow-wrap:anywhere}
+.bores b,.bores small{display:block}
+.bores b{font:650 clamp(14px,1.4vw,20px)/1.5 var(--mono);margin-top:3px}
+.bores small{color:#c4dcd4;margin-top:3px}
+@media(max-width:690px){
+  .bores{grid-template-columns:1fr 1fr;padding:12px}
+  .bores>div{text-align:center;flex-direction:column;gap:3px}
+  .bores svg{width:74px}
+  .bores>div:last-child{grid-column:1/-1;border-top:1px solid #42695e;padding-top:9px}
+  .bores>div:last-child b{display:inline;margin-left:6px}
+}
 .toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);color:white;background:#0b302a;padding:13px 22px;font-size:13px;border-radius:10px;z-index:20;box-shadow:0 5px 20px #132a2929;width:max-content;max-width:90%}
 @media(max-width:1320px){
   .bound{width:calc(100% - 32px)}.layout{gap:10px;grid-template-columns:250px minmax(0,1fr) 310px}

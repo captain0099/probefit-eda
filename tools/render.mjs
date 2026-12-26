@@ -9,7 +9,7 @@ import { VERSION } from '../src/audit.mjs';
 // with node --test and makes the packaged HTML usable directly on file://.
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root),'utf8').replace(/\r\n/g,'\n');
-const modules=['registration','geometry','grid','eda','csv','matching','pitch','plan','contacts','audit','exports','study'];
+const modules=['registration','geometry','grid','holes','eda','csv','matching','pitch','plan','contacts','audit','exports','study'];
 function packModule(name){
   const exports=[];
   const code=read('src/'+name+'.mjs')
@@ -23,6 +23,7 @@ export function samples(){
   const folder=fileURLToPath(new URL('examples/PF-Link/',root));
   const plan=loadJSON(fileURLToPath(new URL('examples/plan.json',root)));
   const boards=['A_Base','C_ECO','E_Overlap','B_Frame','D_Datum'].map(n=>loadBoard(folder,n));
+  boards.push(loadBoard(fileURLToPath(new URL('examples/bore-check/B_H2_100.epcb2',root))));
   return {plan,boards};
 }
 

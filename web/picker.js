@@ -84,7 +84,7 @@ function startPicker(letter,a,b,pairs,list,commit){
       const dim=!visibleSet.has(n)&&!focused;
       paths.push('<g class="entity" data-pad="'+n+'" opacity="'+(dim?.2:1)+'"><title>'+esc(p.key+' · '+p.net)+'</title>');
       paths.push(padShape(p,m,unit,'fill="'+c+'" fill-opacity=".82" stroke="'+c+'" stroke-width=".7"'));
-      if(p.drill>0)paths.push(circle(q.x,q.y,p.drill*unit/2,'fill="#0e2d29" stroke="'+c+'" stroke-width="1.2"'));
+      if(p.hole)paths.push(holeShape(p,m,unit,c,'fill="#0e2d29" stroke="'+c+'" stroke-width="1.2"'));
       const hit=Math.max(r,Math.min(8,unit*.7));
       paths.push(circle(q.x,q.y,hit+(on?2:0),'fill="transparent" stroke="'+(on?'#c8f677':'none')+'" stroke-width="1.6"'));
       if(focused)paths.push(circle(q.x,q.y,hit+6,'fill="none" stroke="white" stroke-width="1.8"')+crosshair(q,hit+9,'white',1));
@@ -107,7 +107,7 @@ function startPicker(letter,a,b,pairs,list,commit){
     $('pick-align').setAttribute('aria-pressed',align);
     $('pick-test').setAttribute('aria-pressed',!align);
     $('pick-summary').textContent=pairs.filter(q=>q[i]).length+' 个基准　·　'+testKeys.size+' 个允许下针点';
-    $('pick-hint').textContent=align?'点选稳定的孔心或标记，再点「加入基准」。同名点会尝试配对，请回到参数页核对顺序。':
+    $('pick-hint').textContent=align?'按焊盘中心配准。请选稳定的同心孔或标记，确认同名配对。偏心孔只标焊盘中心。':
       '仅选择未被器件覆盖、开窗可靠且允许接触的单面焊盘。普通焊盘需自行确认。';
     const kind=$('pick-kind').value,side=$('pick-side').value,key=$('pick-query').value.trim().toLowerCase();
     const matches=pads.filter(p=>(side==='all'||p.side===side)&&
@@ -127,7 +127,7 @@ function startPicker(letter,a,b,pairs,list,commit){
       const available=align||active(p)||edit(p);
       const counterpart=align?pairs.find(d=>d[i]===p.key)?.[j]:null;
       const text=available?(counterpart?'配对 '+counterpart:sideNames[p.side]+' · '+(p.net||'未命名网络')):p.unknown||'未指定网络，不能下针';
-      details.innerHTML='<div><b>'+esc(p.key)+'</b> · '+esc(text)+'<small>'+pos(p)+' mm · 第 '+p.line+' 行</small></div>'+
+      details.innerHTML='<div><b>'+esc(p.key)+'</b> · '+esc(text)+'<small>'+pos(p)+' mm · 第 '+p.line+' 行'+(p.hole?' · '+esc(PF.holes.describeHole(p.hole)):'')+'</small></div>'+
         '<button class="primary" id="pick-toggle" '+(available?'':'disabled')+'>'+(active(p)?'移出选择':align?'加入基准':'允许下针')+'</button>';
       $('pick-toggle').onclick=()=>flipPad(p);
     }

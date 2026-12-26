@@ -1,9 +1,10 @@
 import { guard, distance, register } from './registration.mjs';
 import { contact, EPS } from './geometry.mjs';
+import { nominalRound, compareDatum, describeHole } from './holes.mjs';
 
 export const defaults = Object.freeze({
   radiusMm:0.20, toleranceMm:0.10, datumLimitMm:0.05, maxMoveMm:6, minPitchMm:1.27, moveStepMm:0,
-  inheritedMaskInsetMm:null
+  inheritedMaskInsetMm:null,requireRoundHoles:false
 });
 const options=new Set([...Object.keys(defaults),'datums','sources','targets']);
 const nonempty=s=>typeof s==='string'&&s.trim().length>0;
@@ -41,7 +42,9 @@ export function validatePlan(raw,{draft=false}={}) {
   guard(raw && typeof raw==='object' && !Array.isArray(raw),'PLAN','缺少有效的针位配置。');
   for(const k of Object.keys(raw))guard(options.has(k),'PLAN_FIELD','未知配置项 '+k+'，请核对拼写。');
   const cfg={...defaults,...raw};
+  guard(typeof cfg.requireRoundHoles==='boolean','PLAN_VALUE','requireRoundHoles 须为 true 或 false。');
   for(const k of Object.keys(defaults)){
+    if(k==='requireRoundHoles')continue;
     if(k==='inheritedMaskInsetMm' && cfg[k]===null)continue;
     guard(Number.isFinite(cfg[k])&&cfg[k]>=0&&cfg[k]<=1000,'PLAN_VALUE',k+' 必须在 0 至 1000 mm 之间。');
   }
@@ -61,8 +64,12 @@ export function validatePlan(raw,{draft=false}={}) {
 }
 
 export function datumSuggestions(a,b){
-  const names=new Set(b.pads.filter(p=>p.drill>0||p.type==='MARKER').map(p=>p.key));
-  return a.pads.filter(p=>(p.type==='MARKER'||p.drill>0&&/^H\d+$/i.test(p.key))&&names.has(p.key)).map(p=>p.key);
+  const mark=p=>p.type==='MARKER'&&!p.hole&&!p.unverifiedInstance;
+  const byKey=new Map(b.pads.map(p=>[p.key,p]));
+  return a.pads.filter(p=>{
+    const q=byKey.get(p.key);
+    return q&&(mark(p)&&mark(q)||/^H\d+$/i.test(p.key)&&nominalRound(p)&&nominalRound(q));
+  }).map(p=>p.key);
 }
 export function masked(p,cfg) {
   if(p.maskExplicit||p.unknown)return p;
@@ -86,13 +93,24 @@ export function prepare(a,b,raw,measured){
     return {...board,pads,index:new Map(pads.map(p=>[p.key,p]))};
   };
   const A=normalize(a), B=normalize(b);
+  const datumChecks=[];
   const pairs=cfg.datums.map(key=>{
     const [i,j]=typeof key==='string'?[key,key]:key;
     const u=A.index.get(i),v=B.index.get(j);
     guard(u&&v,'DATUM_MISSING','缺少定位基准 '+(!u?'旧板 '+i:'新版 '+j)+'，请核对基准名称。',{from:i,to:j});
-    return {id:i===j?i:i+' → '+j,from:{x:u.x,y:u.y},to:{x:v.x,y:v.y}};
+    const id=i===j?i:i+' → '+j;
+    datumChecks.push(compareDatum(id,u,v));
+    return {id,from:{x:u.x,y:u.y},to:{x:v.x,y:v.y}};
   });
   const fit=register(pairs,cfg.datumLimitMm);
+  fit.datumChecks=datumChecks;
+  fit.requireRoundHoles=cfg.requireRoundHoles;
+  const bad=datumChecks.find(d=>d.message);
+  if(cfg.requireRoundHoles&&bad)
+    guard(false,'DATUM_HOLE',bad.id+' 未通过定位孔核对。'+bad.message+'。旧板 '+
+      describeHole(bad.from.hole)+'，新版 '+describeHole(bad.to.hole)+'。',fit);
+  fit.datumNotes=datumChecks.filter(d=>d.message&&(d.from.hole||d.to.hole))
+    .map(d=>d.id+' 只按焊盘中心配准。'+d.message+'。');
   const sources=choose(A,cfg.sources,'旧板'), targets=choose(B,cfg.targets,'新版');
   const oldPads=new Map(sources.map(p=>[p.key,p]));
   const probes=measured??sources.map(p=>({id:p.key,net:p.net,x:p.x,y:p.y,side:p.side,pad:p.key}));

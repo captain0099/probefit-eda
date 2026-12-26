@@ -3,7 +3,7 @@
 const payload=JSON.parse($('payload').textContent);
 const template=document.documentElement.cloneNode(true);
 template.querySelector('#payload').textContent='';
-const names=['旧板','综合改版','双版共针','整板旋转','基准异常'];
+const names=['旧板','综合改版','双版共针','整板旋转','基准异常','定位孔缩小'];
 const {boards,plan:samplePlan}=payload.example;
 const {statusNames}=PF.contacts;
 const {audit}=PF.audit;
@@ -62,6 +62,8 @@ function compute(){
   $('open-save').disabled=false;$('study').disabled=false;$('workspace').hidden=false;$('error-panel').hidden=true;
   $('alignment').innerHTML=icon('crosshair')+report.fit.residuals.length+' 点 · 残差 '+fixed(report.fit.max,4)+' mm';
   let warnings=[...new Set([...boardA.warnings,...boardB.warnings])];
+  const issues=report.fit.datumNotes;
+  if(issues.length)warnings.push(issues[0]+(issues.length>1?' 另有 '+(issues.length-1)+' 对，请看配准明细。':''));
   if(boardA.sha256&&boardA.sha256===boardB.sha256)warnings.push('两份 PCB 内容相同。若要核对改版，请先检查文件选择。');
   if(filter==='edge'&&!report.marginWatch.ids.length)filter='all';
   if(plan.moveStepMm)warnings.push('已按旧治具 X、Y 轴相对原针移动，每步 '+concise(plan.moveStepMm,6)+' mm。');
@@ -80,7 +82,7 @@ function renderError(e){
   document.body.classList.remove('focus-map');
   const out=$('error-panel'),d=e.details??{};
   out.hidden=false;
-  const details=d.residuals?residualsTable(d):'';
+  const details=(e.code==='DATUM_HOLE'?boreSketch(d):'')+(d.residuals?residualsTable(d):'');
   out.innerHTML='<div class="error-main"><div class="error-icon">'+icon('alert')+'</div><div><div class="kicker">已停止复核 · '+esc(e.code||'INPUT')+
     '</div><h1>当前输入不能给出复用结论</h1><p>'+esc(e.message)+'</p></div></div>'+details+
     '<p class="muted">先核对旧板与新版的对应位置、探测方向和单位。这里不会丢弃异常基准，也不会保留上一次的可用针数。</p>'+
@@ -279,8 +281,8 @@ function boot(){
   window.addEventListener('beforeprint',printView);
   // Deep links can only select built-in exercises at initial load. A saved
   // report always takes precedence and fragments never contain design data.
-  const example=!custom&&/^#(eco|dual|frame|datum|steps)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
-  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',steps:'steps'}[example[1]];
+  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
+  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps'}[example[1]];
   attachPlot();setCase(scenario);
   if(report&&example?.[2])selectPin(example[2],true);
 }

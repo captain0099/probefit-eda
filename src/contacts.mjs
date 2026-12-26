@@ -20,9 +20,10 @@ export const indexNets=pads=>{
 
 export function contactIndex(board){
   const bins=new Map(),large=[],step=3;
-  const items=board.pads.map(p=>({p,span:p.w&&p.h?Math.hypot(p.w,p.h)/2:Infinity}));
+  const items=board.pads.map(p=>({p,span:p.reach===null?Infinity:
+    Math.max(p.reach??0,p.w&&p.h?Math.hypot(p.w,p.h)/2:Infinity)}));
   for(const v of board.vias){
-    items.push({p:{x:v.x,y:v.y,side:'both',unknown:'过孔',key:'VIA',net:v.net},span:v.d>0?v.d/2:Infinity});
+    items.push({p:{...v,side:'both',unknown:'过孔',key:'VIA',via:true},span:v.d>0?v.d/2:Infinity});
   }
   for(const item of items){
     const {p,span}=item;
@@ -43,7 +44,7 @@ export function contactIndex(board){
           for(const entry of bins.get(x+','+y)??[])near.add(entry);
     }
     for(const {p,span} of near){
-      if(p.side!==side&&p.side!=='both')continue;
+      if(p.side!==side&&p.side!=='both'&&!p.crossLayer)continue;
       if(distance(p,point)>span+need+EPS)continue;
       const d=clearance(p,point);
       if(d===null || d>=-need-EPS)hits.push({p,d});

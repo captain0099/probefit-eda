@@ -1,4 +1,5 @@
 import { guard, radians } from './registration.mjs';
+import { readHole, obstacleReach } from './holes.mjs';
 
 export const MIL = 0.0254;
 export const MAX_FILE = 96 * 1024 * 1024;
@@ -75,6 +76,22 @@ function point(x,y,no){
   guard(validCoord(x)&&validCoord(y),'EDA_COORD','第 '+no+' 行坐标缺失或超出支持范围。',{line:no});
   return {x:mm(x),y:mm(y)};
 }
+function place(center,inst) {
+  if(!inst)return center;
+  const theta=radians(inst.angle),c=Math.cos(theta),s=Math.sin(theta);
+  // The top-view native frame reflects a bottom instance's local Y
+  // *before* applying its rotation. This also applies to footprint vias.
+  const dx=center.x,dy=inst.layer===2?-center.y:center.y;
+  return {x:inst.x+c*dx-s*dy,y:inst.y+s*dx+c*dy};
+}
+function viaFrom({data:d,no,id},inst=null){
+  const center=place(point(d.centerX,d.centerY,no),inst);
+  const outer=d.viaDiameter,bore=d.holeDiameter;
+  const sized=validCoord(outer)&&outer>0&&(bore==null||validCoord(bore)&&bore>=0);
+  return {...center,d:sized?mm(Math.max(outer,bore??0)):null,
+    net:typeof d.netName==='string'?d.netName:'',uid:inst?inst.uid+id:String(id),
+    line:no,componentLine:inst?.line??null};
+}
 function padFrom(record,inst,net,netLine) {
   const {data:p,id,no}=record;
   const center=point(p.centerX,p.centerY,no);
@@ -90,13 +107,13 @@ function padFrom(record,inst,net,netLine) {
   else if(kind==='RECT' && Number.isFinite(shape.radius) && shape.radius>=0 && mm(shape.radius)<=Math.min(w,h)/2+1e-7)
     r=Math.min(mm(shape.radius),w/2,h/2);
   else unknown='不支持的焊盘形状或圆角';
-  if(p.specialPad?.length)unknown='存在分层特殊焊盘';
-  const hole=p.hole;
-  const drill=hole?mm(Math.max(hole.width,hole.height)):0;
-  if(hole && (!Number.isFinite(drill) || drill!==0))unknown='含钻孔或槽，需核对环宽';
+  const layered=p.specialPad!=null&&(!Array.isArray(p.specialPad)||p.specialPad.length>0);
+  if(layered)unknown='存在分层特殊焊盘';
+  const flip=inst?.layer===2;
+  const hole=readHole(p,MIL,flip);
+  if(hole)unknown='含钻孔或槽，需核对环宽';
   const layer=p.layerId;
   guard([1,2,12].includes(layer),'EDA_LAYER','第 '+no+' 行存在无法识别的焊盘层。',{line:no,layer});
-  const flip=inst?.layer===2;
   const side=layer===12?'both':(layer===1)!==flip?'top':'bottom';
   const mask = layer===2?p.bottomSolderExpansion:p.topSolderExpansion;
   const explicit=Number.isFinite(mask);
@@ -105,20 +122,15 @@ function padFrom(record,inst,net,netLine) {
   if(inst?.remap)unknown='封装有自定义层映射';
   if(inst?.pinSwap)unknown='器件启用了引脚交换';
   if(inst?.unlocked)unknown='封装解锁，需核对局部覆盖';
-  let x=center.x,y=center.y,a=angle;
-  if(inst){
-    const theta=radians(inst.angle),c=Math.cos(theta),s=Math.sin(theta);
-    // In the native, top-view coordinate frame a bottom-side instance
-    // reflects the local Y coordinate *before* applying its rotation.
-    const dx=center.x,dy=flip?-center.y:center.y;
-    x=inst.x + c*dx - s*dy;
-    y=inst.y + s*dx + c*dy;
-    a=inst.angle + (flip ? -angle:angle);
-  }
+  const unverifiedInstance=!!(inst?.remap||inst?.unlocked);
+  const reach=inst?.unlocked?null:obstacleReach(p,hole,MIL);
+  const {x,y}=place(center,inst),a=(inst?.angle??0)+(flip?-angle:angle);
   const label = inst ? inst.ref+'.'+num : num || String(id);
   return {
     uid:inst ? inst.uid+id : String(id), label,num,ref:inst?.ref??'',net:typeof net==='string'?net:'',
-    x,y,angle:a,side,w:hasSize?w:0,h:hasSize?h:0,r,inset,drill:Number.isFinite(drill)?drill:0,
+    x,y,angle:a,side,w:hasSize?w:0,h:hasSize?h:0,r,inset,drill:hole?.d??0,
+    ...(hole?{hole}:{}),...(unverifiedInstance?{unverifiedInstance}:{}),
+    ...(unknown?{reach}:{}),...(hole||layered||unverifiedInstance?{crossLayer:true}:{}),
     shape:kind??'UNKNOWN',maskExplicit:explicit,mask:explicit?mm(mask):null,
     type:p.padType||'NORMAL',unknown,line:no,componentLine:inst?.line??null,netLine:netLine??no
   };
@@ -188,6 +200,7 @@ export function parseBoard(text,filename='PCB.epcb2'){
     pinNets.set(JSON.stringify(parts.slice(1).map(String)),row);
   }
   const pads=rows('PAD').map(r=>padFrom(r,null,r.data.netName)), components=[], missing=[];
+  const vias=rows('VIA').map(r=>viaFrom(r));
   for(const {data:d,id,no} of rows('COMPONENT')){
     const properties=attrs.get(id);
     const ref=properties?.get('Designator')||String(id);
@@ -200,6 +213,7 @@ export function parseBoard(text,filename='PCB.epcb2'){
     };
     components.push(comp);
     if(!fp){missing.push(ref);continue;}
+    for(const r of fp.rows('VIA'))vias.push(viaFrom(r,comp));
     for(const r of fp.rows('PAD')){
       const key=local=>JSON.stringify([String(id),String(r.data.num??''),String(local)]);
       const link=pinNets.get(key(r.id))??pinNets.get(key(''));
@@ -221,7 +235,8 @@ export function parseBoard(text,filename='PCB.epcb2'){
     a:point(d.startX,d.startY,no),b:point(d.endX,d.endY,no),
     width:mm(d.width),layer:d.layerId,net:d.netName??''
   }));
-  const vias=rows('VIA').map(({data:d,no})=>({...point(d.centerX,d.centerY,no),d:mm(d.viaDiameter),net:d.netName??''}));
+  if(pads.some(p=>p.reach===null)||vias.some(v=>v.d===null))
+    warnings.add('有焊盘或过孔缺少可信的外形范围。涉及该面的针位须人工复核。');
   const outlines=[];
   for(const {data:d,no} of rows('POLY').filter(r=>r.data.layerId===11)){
     const path=polyPath(d,no);

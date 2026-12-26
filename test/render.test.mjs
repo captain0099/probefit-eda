@@ -18,7 +18,8 @@ test('offline artifact is deterministic, standalone and has a valid script hash'
   assert.doesNotMatch(html,/<(?:script|img|iframe|link)\b[^>]*(?:src|href)=/i);
   assert.doesNotMatch(js,/\b(fetch|XMLHttpRequest|WebSocket|localStorage|sessionStorage|eval)\b/);
   const {example:{boards,plan}}=data(html);
-  assert.equal(boards.length,5);
+  assert.equal(boards.length,6);
+  assert.throws(()=>audit(boards[0],boards[5],plan),{code:'DATUM_HOLE'});
   assert.equal(audit(boards[0],boards[1],plan).summary.dualUse,9);
 });
 test('literal markup from a net or file name stays inert and the packed engine agrees with Node',()=>{

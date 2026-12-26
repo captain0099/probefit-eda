@@ -28,6 +28,19 @@ function padShape(p,map,scale,style){
     '" ry="'+sf(p.h*scale/2)+'" transform="rotate('+sf(-p.angle)+' '+sf(c.x)+' '+sf(c.y)+')" '+style+'/>';
   return rect(c,p.w*scale,p.h*scale,p.r*scale,style,p.angle);
 }
+// Draw only holes with known center and orientation. The cross marks a
+// pad reference, never a guessed offset drill center or round slot.
+function holeShape(p,map,scale,color,style){
+  const h=p.hole;
+  if(!h)return '';
+  const c=map(p);
+  if(PF.holes.concentric(h)){
+    if(h.type==='ROUND')return circle(c.x,c.y,h.d*scale/2,style);
+    if(h.angle!==null&&(h.type==='SLOT'||h.type==='RECT'))
+      return rect(c,h.w*scale,h.d*scale,h.type==='SLOT'?h.d*scale/2:0,style,p.angle+h.angle);
+  }
+  return crosshair(c,Math.min(9,Math.max(4,scale*.22)),color,1.4,0);
+}
 function crosshair(p,r,color,width=1.3,hole=.28) {
   const x=p.x,y=p.y,h=hole*r;
   return '<path d="M'+(x-r)+' '+y+'H'+(x-h)+'M'+(x+h)+' '+y+'H'+(x+r)+'M'+x+' '+(y-r)+'V'+(y-h)+'M'+x+' '+(y+h)+'V'+(y+r)+
@@ -132,7 +145,7 @@ function drawBoard() {
         'fill="'+(tp?(previous?'#e3be74':'#58c3a1'):'#d3b576')+'" fill-opacity="'+(hot?.82:.67)+
         '" stroke="'+(tp?(previous?'#fcd484':'#90eed1'):'#eccb87')+'" stroke-width="'+(hot?2:1)+'"';
       add(padShape(q,map,scale,style));
-      if(!also&&p.drill>0)add(circle(c.x,c.y,p.drill*scale/2,'fill="#092221" stroke="#c49e62" stroke-width="1.2"'));
+      if(!also&&q.hole)add(holeShape(q,map,scale,'#ffd38b','fill="#092221" stroke="#c49e62" stroke-width="1.2"'));
       if(!q.w||!q.h)add(crosshair(c,3,'#b69562',1,0));
     }
   }

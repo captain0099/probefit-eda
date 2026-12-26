@@ -14,7 +14,7 @@ export function reviewCSV(report) {
     'checked_pad','checked_line','checked_margin_mm','pair_tolerance_ceiling_mm','candidate_count',
     'target_pad','target_line','fixture_x_mm','fixture_y_mm','delta_x_mm','delta_y_mm','move_mm',
     'landing_in_next_x_mm','landing_in_next_y_mm','proposed_old_margin_mm','proposed_next_margin_mm',
-    '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid','within_2um_of_limit','step_mm','delta_x_steps','delta_y_steps'
+    '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid','within_2um_of_limit','step_mm','delta_x_steps','delta_y_steps','datum_mode','datum_notes'
   ];
   const body=report.rows.map(r=>{
     const a=r.action, mode=a?.mode??'none';
@@ -27,17 +27,20 @@ export function reviewCSV(report) {
       r.evidence?.source?.uid,JSON.stringify(r.evidence?.hits.map(p=>p.uid)??[]),
       JSON.stringify(r.evidence?.hits.map(p=>p.line)??[]),r.evidence?.target?.uid,r.nearLimit?.join('|'),mm6(report.config.moveStepMm),
       a?.steps?.x??(report.config.moveStepMm&&mode==='keep'?0:''),
-      a?.steps?.y??(report.config.moveStepMm&&mode==='keep'?0:'')];
+      a?.steps?.y??(report.config.moveStepMm&&mode==='keep'?0:''),
+      report.config.requireRoundHoles?'round_holes':'pad_centers',report.fit.datumNotes?.join(' ')];
   });
   return csv([header,...body]);
 }
 
 export function padCSV(board) {
   return csv([['key','role','net','side','x_mm','y_mm','angle_deg','shape','width_mm','height_mm',
-    'corner_mm','mask_expansion_mm','drill_mm','pad_line','component_line','network_line','limitations'],
+    'corner_mm','mask_expansion_mm','drill_mm','pad_line','component_line','network_line','limitations','hole_type','hole_width_mm','hole_height_mm',
+    'hole_offset_x_local_mm','hole_offset_y_local_mm','plated'],
     ...board.pads.map(p=>[p.key,p.type,p.net,p.side,mm6(p.x),mm6(p.y),mm6(p.angle),p.shape,
       mm6(p.w),mm6(p.h),mm6(p.r),mm6(p.mask),mm6(p.drill),p.line,p.componentLine,p.netLine,
-      p.unknown||(!p.maskExplicit?'继承阻焊，须确认内缩量':'')])]);
+      p.unknown||(!p.maskExplicit?'继承阻焊，须确认内缩量':''),p.hole?.type,mm6(p.hole?.w),mm6(p.hole?.d),
+      mm6(p.hole?.offsetX),mm6(p.hole?.offsetY),p.hole?.plated])]);
 }
 
 function proof(report,expected) {

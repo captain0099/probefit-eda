@@ -1,0 +1,29 @@
+{
+  "version": "4.1.140",
+  "board": "B_Frame",
+  "pcb": "851c7b47e7391891",
+  "h2": {
+    "num": "H2",
+    "id": "c7514100ec1809a1",
+    "x": 2288,
+    "y": 888,
+    "hole": [
+      "ROUND",
+      100
+    ],
+    "pad": [
+      "ELLIPSE",
+      110,
+      110
+    ],
+    "layer": 12,
+    "plated": false,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "drc": {
+    "state": "passed",
+    "failed": 0,
+    "count": 0
+  }
+}

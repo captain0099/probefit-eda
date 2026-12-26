@@ -71,6 +71,8 @@ function printCheck(r,focus,passed,gate) {
     '原位 '+m.keep+'  ·  移后共用 '+m.common+'  ·  仅新版 '+m.new+'  ·  无建议 '+m.none,
     '两版共用 '+s.dualUse+'/'+s.total+'  ·  新版覆盖 '+s.covered+'/'+s.total+'  ·  建议总行程 '+mm6(s.travelMm)+' mm'
   ];
+  if(f.requireRoundHoles)lines.push('定位孔  '+f.datumChecks.length+' 对同心圆孔的标称孔径与孔壁金属化状态一致。');
+  for(const note of f.datumNotes)lines.push('提示  '+note);
   if(r.grid)lines.push('移针步距 '+mm6(r.config.moveStepMm)+' mm  ·  按旧治具 X、Y 轴相对原针计步');
   if(!focus)lines.push(...Object.entries(s.status).map(([k,v])=>'  '+statusNames[k]+'  '+v));
   else {

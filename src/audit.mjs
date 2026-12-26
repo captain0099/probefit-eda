@@ -5,7 +5,7 @@ import { allocate } from './pitch.mjs';
 import { gridLanding, stepBudget, stepGap } from './grid.mjs';
 import { classify, contactIndex, isolated, groupKey, indexNets } from './contacts.mjs';
 
-export const VERSION='0.2.0';
+export const VERSION='0.3.0';
 
 function targetsFor(row,ctx){
   const {byNet,locked,cfg,fit,oldSpace,newSpace,sourceIndex}=ctx;
