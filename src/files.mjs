@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, realpathSync, statSync, existsSync, lstatSync } from 'node:fs';
-import { basename, dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import { parseBoard, MAX_FILE } from './eda.mjs';
 import { guard } from './registration.mjs';
 
@@ -27,7 +27,7 @@ function names(dir,suffix) {
 
 export function findPCB(input, selection) {
   guard(input && existsSync(input),'FILE_MISSING','找不到输入文件或工程目录。');
-  let path=realpathSync(resolve(input));
+  let path=realpathSync(input);
   if(statSync(path).isDirectory()) {
     const projects=names(path,'.eprj3');
     guard(projects.length===1,'PROJECT_COUNT','每个输入目录只能包含一个 .eprj3 索引，也可直接传入具体文件。',{projects});
