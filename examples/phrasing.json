@@ -1,0 +1,126 @@
+{
+  "schema": "probefit.phrasing.v1",
+  "description": "开发对照用的 24 种说法。只比较意图，未读板，不计入八项工程验收。",
+  "cases": [
+    {
+      "id": "L01",
+      "question": "测试架的弹针能用多少次？",
+      "mode": "clarify"
+    },
+    {
+      "id": "L02",
+      "question": "老夹具直接装上去，原有探针保持原样，能过吗？",
+      "mode": "unchanged"
+    },
+    {
+      "id": "L03",
+      "question": "先前那个产品彻底退市了。调完针能保证现在这个产品测全吗？",
+      "mode": "coverage"
+    },
+    {
+      "id": "L04",
+      "question": "返修的老货和准备出厂的新货都得测，可以通用一副针床吗？",
+      "mode": "dual"
+    },
+    {
+      "id": "L05",
+      "question": "换 PCB 不改治具，手里的这套针床还能接着用吧？",
+      "mode": "unchanged"
+    },
+    {
+      "id": "L06",
+      "question": "我准备返工夹具专门测新样品，可以把所有点都接上吗？",
+      "mode": "coverage"
+    },
+    {
+      "id": "L07",
+      "question": "新旧两种料号交替装夹，要在同一套针座上都测到。换些针位也行。",
+      "mode": "dual"
+    },
+    {
+      "id": "L08",
+      "question": "我在嘉立创商城找不到这个配件，能帮我下单么？",
+      "mode": "clarify"
+    },
+    {
+      "id": "L09",
+      "question": "调完之后，版本 v1 和 v2 共用一个测试架能否通过？",
+      "mode": "dual"
+    },
+    {
+      "id": "L10",
+      "question": "能不能找个离我近的工厂？",
+      "mode": "clarify"
+    },
+    {
+      "id": "L11",
+      "question": "先别给移针方案。就现在的落针位置，能直接用吗？",
+      "mode": "unchanged"
+    },
+    {
+      "id": "L12",
+      "question": "新款上线后不再返测前代。容许换针位，新款能否全检？",
+      "mode": "coverage"
+    },
+    {
+      "id": "L13",
+      "question": "这套针床的安装位置都焊死了，换上新板行吗？",
+      "mode": "unchanged"
+    },
+    {
+      "id": "L14",
+      "question": "下周新老两个批次轮流上，能不能共用一套针位？",
+      "mode": "dual"
+    },
+    {
+      "id": "L15",
+      "question": "目前这个测试点的开窗有没有实物照片？",
+      "mode": "clarify"
+    },
+    {
+      "id": "L16",
+      "question": "只测第二次打样的板子，行程内挪针能覆盖多少？",
+      "mode": "coverage"
+    },
+    {
+      "id": "L17",
+      "question": "A 板和 B 板都要发货，求一套针位一起测。",
+      "mode": "dual"
+    },
+    {
+      "id": "L18",
+      "question": "允许重排后仅验收新版。够不够？",
+      "mode": "coverage"
+    },
+    {
+      "id": "L19",
+      "question": "现成针位全都不动，能否测试新型号？",
+      "mode": "unchanged"
+    },
+    {
+      "id": "L20",
+      "question": "出一份烧录软件的说明书吧。",
+      "mode": "clarify"
+    },
+    {
+      "id": "L21",
+      "question": "要保持工装原状，任何位置都不能换，能测全么？",
+      "mode": "unchanged"
+    },
+    {
+      "id": "L22",
+      "question": "板子上电后温度怎么样？",
+      "mode": "clarify"
+    },
+    {
+      "id": "L23",
+      "question": "保留对上一代的支持，还想兼容这次修改，怎么用一套治具测？",
+      "mode": "dual"
+    },
+    {
+      "id": "L24",
+      "question": "老型号不用测试，调针后看新型号的覆盖率有多高。",
+      "mode": "coverage"
+    }
+  ]
+}
