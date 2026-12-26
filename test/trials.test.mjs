@@ -112,13 +112,38 @@ test('seven version 0.8 baseline logs stay byte-for-byte reproducible and cannot
     const bytes=readFileSync(new URL(file,folder));
     assert.equal(hash(bytes),digest);
     const old=JSON.parse(bytes);
-    const next=entries.find(e=>e.file===file).record;
+    const next=JSON.parse(readFileSync(new URL('../docs/models-090/'+file,import.meta.url)));
+    assert.ok(entries.some(e=>e.file===file));
     assert.equal(old.version,'0.8.0');assert.equal(next.version,'0.9.0');
     assert.equal(old.workloadSha256,'2695b43cd43683aec8390a3ad9fd810cc2a2b4794246e93a39cd17290d051e32');
     assert.equal(next.workloadSha256,'0b458ba44893b98297f660f0e4c9295b9a4727d48a44302972666d2858dee41a');
     assert.equal(old.suiteSha256,next.suiteSha256);
     assert.deepEqual(old.runner,next.runner);assert.deepEqual(old.model,next.model);
     assert.deepEqual(old.source,next.source);
+    await assert.rejects(()=>verifyTrial(old),{code:'ERR_ASSERTION'});
+  }
+});
+
+test('the 0.9 reports are archived as measured; the corrected kernel needs new results',async()=>{
+  const folder=new URL('../docs/models-090/',import.meta.url);
+  const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+  const sums=readFileSync(new URL('SHA256SUMS.txt',folder),'utf8').replace(/\r\n/g,'\n');
+  assert.equal(hash(sums),'d776c735811e828c6067acd445059ec1f948b7b346f90631a9c7949b99600951');
+  const entries=records(),all=sums.trim().split('\n');
+  assert.equal(all.length,8);
+  for(const row of all){
+    const [digest,file]=row.split('  ');
+    const bytes=readFileSync(new URL(file,folder));
+    assert.equal(hash(bytes),digest);
+    const old=JSON.parse(bytes),next=entries.find(e=>e.file===file).record;
+    assert.equal(old.version,'0.9.0');assert.equal(next.version,'0.10.0');
+    assert.equal(old.workloadSha256,'0b458ba44893b98297f660f0e4c9295b9a4727d48a44302972666d2858dee41a');
+    assert.equal(next.workloadSha256,'db40991da4a1229165f35735aa3f1fb19dd1869c65f8bd0ebb1898029af69065');
+    assert.notEqual(old.inputs['src/eda.mjs'],next.inputs['src/eda.mjs']);
+    assert.equal(old.suiteSha256,next.suiteSha256);
+    assert.deepEqual(old.runner,next.runner);assert.deepEqual(old.model,next.model);
+    assert.deepEqual(old.source,next.source);
+    assert.ok(Date.parse(next.started)>Date.parse(old.finished));
     await assert.rejects(()=>verifyTrial(old),{code:'ERR_ASSERTION'});
   }
 });

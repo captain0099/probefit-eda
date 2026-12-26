@@ -1,6 +1,8 @@
-# 本地模型实测 · 0.9.0
+# 本地模型实测 · 0.10.0
 
-[0.9.0 程序 1bba0f2](https://github.com/captain0099/probefit-eda/tree/1bba0f2)　·　[固定验收题](../../examples/questions.json)　·　[运行命令和验收规则](../questions.md)　·　[逐题回看](https://captain0099.github.io/probefit-eda/#models)　·　[0.8.0 原始记录](../models-080/)　·　[0.7.0 原始记录](../models-070/)
+[0.10.0 验收程序](../../tools/question-trial.mjs)　·　[固定验收题](../../examples/questions.json)　·　[运行命令和验收规则](../questions.md)　·　[逐题回看](https://captain0099.github.io/probefit-eda/#models)　·　[0.9.0 原始记录](../models-090/)　·　[0.8.0 原始记录](../models-080/)　·　[0.7.0 原始记录](../models-070/)
+
+这轮修正了 [RECT 圆角换算](../../examples/mask-check/)。模型只负责判断使用者想查什么，选项确定后，程序仍会在两块板上计算并核对结果。程序变了，旧成绩全部另存，每个模型在新版本重新推理。当前验收程序和输入的合并校验值是 `db40991da4a1229165f35735aa3f1fb19dd1869c65f8bd0ebb1898029af69065`。
 
 所有模型跑同一套 PCB、程序、七条中文提示词、输出语法和推理参数。Q01 到 Q07 各调用模型一次。第八项是先行拦截，定位基准出错，不应启动模型。**8/8** 代表七次分类及对应工程结果均正确，一次异常被拦住。只计算下表中本版全部通过的开发方，同一开发方的多个参数量、量化和版本合并计数。
 

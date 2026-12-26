@@ -27,7 +27,7 @@ function limits(q,p,radius){
   const [kind,w,h,c]=q.shape;
   assert.ok(['RECT','OVAL','ELLIPSE'].includes(kind));
   if(kind==='ELLIPSE')assert.equal(w,h);
-  const r=M*(kind==='RECT'?c:Math.min(w,h)/2);
+  const r=M*Math.min(w,h)*(kind==='RECT'?c/200:.5);
   const a=M*w/2-r,b=M*h/2-r;
   const theta=q.angle*Math.PI/180;
   const ux=Math.cos(theta),uy=Math.sin(theta);

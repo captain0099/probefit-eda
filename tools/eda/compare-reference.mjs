@@ -8,7 +8,7 @@ const board=loadBoard(source), data=loadJSON(result);
 const native=data.value??data;
 guard(data.ok!==false&&native.pads?.length,'NATIVE','CLI 未返回焊盘。');
 const byID=new Map(native.pads.map(p=>[p.id,p]));
-const mismatch={id:0,net:0,layer:0,number:0,angle:0,shape:0,size:0,position:0,hole:0};
+const mismatch={id:0,net:0,layer:0,number:0,angle:0,shape:0,size:0,position:0,hole:0,corner:0};
 const layers={1:'top',2:'bottom',12:'both'};
 let maxDistanceMm=0, compared=0, bottom=0, round=0, slots=0;
 const positionLimitMm=.002;
@@ -30,6 +30,7 @@ for(const p of board.pads){
   if(p.hole?.type==='ROUND')round++;
   if(p.hole?.type==='SLOT')slots++;
   const close=(x,y)=>Math.abs(x-y*MIL)<=positionLimitMm;
+  if(p.shape==='RECT'&&!close(p.r,Math.min(q.pad?.[1],q.pad?.[2])*q.pad?.[3]/200))mismatch.corner++;
   if(p.hole?(!p.hole.validShape||p.hole.type!==q.hole?.[0]||!close(p.hole.d,q.hole?.[1])||
     (p.hole.type==='SLOT'&&!close(p.hole.w,q.hole?.[2]))):q.hole!=null)mismatch.hole++;
   if(!['OVAL','RECT','ELLIPSE'].includes(p.shape)||

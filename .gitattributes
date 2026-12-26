@@ -7,3 +7,5 @@
 *.epcb2 -text
 *.eprj3 -text
 *.ecfg -text
+examples/mask-check/*/Gerber_* -text whitespace=-blank-at-eof
+examples/mask-check/*/FlyingProbeTesting.json -text whitespace=-blank-at-eof

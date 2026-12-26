@@ -35,7 +35,7 @@ for(const row of results) {
     near(p.w,q.shape[1]*MIL,p.key+' width');
     near(p.h,q.shape[2]*MIL,p.key+' height');
     near(p.drill,(q.hole?.[1]||0)*MIL,p.key+' drill');
-    if(p.shape==='RECT')near(p.r,q.shape[3]*MIL,p.key+' corner');
+    if(p.shape==='RECT')near(p.r,Math.min(q.shape[1],q.shape[2])*q.shape[3]*MIL/200,p.key+' corner');
     actual.delete(q.id);
     n++;
   }

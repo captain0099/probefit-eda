@@ -33,7 +33,7 @@ node cli.mjs ask examples/PF-Link --from A_Base --to C_ECO --plan examples/plan.
 
 **第一条**关注混测。原针不动只有 14 根，调针后共用 16 根，整套回读通过。**第二条**关注新版覆盖，13 根有落点，共用 9 根。TP03 预期 3V3，原位落在 GND。
 
-在 0.9.0 上另用 [MiniCPM4 0.5B](models/minicpm4-05.json) 实跑这两条说明命令。第一条选中混测，第二条选中 `coverage`，`count` 是 13。同一模型在 0.8.0 上第一条正确，第二条却选了 `unchanged`，计数为 7。请对照三种条件，直接指定验收条件复核。下列命令按覆盖要求检查，预期退出 3，不满足 16 根全覆盖。
+在 0.9.0 上另用 [MiniCPM4 0.5B](models-090/minicpm4-05.json) 实跑这两条说明命令。第一条选中混测，第二条选中 `coverage`，`count` 是 13。同一模型在 0.8.0 上第一条正确，第二条却选了 `unchanged`，计数为 7。请对照三种条件，直接指定验收条件复核。下列命令按覆盖要求检查，预期退出 3，不满足 16 根全覆盖。
 
 ```powershell
 node cli.mjs check examples/PF-Link --from A_Base --to C_ECO --plan examples/plan.json --pin TP03 --gate coverage

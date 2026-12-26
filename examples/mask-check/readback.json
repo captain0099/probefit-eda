@@ -1,0 +1,207 @@
+{
+  "schema": "probefit.cam-samples.v1",
+  "cases": {
+    "A_Base": {
+      "pcb": "PF-Link/pcb/A_Base.epcb2",
+      "pcbSha256": "f95a247131853ca758181a20ec1ff38116015a99a34cbddae91c1bdd266b50e3",
+      "pcbUuid": "b413972eeab5a6d4",
+      "editor": "4.1.140",
+      "halfOffline": true,
+      "drc": {
+        "state": "passed",
+        "failed": 0,
+        "count": 0
+      },
+      "tp01ExpansionMil": 2,
+      "csv": "PF-Link/evidence/A_Base.csv",
+      "csvTextSha256": "76e6ec113e0826b3cd99b46f2f3ae85158d602953adfb62349fdb23922a1e5b5",
+      "archiveBytes": 30183,
+      "archiveSha256": "8841f0ff522e2c73a97e28267c9f7acebf80d47b0ca82350639204b30a8ef0d7",
+      "members": {
+        "Gerber_TopLayer.GTL": "73bfeab620393cc19794a9ee6e39dedf1ca1d23b1ecbe1f6a8675ac8d466b269",
+        "Gerber_BottomLayer.GBL": "e68dfe2c15cf5fed191b8bb1b999037369b39774e58a6dc7caa0a812125e1221",
+        "Gerber_TopSolderMaskLayer.GTS": "a723d9d447013b8a58ca795b595dbb33a50c0ea3730997c1e884afacc6295a6d",
+        "Gerber_BottomSolderMaskLayer.GBS": "73051f113b4b4bc698b538579b831e16f9978ffbc631094f0ab1485f4856f132",
+        "FlyingProbeTesting.json": "be2ec457ddf80d5a1f488a99fdbbce52a3dbd67718d007ca865af886af10521a"
+      }
+    },
+    "E_Overlap": {
+      "pcb": "PF-Link/pcb/E_Overlap.epcb2",
+      "pcbSha256": "dbd1c1f6f469a8e7289d99d8092a8dbc77e063a2728d1addcee1e17e8a1fb2cb",
+      "pcbUuid": "762631c3ab894b2e",
+      "editor": "4.1.140",
+      "halfOffline": true,
+      "drc": {
+        "state": "passed",
+        "failed": 0,
+        "count": 0
+      },
+      "tp01ExpansionMil": 2,
+      "csv": "PF-Link/evidence/E_Overlap.csv",
+      "csvTextSha256": "4e433491c744ea682bd8c3b53837e26d9ff92d9be478f252bdbf0b22e976c180",
+      "archiveBytes": 30243,
+      "archiveSha256": "27d141d047c6d2fce85e446c31a6ca47dadda27d6f7293d21ef6c4fe122ca2c0",
+      "members": {
+        "Gerber_TopLayer.GTL": "d724c4a675529b65b5c654a99b18ebef9d007837f5a61ee74057110ff0f37005",
+        "Gerber_BottomLayer.GBL": "2623af91d3009e5ad25345bda8a02adee13f2397b3d2565156ad151d18f312cf",
+        "Gerber_TopSolderMaskLayer.GTS": "102377a515dd9e7c3beff278acef17856b8bd53615c8bce38aca663604356eb2",
+        "Gerber_BottomSolderMaskLayer.GBS": "464a14f7cc2b9a436d11ef941459339efaa6be396265b385cacdf901c8380a15",
+        "FlyingProbeTesting.json": "28d97c409bd699a03dc49a33fd61e363918b90cf880286d594e276eb4dc8a8f0"
+      }
+    },
+    "E_Minus3": {
+      "pcb": "mask-check/E_Minus3.epcb2",
+      "pcbSha256": "2feb5ba34d4420c38d6f4aa07f16a356e4aa7d21a85de152dd04c9e3a13302cf",
+      "pcbUuid": "762631c3ab894b2e",
+      "editor": "4.1.140",
+      "halfOffline": true,
+      "drc": {
+        "state": "passed",
+        "failed": 0,
+        "count": 0
+      },
+      "tp01ExpansionMil": -3,
+      "csv": "PF-Link/evidence/E_Overlap.csv",
+      "csvTextSha256": "4e433491c744ea682bd8c3b53837e26d9ff92d9be478f252bdbf0b22e976c180",
+      "archiveBytes": 30261,
+      "archiveSha256": "637dfd0218e20439c45ad20138f13ece33343231b4d0df5b40a7fac538f894ae",
+      "members": {
+        "Gerber_TopLayer.GTL": "f27a485dd4d05e7acdd94d41379bda82b96bcac9ff9d483bb932829f37ff216e",
+        "Gerber_BottomLayer.GBL": "7955d0fea3be4456dd4f395a642b813469e9b284a3d9ab05b855f35ad156410c",
+        "Gerber_TopSolderMaskLayer.GTS": "7189864d7873d9f621ef98ba64a1ba06c922aea4c9b897b4af25c6dd3522d86d",
+        "Gerber_BottomSolderMaskLayer.GBS": "7f0b9e5ed5974c736815987a3fcb2f8e5d05e14733c2e86b4c077b8bd521d635",
+        "FlyingProbeTesting.json": "28d97c409bd699a03dc49a33fd61e363918b90cf880286d594e276eb4dc8a8f0"
+      }
+    },
+    "E_Minus5": {
+      "pcb": "mask-check/E_Minus5.epcb2",
+      "pcbSha256": "edc5b0e48e1a460e4be475a9142c3fe6b3443686c4fe765549e35e5b4f4fd0b3",
+      "pcbUuid": "762631c3ab894b2e",
+      "editor": "4.1.140",
+      "halfOffline": true,
+      "drc": {
+        "state": "passed",
+        "failed": 0,
+        "count": 0
+      },
+      "tp01ExpansionMil": -5,
+      "csv": "PF-Link/evidence/E_Overlap.csv",
+      "csvTextSha256": "4e433491c744ea682bd8c3b53837e26d9ff92d9be478f252bdbf0b22e976c180",
+      "archiveBytes": 30272,
+      "archiveSha256": "3e58c50aeaeeddd14105b275956b8894443767871a30a17f8eae0f7319c635a4",
+      "members": {
+        "Gerber_TopLayer.GTL": "9309a9859360ead608e270a7b33e58d469305eb1cbe871f8b84c05da4e564b36",
+        "Gerber_BottomLayer.GBL": "d7d4e91901a3fa70b7bada186444bd8ed098ae288a5a5e6c7c81a51434f81322",
+        "Gerber_TopSolderMaskLayer.GTS": "b8a746a65be42b2fc6b0f5b5c7b83b450b41576bb0f516bad82b6ca94538fbf4",
+        "Gerber_BottomSolderMaskLayer.GBS": "82cf3c967d9adb80bdccd8484b81e3b629b0568da3b7e650b4479cc1cf433a66",
+        "FlyingProbeTesting.json": "28d97c409bd699a03dc49a33fd61e363918b90cf880286d594e276eb4dc8a8f0"
+      }
+    },
+    "E_Corners": {
+      "pcb": "mask-check/E_Corners.epcb2",
+      "pcbSha256": "cf005b278b1b72d7772246001b6875fc2d22259ce29a81f8f61df5a291823fee",
+      "pcbUuid": "762631c3ab894b2e",
+      "editor": "4.1.140",
+      "halfOffline": true,
+      "drc": {
+        "state": "passed",
+        "failed": 0,
+        "count": 0
+      },
+      "tp01ExpansionMil": 2,
+      "csv": "PF-Link/evidence/E_Overlap.csv",
+      "csvTextSha256": "4e433491c744ea682bd8c3b53837e26d9ff92d9be478f252bdbf0b22e976c180",
+      "archiveBytes": 30578,
+      "archiveSha256": "e415a796cdded94976a1756466b2cb6886a15ccdf1f8f8d65fe2df8a4edda33c",
+      "members": {
+        "Gerber_TopLayer.GTL": "4e965360d9bb539019aa109b2f4c99e6f7224823dc3fdd27c08cf7b9c30c449d",
+        "Gerber_BottomLayer.GBL": "3823db85e661813035228b1dfbe9dacde4015653f595210322adb1cc86dae483",
+        "Gerber_TopSolderMaskLayer.GTS": "a8705d0404169e9b0582a243f1b5f3b34b0131bd612cb206dd4258edc3437c05",
+        "Gerber_BottomSolderMaskLayer.GBS": "37e94e2a258367b2265c16b23390b114d74d7c690b76ea2a948e2801d0c34f1a",
+        "FlyingProbeTesting.json": "6b81b9976456a7d308361098c2cd9bea8e6dd33b7ee2ce728a513351231b7717"
+      },
+      "shapeRows": [
+        [
+          "TP01",
+          "ELLIPSE",
+          64.0,
+          64.0,
+          null,
+          336.0,
+          1180.0,
+          0.0
+        ],
+        [
+          "TP02",
+          "RECT",
+          86.0,
+          50.0,
+          12.0,
+          500.0,
+          1180.0,
+          0.0
+        ],
+        [
+          "TP03",
+          "RECT",
+          86.0,
+          62.0,
+          12.0,
+          700.0,
+          1180.0,
+          0.0
+        ],
+        [
+          "TP04",
+          "RECT",
+          86.0,
+          50.0,
+          50.0,
+          900.0,
+          1180.0,
+          0.0
+        ],
+        [
+          "TP05",
+          "RECT",
+          84.0,
+          60.0,
+          100.0,
+          1100.0,
+          1180.0,
+          30.0
+        ],
+        [
+          "TP06",
+          "RECT",
+          86.0,
+          50.0,
+          0.0,
+          1300.0,
+          1180.0,
+          0.0
+        ],
+        [
+          "TP07",
+          "RECT",
+          224.0,
+          220.0,
+          12.0,
+          1500.0,
+          1180.0,
+          0.0
+        ],
+        [
+          "TP08",
+          "RECT",
+          64.0,
+          64.0,
+          100.0,
+          1700.0,
+          1180.0,
+          0.0
+        ]
+      ]
+    }
+  }
+}

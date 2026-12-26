@@ -28,7 +28,8 @@ if(net!==pad.net||num!==pad.num||side!==pad.side||type!==pad.type)
 if(!(Math.hypot(x*mil-pad.x,y*mil-pad.y)<=.002)||
     !shape||shape[0]!==pad.shape||!near(shape[1],pad.w)||!near(shape[2],pad.h)||
     !(Math.abs(Math.sin((angle-pad.angle)*Math.PI/180))<=.00001)||
-    (shape[0]==='RECT'&&!near(shape[3],pad.r))||hole||pad.drill)
+    (shape[0]==='RECT'&&(!Number.isFinite(shape[3])||shape[3]<0||shape[3]>100||
+      !near(Math.min(shape[1],shape[2])*shape[3]/200,pad.r)))||hole||pad.drill)
   throw Error('PAD_GEOMETRY_CHANGED');
 await checkFocus();
 // doSelectPrimitives is additive on an already open PCB (4.1.140).

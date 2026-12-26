@@ -104,8 +104,11 @@ function padFrom(record,inst,net,netLine) {
   if(!hasSize)unknown='焊盘缺少规则外形或尺寸';
   else if(kind==='ELLIPSE' && Math.abs(w-h)<1e-8)r=w/2;
   else if(kind==='OVAL')r=Math.min(w,h)/2;
-  else if(kind==='RECT' && Number.isFinite(shape.radius) && shape.radius>=0 && mm(shape.radius)<=Math.min(w,h)/2+1e-7)
-    r=Math.min(mm(shape.radius),w/2,h/2);
+  // In Pro 4.1.140 this field is the round *ratio*, even though the
+  // TPadDef comment labels it mil. See TPCB_PrimitivePadShape and the
+  // E_Corners copper flashes. Do not apply this rule to round-rect holes.
+  else if(kind==='RECT' && Number.isFinite(shape.radius) && shape.radius>=0 && shape.radius<=100)
+    r=Math.min(w,h)*(shape.radius/200);
   else unknown='不支持的焊盘形状或圆角';
   const layered=p.specialPad!=null&&(!Array.isArray(p.specialPad)||p.specialPad.length>0);
   if(layered)unknown='存在分层特殊焊盘';

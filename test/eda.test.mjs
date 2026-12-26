@@ -62,3 +62,20 @@ test('broken, deleted or ambiguous documents produce specific input errors',()=>
   assert.throws(()=>parseBoard([head(),pad('p',1),record('DELETE_DOC','p',null)].join('\n')),err('EDA_PCB'));
   assert.throws(()=>parseBoard([head(),pad('p',1,null)].join('\n')),err('EDA_COORD'));
 });
+
+test('RECT round is per 200 of the shorter edge, including capsule and circle limits',()=>{
+  function rect(width,height,radius){
+    return parseBoard([head(),pad('a',1,0,{defaultPad:{padType:'RECT',width,height,radius}})].join('\n')).pads[0];
+  }
+  // Read off the FLASH diameters of the E_Corners copper layer, not the
+  // unused definitions adjacent to them. TP03 is rounded at 5 decimals.
+  for(const [w,h,c,d] of [[86,50,12,.1524],[86,62,12,.18898],[86,50,50,.635],
+    [84,60,100,1.524],[86,50,0,0],[224,220,12,.67056],[64,64,100,1.6256]]){
+    const result=rect(w,h,c);
+    assert.equal(result.unknown,'');
+    assert.ok(Math.abs(result.r*2-d)<=.000005);
+    assert.equal(result.r,rect(h,w,c).r);
+  }
+  assert.ok(Math.abs(rect(10,20,12.5).r-.625*MIL)<1e-12);
+  for(const c of [-1,100.1,150,'2',null,undefined])assert.match(rect(300,310,c).unknown,/圆角/);
+});

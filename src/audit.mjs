@@ -8,7 +8,7 @@ import { shortages } from './matching.mjs';
 import { gridLanding, stepBudget, stepGap } from './grid.mjs';
 import { classify, contactIndex, isolated, obstruction, referenceFor, groupKey, indexNets } from './contacts.mjs';
 
-export const VERSION='0.9.0';
+export const VERSION='0.10.0';
 
 // Only retry continuous moves whose best point conflicts with a stationary
 // needle. A discrete move already checks pitch inside its lattice search.
