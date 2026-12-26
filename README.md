@@ -1,40 +1,124 @@
 # ProbeFit · 针位复核
 
-**改版后，旧针床的每一根针会碰到什么？**
+**板子改版后，旧针床还能用吗？如果两版要混测，针该往哪儿移？**
 
-[▶ 看 2 分 28 秒演示](https://captain0099.github.io/probefit-eda/)　·　[打开离线工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[按任务试用](https://captain0099.github.io/probefit-eda/#try)　·　[查看原型源码](https://github.com/captain0099/probefit-eda/tree/prototype)
+[看 2 分 28 秒普通话演示](https://captain0099.github.io/probefit-eda/)　·　[打开工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[做三项试用任务](https://captain0099.github.io/probefit-eda/#try)　·　[目标验收表](docs/acceptance.md)　·　[原生板图核对](docs/native/)
 
-同一个位置，旧板接 3V3，新板接 GND。先打开 [TP03 的错网示例](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP03)，再去看 [TP01 的共用落点](https://captain0099.github.io/probefit-eda/ProbeFit.html#dual/TP01)。浏览器在本机完成计算，不用上传设计。
+同一根旧针，过去接 3V3，现在可能碰到 GND。ProbeFit 读入嘉立创 EDA 专业版的两份 PCB，按定位孔对齐，逐针核对网络、探测面和接触余量。旧针落空时，优先寻找两版都能接触的坐标。只能给新版用的建议单独列出。
 
-[![旧板 TP03 在新版的原位置接到了 GND，右侧显示移到 TP04 的依据](https://raw.githubusercontent.com/captain0099/probefit-eda/prototype/docs/TP03.png)](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP03)
+[![旧版 TP03 预期 3V3，新版原位为 GND，右侧显示移至 TP04 的建议](docs/TP03.png)](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP03)
 
 #嘉立创EDA AI生态热身赛
 
-> 立项申请已提交。审核期间的样板、数值实验和可运行原型在 [prototype 分支](https://github.com/captain0099/probefit-eda/tree/prototype)。[立项目标](https://github.com/captain0099/probefit-eda/blob/prototype/docs/proposal.md)和[四层板核对记录](https://github.com/captain0099/probefit-eda/blob/prototype/docs/reference.md)均可查阅。
+> 工具生态赛道 · [立项目标和需求依据](docs/proposal.md)。立项申请已提交。审核期间的工程样板、验证实验和可运行原型保留在 `prototype` 分支。这里列出的结果来自设计文件和编辑器，尚未做治具加工和实物测量。
 
-## 在本机复现原型
+## 先试三处
 
-安装 Node.js 20 或更高版本和 Git，执行下面的命令。运行时不需要安装第三方包。
+1. **[TP03 原位换网](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP03)**　点「核对来源与计算依据」。旧板来源是 TP03 / 3V3，新版原位是 TP03 / GND，新版建议是 TP04 / 3V3。不能把这个建议拿去混测。
+2. **[TP01 双版共针](https://captain0099.github.io/probefit-eda/ProbeFit.html#dual/TP01)**　新板焊盘右移 0.9144 mm。只把针右移 0.4572 mm，两版还能各剩 0.0556 mm。把位置公差从 0.10 调到 0.16 mm，整套共针表停止导出。恢复后再导出，用针表重算。
+3. **[整板旋转](https://captain0099.github.io/probefit-eda/ProbeFit.html#frame) 与 [定位孔失配](https://captain0099.github.io/probefit-eda/ProbeFit.html#datum)**　整板旋转仍保留 16 根。若单独移动 H2，残差超限，页面停止判定并列出各孔偏差。
+
+想用自己的设计，请在[演示页](https://captain0099.github.io/probefit-eda/)点击「保存离线工具」。用桌面浏览器打开下载的 `ProbeFit.html`，可以断网使用。没有后端或模型密钥。工程、针表和计算都留在本机。导出的 HTML、CSV、JSON 包含设计信息，请按原工程的保密要求保管。
+
+## 安装与运行
+
+命令行和打包工具需要 **Node.js 20 或更新版本**，从 GitHub 拉取源码需 Git。无第三方运行依赖，无需 `npm install`。在终端依次执行。
 
 ```sh
-git clone --branch prototype https://github.com/captain0099/probefit-eda.git
+git clone --branch prototype --single-branch https://github.com/captain0099/probefit-eda.git
 cd probefit-eda
 node tools/build.mjs
 node tools/demo.mjs
 node --test
 ```
 
-打开 `out/ProbeFit.html`，在「综合改版」里点 TP03。原针预期 3V3，新版同一位置已经是 GND。再选「双版共针」，把位置公差从 0.10 mm 调到 0.16 mm。TP01 将从移后共用变成仅适用新版。选「基准异常」，复核会因 H2 等定位残差超限而停止。
+- 双击 `out/ProbeFit.html` 体验内置案例。单文件与 CLI 共用同一套计算代码。
+- `demo.mjs` 每次新建 `out/demo-…`，执行下表六组命令并断言结果。`runs.json` 记录实际参数和退出码，`independent.json` 记录独立的接触检查。示例内含预期失败，全部符合预期时演示程序自身退出 0。
+- `node --test` 跑全部自动化测试。单独用 `node tools/eda/compare.mjs` 比对试板和随附的编辑器读回值。复现这些步骤无需安装 EDA。只有重新向编辑器取数、定位图元时才需要[带 CLI 的专业版](https://prodocs.lceda.cn/cn/api/guide/cli.html)。
 
-原型面向使用嘉立创 EDA 专业版的硬件和测试工程师，把旧治具的针位映射到新版 PCB，区分原位可用、接触余量不足、原位换网和证据不足。只读输入，在本机处理设计数据。
+## 六组可运行案例
 
-## 立项范围
+输入是一份[自制的五版 PF-Link 工程](examples/PF-Link/)和[针具参数](examples/plan.json)。下列命令均从仓库根目录执行。`--out` 会创建新目录，不会覆盖既有报告。重复执行可改目录名或使用上方的一键演示。
 
-- 读取 `.eprj3` 文件夹工程内的 PCB 源文件。以旧板测试焊盘建立针表，或导入治具实测 CSV。
-- 用同名定位基准估计二维刚体变换，核对定位残差。不允许静默镜像、缩放或跳过失配的基准。
-- 按探测面、网络、可接触区域、针尖半径和位置公差逐针判定。对失配点做一对一的移针建议。
-- 提供命令行、可交互离线叠图、CSV、JSON 和自建测试板。用官方 CLI 核对工程，保留复现步骤。
+| 案例 | 预期结果 | 退出码 |
+| --- | --- | ---: |
+| 01 整板变换 | 逆时针 90°，16 根原位保留 | 0 |
+| 02 综合改版 | 原位 7，移后共用 2，仅新版 4，无建议 3。新版仅覆盖 13/16 | 3 |
+| 03 求双版落点 | 原位 14，移后共用 2。导出后回查两版各 16/16 | 0 |
+| 04 回读针表 | 导入 03 的共针坐标，16 根原位保留 | 0 |
+| 05 改变公差 | 0.10 和 0.1556 mm 可共用 16 根，0.16 mm 只剩 15 根 | 试算 0，单点 `dual` 条件不满足时 3 |
+| 06 基准异常 | `DATUM_RESIDUAL`，H2 残差约 0.311927 mm，大于 0.05 mm，无复用结论 | 2 |
 
-详见[原型验收表](https://github.com/captain0099/probefit-eda/blob/prototype/docs/acceptance.md)。欢迎提交[脱敏试用反馈](https://github.com/captain0099/probefit-eda/issues/new?template=trial.md)。
+**01 / 原生 CSV + 整板旋转**
 
-本工具做设计预检。实物开窗、表面处理、板翘、接触压力、工装间隙及电气连通仍需实测。
+```sh
+node cli.mjs check examples/PF-Link --from A_Base --to B_Frame --plan examples/plan.json --csv examples/PF-Link/evidence/A_Base.csv --gate unchanged
+```
+
+**02 / 原位换网和候选争用**　用 `--pin` 查看单根针的依据。依然会计算全部针位，避免忽略其他针已占用的目标。
+
+```sh
+node cli.mjs check examples/PF-Link --from A_Base --to C_ECO --plan examples/plan.json --pin TP03 --out out/eco --gate coverage
+```
+
+**03、04 / 先求共针，再用导出的坐标重算**
+
+```sh
+node cli.mjs check examples/PF-Link --from A_Base --to E_Overlap --plan examples/plan.json --pin TP01 --out out/dual --gate dual
+node cli.mjs check examples/PF-Link --from A_Base --to E_Overlap --plan examples/plan.json --csv out/dual/dual-fixture.csv --gate unchanged
+```
+
+**05 / 公差临界点**　下列试算会逐次重新分配并回查。也可以试 `maxMoveMm`、`minPitchMm` 和 `radiusMm`。一次给 2 至 32 个不重复的值。针表中已填半径的行不随默认针尖半径变化。
+
+```sh
+node cli.mjs study examples/PF-Link --from A_Base --to E_Overlap --plan examples/plan.json --parameter toleranceMm --values 0.10,0.1556,0.16 --out out/study
+```
+
+**06 / 只移动一个定位孔**
+
+```sh
+node cli.mjs check examples/PF-Link --from A_Base --to D_Datum --plan examples/plan.json --gate unchanged
+```
+
+## 回到工程核对落点
+
+下图来自嘉立创 EDA 专业版原生画布。图中内圆是针尖，外圆包含公差。两版的焊盘中心不同，程序在两张图中把针心标在了同一个 X 坐标 318 mil。
+
+| 旧板 A · 同一针心在焊盘右侧 | 新板 E · 同一针心在焊盘左侧 |
+| --- | --- |
+| ![A 上共用点](docs/native/overlap-a.png) | ![E 上共用点](docs/native/overlap-e.png) |
+
+可选的 [`locate` 命令](docs/native/)会打开报告指定的 PCB，校对焊盘 ID、位置、网络和几何，选中后再读回选中项及视口。`--mark` 会替换当前标签页上的临时指示标记。请在专用副本的会话里运行。它不会下达布线或保存设计的指令。
+
+## 换入自己的工程
+
+**1. 选两张板。** 在嘉立创 EDA 专业版保存完整工程。界面可以选择两个 `.epcb2` 文件，也可选择含 `.eprj3` 与 `pcb/` 的整个目录。命令行传入目录、工程索引或 PCB 路径。使用两个工程时，将旧、新路径依次写在 `check` 后。可先导出焊盘清单，确认板名和焊盘键。
+
+```sh
+node cli.mjs inspect examples/PF-Link --out out/inventory
+node cli.mjs inspect examples/PF-Link/PF-Link.eprj3 --board A_Base
+node cli.mjs --help
+```
+
+**2. 确认基准和选点。** 至少用 3 对分散、不共线的可靠基准。`datums` 可写同名键或 `["旧键","新键"]`。`sources`、`targets` 用 `"TEST"` 表示该版已标记的测试点，也可填焊盘键数组。普通器件焊盘需先确认可达。遇到继承的阻焊规则，先核对实际开窗。`inheritedMaskInsetMm` 留空或为 `null` 时转人工复核，填写 0 表示已确认开窗覆盖整个铜面。
+
+**3. 核对单位和方向。** 默认按旧版所选焊盘中心建表。可传入专业版英文测试点 CSV，或按下列格式导入实测坐标。后两列可省略。`pad` 是旧板焊盘键，缺省时必须能唯一匹配。坐标基于旧板 PCB 数据原点，顶视图，Y 向上，底面也按该坐标系提供。不会自动翻面、换轴或改名。
+
+```csv
+id,net,x_mm,y_mm,side,radius_mm,pad
+P01,UART_TX,7.62,29.972,top,0.2,TP01
+P13,VREF,27.94,6.096,bottom,0.2,TP13
+```
+
+**4. 分清复核结果与共针表。** `moves.csv` 是逐针复核清单，含原位判定、目标、移动量、两版余量和源记录。`report.html` 可重开交互，`report.json` 保留参数、残差和图元依据。`dual-fixture.csv` 只有在每根针都能兼顾两版，并按导出精度回查两版均通过后才生成。`study` 另出 `study.csv` 和 `study.json`。
+
+**5. 接入脚本。** 加 `--json` 获取结构化结果。`--gate unchanged` 要求旧针全数不动，`dual` 要求共针表通过回读，`coverage` 只要求新版全覆盖。未指定条件时，正常算完退出 0，即使报告中仍有错网。指定条件未满足退出 3，输入、定位或输出错误退出 2，内部错误退出 1。
+
+## 验证与限制
+
+- [五份原生试板](examples/PF-Link/)有 179 个焊盘、79 个 TEST 点。随附编辑器原生 CSV、DRC、逐点读回和[独立检查程序](tools/eda/witness.mjs)。另在[四层板及翻面副本](docs/reference.md)上核对了 295 个器件、719 个焊盘的解析。
+- 对圆、矩形、圆角矩形和胶囊形单面平面焊盘，按针尖半径、径向公差和阻焊内缩计算。新版另扣最大配准残差。孔、槽、未知外形和开窗等情况需人工确认。网络按名称匹配。整板允许旋转和平移。禁止镜像、缩放和静默丢弃失配基准。
+- 原位可用针先占位。其余针在候选落点中分配，避免重复占用和同面针距冲突。搜索受限时报告 `allocation.truncated`。无建议未必意味着现实中无解。每次最多 5,000 根针。分组检查时需另查组间冲突。
+- 这是设计预检。裸露走线、铺铜、板边、元件高度、机械可达性、板翘、压力、磨损和电气接触仍需另行核验。**不要直接将结果发给加工设备。**
+
+欢迎用[脱敏反馈模板](https://github.com/captain0099/probefit-eda/issues/new?template=trial.md)说明遇到的问题、预期与实际结果。请勿附上客户工程或真实针表。源码与自制试板按 [MIT](LICENSE) 开放。
