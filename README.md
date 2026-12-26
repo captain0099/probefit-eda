@@ -2,7 +2,7 @@
 
 **板子改版后，旧针床还能用吗？如果两版要混测，针该往哪儿移？**
 
-[看 2 分 28 秒普通话演示](https://captain0099.github.io/probefit-eda/)　·　[打开工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[做六项试用任务](https://captain0099.github.io/probefit-eda/#try)　·　[目标验收表](docs/acceptance.md)　·　[原生板图核对](docs/native/)　·　[Agent 用法](docs/agent.md)
+[看 2 分 28 秒普通话演示](https://captain0099.github.io/probefit-eda/)　·　[打开工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)　·　[做六项试用任务](https://captain0099.github.io/probefit-eda/#try)　·　[目标验收表](docs/acceptance.md)　·　[原生板图核对](docs/native/)　·　[Agent 用法](docs/agent.md)
 
 同一根旧针，过去接 3V3，现在可能碰到 GND。ProbeFit 读入嘉立创 EDA 专业版的两份 PCB，按定位孔对齐，逐针核对网络、探测面和接触余量。旧针落空时，优先寻找两版都能接触的坐标。只能给新版用的建议单独列出。
 
@@ -21,6 +21,8 @@
 5. **[H2 孔径变化](https://captain0099.github.io/probefit-eda/ProbeFit.html#bore)**　四个基准的残差都显示 0，为什么还要停下来？对照 H2 新旧两版的圆孔直径。
 6. **[TP16 争用](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP16)**　点「查看候选争用」与「对照最短行程」。到 2.0272 mm 时，TP15 和 TP16 同时有了候选，为何只能安排一根？可[手算行程并验证争用缺口](docs/contention.md)。
 
+**想用原始文件复算**，请解压[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)，打开 `ProbeFit/START.html`。内含工具、五版自制工程、孔径对照板、原生 CSV、参数和两份验算文件。无需 Git、Node.js 或联网。下载后可对照[发布校验值](https://captain0099.github.io/probefit-eda/SHA256SUMS.txt)。
+
 想用自己的设计，请在[演示页](https://captain0099.github.io/probefit-eda/)点击「保存离线工具」。用桌面浏览器打开下载的 `ProbeFit.html`，可以断网使用。没有后端或模型密钥。工程、针表和计算都留在本机。导出的 HTML、CSV、JSON 包含设计信息，请按原工程的保密要求保管。
 
 ## 安装与运行
@@ -36,6 +38,7 @@ node --test
 ```
 
 - 双击 `out/ProbeFit.html` 体验内置案例。单文件与 CLI 共用同一套计算代码。
+- `node tools/trial.mjs` 可从源码另建离线包，固定 ZIP 元数据以便对照，文件日期不表示制作时间。
 - `demo.mjs` 每次新建 `out/demo-…`，执行下表六组命令并断言结果。`runs.json` 记录实际参数和退出码，`independent.json` 记录独立的接触检查。示例内含预期失败，全部符合预期时演示程序自身退出 0。
 - `node --test` 跑全部自动化测试。单独用 `node tools/eda/compare.mjs` 比对试板和随附的编辑器读回值。复现这些步骤无需安装 EDA。只有重新向编辑器取数、定位图元时才需要[带 CLI 的专业版](https://prodocs.lceda.cn/cn/api/guide/cli.html)。
 

@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { render } from './render.mjs';
+import { trialZip } from './trial.mjs';
 import { VERSION } from '../src/audit.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -28,16 +29,17 @@ export function webFiles(branch='prototype'){
     if(!/^00:\d\d:\d\d\.\d{3} --> /.test(range)||!lines.length)throw Error('Invalid VTT cue');
     return '<p><time>'+range.slice(3,8)+'</time>'+esc(lines.join(' '))+'</p>';
   }).join('\n');
-  const fields={transcript,version:VERSION,stage:branch==='main'?'作品演示':'原型演示',
+  const app=render(),zip=trialZip(app);
+  const fields={transcript,trialSize:Math.ceil(zip.length/1024),version:VERSION,stage:branch==='main'?'作品演示':'原型演示',
     source:repo+'/tree/'+branch,docs:repo+'/blob/'+branch};
   const html=read('index.html').replace(/@@(\w+)@@/g,(_,key)=>{
     if(!Object.hasOwn(fields,key))throw Error('Unknown field '+key);
     return fields[key];
   });
   return { 'index.html':html,'style.css':read('style.css'),'player.js':read('player.js'),'mark.svg':read('mark.svg'),
-    'ProbeFit.html':render(),'ProbeFit.zh-CN.vtt':vtt,
+    'ProbeFit.html':app,'ProbeFit-trial.zip':zip,'ProbeFit.zh-CN.vtt':vtt,
     'ProbeFit.zh-CN.srt':'\ufeff'+body.join('\n\n').replaceAll(/(\d\d:\d\d:\d\d)\./g,'$1,'),
-    '.nojekyll':'','.gitattributes':'* text=auto eol=lf\n*.jpg binary\n*.webp binary\n*.mp4 binary\n' };
+    '.nojekyll':'','.gitattributes':'* text=auto eol=lf\n*.jpg binary\n*.webp binary\n*.mp4 binary\n*.zip binary\n' };
 }
 
 // One request before the visitor presses play, even on a distant CDN.

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>ProbeFit · 离线试用</title>
+<style>
+@@css@@
+.head{max-width:1040px}
+.head b{font-size:21px}
+.tasks{padding-top:34px}
+.tasks h1{margin:7px 0 16px;font-size:clamp(25px,4vw,38px)}
+.tasks code{font-size:.93em;color:var(--ink);overflow-wrap:anywhere}
+.tasks h2{font-size:24px;margin:34px 0 10px}
+.steps{list-style:decimal;padding-left:1.5em;display:block;line-height:1.9}
+.steps li{margin:0 0 10px}
+.steps li::marker{font-weight:bold;color:var(--accent)}
+.limits{margin:25px 0}
+</style>
+</head>
+<body>
+<header><div class="wrap head"><b>ProbeFit　针位复核</b><a class="primary" href="ProbeFit.html">打开工具 <span aria-hidden="true">↗</span></a></div></header>
+<main class="wrap tasks">
+  <div class="minor">PF-LINK　/　离线试用　v@@version@@</div>
+  <h1>先找一根接错网的针，再试两版共针</h1>
+  <p>请先解压整个文件夹。用桌面浏览器打开本页，点“打开示例”即可重算，也可<a href="#files">从原始文件复算</a>。浏览器后退可返回本页。</p>
+  <h2>六个问题</h2>
+  @@cards@@
+  <section class="limits" aria-label="从文件复算" id="files">
+    <h3>从文件复算一次</h3>
+    <ol class="steps">
+      <li>在<a href="ProbeFit.html">工具</a>里点“导入工程” → “选择 PCB 文件”。在 <code>examples/PF-Link/pcb</code> 中选择 <code>A_Base.epcb2</code> 和 <code>E_Overlap.epcb2</code>。旧板选 A_Base，新版选 E_Overlap。</li>
+      <li>针表选 <code>examples/PF-Link/evidence/A_Base.csv</code>，配置选 <code>examples/plan.json</code>。点“核对基准与参数”，确认 H1 至 H4 配对，点“开始复核”。</li>
+      <li>14 根针原位可用，2 根移后可兼顾两版。点“导出结果”保存整套双版共针表。和 <code>expected/E-dual.csv</code> 对照，TP01 的 X 已从 7.62 改为 8.0772 mm。</li>
+      <li>再导入同一对板和同一份配置，把针表换成刚导出的 CSV。这次 16 根都应原位可用。</li>
+      <li>换用 A_Base、C_ECO 和最初的 A_Base.csv，沿用 plan.json。新版有 13 根能找到落点，不能导出整套共针表。可与 <code>expected/C-moves.csv</code> 逐行对照。</li>
+    </ol>
+    <p>用 <code>plan-grid.json</code> 可以试 0.05 mm 步距。第 5 题单独使用 A_Base 和 <code>examples/bore-check/B_H2_100.epcb2</code>。要在嘉立创 EDA 专业版查看五版板图，请复制整个 PF-Link 文件夹后再打开副本中的 PF-Link.eprj3。</p>
+  </section>
+  <h3>使用边界</h3>
+  <p>本包是自制试板的设计数据，未加工实测。共针表只供复核。针具干涉、开窗、可达性和电气接触需要实测。导出的报告含工程信息，请勿公开客户文件。</p>
+</main>
+<footer><div class="wrap"><span>#嘉立创EDA AI生态热身赛</span><a href="LICENSE.txt">captain0099　/　MIT</a><a href="SHA256SUMS.txt">文件校验值</a></div></footer>
+</body>
+</html>
