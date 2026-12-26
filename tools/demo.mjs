@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
+import {checkReport} from './eda/witness.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const out=join(root,'out');
 mkdirSync(out,{recursive:true});
@@ -46,6 +47,9 @@ writeFileSync(strict,JSON.stringify({...dual.config,toleranceMm:.16},null,2)+'\n
 const narrowed=run('05-tolerance','E_Overlap','dual',3,[],relative(root,strict));
 assert.equal(narrowed.rows.find(x=>x.id==='TP01').action.mode,'new');
 run('06-datum','D_Datum','unchanged',2);
+const evidence=[same,eco,dual].map(checkReport);
+writeFileSync(join(dir,'independent.json'),JSON.stringify(evidence,null,2)+'\n');
+console.log('✓ 原生数据独立核对  '+evidence.reduce((n,r)=>n+r.checks,0)+' 次接触 · 每次 4096 个方向并计入采样误差');
 writeFileSync(join(dir,'runs.json'),JSON.stringify(runs,null,2)+'\n');
 console.log('\n6 组预期均已核对，包含两次条件未通过和一次定位拦截。');
 console.log(dir);
