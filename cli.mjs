@@ -135,7 +135,7 @@ async function check([first,second],v) {
     if(result.samples.some(s=>s.contentionDeficit))lines.push('各列有候选的针因争用至少缺 '+
       result.samples.map(s=>s.contentionDeficit).join(' / ')+' 个不同落点。无候选的针不计入此数。');
     if(v.parameter==='radiusMm'&&result.fixedRadii)lines.push('其中 '+result.fixedRadii+' 根针使用 CSV 给定半径，不随默认半径改变。');
-    lines.push('判定、候选或分配有变化的针数  '+result.changes.filter(r=>r.changed).length);
+    lines.push('判定、候选或落点有变化的针数  '+result.changes.filter(r=>r.changed).length);
     return {code:0,data:v.brief?studyBrief(result):result,text:lines.join('\n')};
   }
   const {report,fixture}=packageReview(a,b,audit(a,b,plan,measured));

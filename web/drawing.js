@@ -290,6 +290,11 @@ function drawLens(row) {
     add('<defs><clipPath id="lens-clip">'+padShape(ea,map,scale,'')+'</clipPath></defs>');
     add('<g clip-path="url(#lens-clip)">'+padShape(eb,map,scale,'fill="#c8f677" fill-opacity=".86"')+'</g>');
   }
+  const spacingGuard=row.action?.spacing??row.pitchGap;
+  if(spacingGuard){
+    const anchor=map(spacingGuard.fixed),r=spacingGuard.minimumMm*scale;
+    add(circle(anchor.x,anchor.y,r,'class="pitch-zone" stroke="#ff847b" stroke-width="1.45" fill="#fb5e58" fill-opacity=".19"'));
+  }
   // Pattern origin is the *old needle*, rotated into the B frame. A
   // decorative screen-aligned grid would be misleading on a turned board.
   const spacing=plan.moveStepMm*scale;

@@ -18,12 +18,14 @@ const bundle=()=>({a:boardA,b:boardB,plan,measured,measurementName,selected});
 function initMenu(){
   const menu=$('scenario');
   menu.innerHTML=(custom?option('custom','我的复核 · '+String(custom.b.title).slice(0,18)):'')+
-    boards.slice(1).map((b,i)=>option(i+1,'示例 · '+names[i+1])).join('')+option('steps','示例 · 移针步距');
+    boards.slice(1).map((b,i)=>option(i+1,'示例 · '+names[i+1])).join('')+option('steps','示例 · 移针步距')+option('pitch','示例 · 固定针避让');
   menu.value=scenario;
 }
 function setCase(value){
   scenario=value;
-  const input=value==='custom'?custom:value==='steps'?
+  const input=value==='custom'?custom:value==='pitch'?
+    {a:boards[0],b:boards[2],plan:{...samplePlan,minPitchMm:4.66},selected:'TP01',measured:null}:
+    value==='steps'?
     {a:boards[0],b:boards[2],plan:{...samplePlan,moveStepMm:.20},selected:'TP01',measured:null}:
     {a:boards[0],b:boards[Number(value)],plan:samplePlan,measured:null};
   baseState=input;
@@ -155,12 +157,16 @@ function renderDetail(){
     (r.nearLimit.length?'<p class="note">临界余量 · '+r.nearLimit.map(k=>PF.contacts.marginNames[k]).join('、')+'。请核对输入精度。</p>':'');
   const figures=r.nearLimit.length||a?.steps?6:4;
   const sideRef=r.reference?.kind==='opposite';
-  const lensCopy=sideRef?'层面示意 · 沿原方向无法接触另一面的焊盘':
+  const around=a?.spacing??r.pitchGap;
+  const lensCopy=around?'红色区域内的针心距 '+esc(around.pin)+' 不足 '+concise(around.minimumMm)+' mm':
+    sideRef?'层面示意 · 沿原方向无法接触另一面的焊盘':
     r.reference?.kind==='neighbor'||r.reference?.kind==='via'?'红色为需复核的邻近图元，十字为原针心':
     r.status==='WRONG_NET'?'红色为错网焊盘，箭头指向同网候选':!a?'十字为原针心，虚线圆为所需范围':
     a.mode==='new'?'圆环为针尖，虚线圆含公差和配准残差':'亮绿为两版扣除针尖和公差后的交集';
   const showLens=!oldIndex.get(r.source)?.unknown&&!(newIndex.get(a?.target??r.nearest)?.unknown);
-  const stepTrial=scenario==='steps'?'<div class="step-trial" role="group" aria-label="试换移针步距"><span>步距 mm</span>'+
+  const stepTrial=scenario==='pitch'?'<div class="step-trial" role="group" aria-label="试换同面针距"><span>针距 mm</span>'+
+    [4.62,4.66,4.6784,4.69].map(n=>'<button data-pitch="'+n+'" aria-pressed="'+(n===plan.minPitchMm)+'">'+n+'</button>').join('')+'</div>':
+    scenario==='steps'?'<div class="step-trial" role="group" aria-label="试换移针步距"><span>步距 mm</span>'+
     [0,.05,.1,.2,.25].map(n=>'<button data-stride="'+n+'" aria-pressed="'+(n===plan.moveStepMm)+'">'+(n?n.toFixed(2):'连续')+'</button>').join('')+'</div>':'';
   const lensView=showLens?drawLens(r):null;
   box.innerHTML='<div class="inspector-head"><div><span class="kicker">针位详情</span><span class="counter">'+(activeIndex+1)+' / '+filteredRows().length+
@@ -265,6 +271,10 @@ function boot(){
     if(t.filter!==undefined){
       filter=t.filter===filter?'all':t.filter;updateSelection();$('rows').scrollTop=0;return;
     }
+    if(scenario==='pitch'&&t.pitch!==undefined){
+      const n=Number(t.pitch);adjust('minPitchMm',n);
+      $('inspector').querySelector('[data-pitch="'+n+'"]')?.focus({preventScroll:true});return;
+    }
     if(scenario==='steps'&&t.stride!==undefined){
       const n=Number(t.stride);adjust('moveStepMm',n);
       $('inspector').querySelector('[data-stride="'+n+'"]')?.focus({preventScroll:true});return;
@@ -287,8 +297,8 @@ function boot(){
   window.addEventListener('beforeprint',printView);
   // Deep links can only select built-in exercises at initial load. A saved
   // report always takes precedence and fragments never contain design data.
-  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
-  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps'}[example[1]];
+  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps|pitch)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
+  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps',pitch:'pitch'}[example[1]];
   attachPlot();setCase(scenario);
   if(report&&example?.[2])selectPin(example[2],true);
 }

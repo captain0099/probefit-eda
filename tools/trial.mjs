@@ -28,7 +28,7 @@ function guide(){
 export function trialFiles(app=render()){
   const {boards:[a,c,e],plan}=samples();
   const files={'START.html':guide(),'ProbeFit.html':app,'LICENSE.txt':read('LICENSE')};
-  const names=['plan.json','plan-grid.json','bore-check/B_H2_100.epcb2','PF-Link/PF-Link.eprj3'];
+  const names=['plan.json','plan-grid.json','plan-pitch.json','bore-check/B_H2_100.epcb2','PF-Link/PF-Link.eprj3'];
   for(const n of ['A_Base','B_Frame','C_ECO','D_Datum','E_Overlap']){
     names.push('PF-Link/pcb/'+n+'.epcb2','PF-Link/evidence/'+n+'.csv');
   }

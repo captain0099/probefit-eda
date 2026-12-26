@@ -16,7 +16,8 @@ export function reviewCSV(report) {
     'landing_in_next_x_mm','landing_in_next_y_mm','proposed_old_margin_mm','proposed_next_margin_mm',
     '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid','within_2um_of_limit','step_mm','delta_x_steps','delta_y_steps','datum_mode','datum_notes',
     'ref_board','ref_kind','ref_key','ref_net','ref_side','ref_uid','ref_line','ref_distance_mm','ref_edge_mm','ref_overlap_mm',
-    'shortage_group','group_pins','group_distinct_pads','group_shortfall'
+    'shortage_group','group_pins','group_distinct_pads','group_shortfall',
+    'fixed_pin','min_pitch_mm','before_pitch_mm','after_pitch_mm','farthest_pitch_mm','pitch_shortfall_mm'
   ];
   const body=report.rows.map(r=>{
     const a=r.action, mode=a?.mode??'none',g=r.shortage?report.shortages[r.shortage-1]:null;
@@ -33,7 +34,9 @@ export function reviewCSV(report) {
       report.config.requireRoundHoles?'round_holes':'pad_centers',report.fit.datumNotes?.join(' '),
       r.reference?.board,r.reference?.kind,r.reference?.key,r.evidence?.reference?.net,r.evidence?.reference?.side,
       r.reference?.uid,r.reference?.line,mm6(r.reference?.distanceMm),mm6(r.reference?.edgeMm),mm6(r.reference?.overlapMm),
-      r.shortage,g?.pins.length,g?.targets.length,g?.shortfall];
+      r.shortage,g?.pins.length,g?.targets.length,g?.shortfall,
+      a?.spacing?.pin??r.pitchGap?.pin,mm6(report.config.minPitchMm),
+      mm6(a?.spacing?.beforeMm),mm6(a?.spacing?.afterMm),mm6(r.pitchGap?.farthestMm),mm6(r.pitchGap?.shortMm)];
   });
   return csv([header,...body]);
 }

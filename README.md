@@ -27,7 +27,7 @@
 
 ## 安装与运行
 
-命令行和打包工具需要 **Node.js 20 或更新版本**，从 GitHub 拉取源码需 Git。无第三方运行依赖，无需 `npm install`。在终端依次执行。
+命令行和打包工具需要 **Node.js 20 或更新版本**，新装建议使用[在维护期内的 LTS 版本](https://nodejs.org/en/about/previous-releases)。从 GitHub 拉取源码需 Git。无第三方运行依赖，无需 `npm install`。在终端依次执行。
 
 ```sh
 git clone --branch prototype --single-branch https://github.com/captain0099/probefit-eda.git
@@ -98,6 +98,10 @@ node cli.mjs study examples/PF-Link --from A_Base --to E_Overlap --plan examples
 - 第一个命令按 0.05 mm 步距求得 TP01 水平向右 9 步。旧板余量 0.0628 mm，新版余量 0.0484 mm。两版都能回读。
 - 第二个命令依次得到 16、16、16、15、16 根共用针。TP01 要兼顾两版，X 至少移 0.4016 mm，最多 0.5128 mm。0.20 mm 步距跨过这一区间，0.25 mm 却能走两步到达 0.50 mm。
 - 搜索会重新检查离散位置的余量、行程与邻点，再分配目标，详见[步距搜索](src/grid.mjs)和[穷举对照](test/grid.test.mjs)。每对焊盘只提交一个优选落点参加后续分配。单次复核超过 240,000 个搜索节点时停止并报告 `GRID_LIMIT`。CSV 六位小数回读还会检查实际移动量能否按步数复现。
+
+## 焊盘中点离旁边的针太近
+
+[避让固定针](https://captain0099.github.io/probefit-eda/ProbeFit.html#pitch/TP01)用同样的 A 和 E 两版。最小针距设为 4.66 mm，TP01 若按原方案右移 0.4572 mm，距 TP02 只剩 4.6228 mm。程序改为右移 0.42 mm，仍可导出 16 根共针。设为 4.69 mm 时，TP01 能达到的最远间距只有 4.6784 mm，整套导出停止。可[手算这个上限并用原生数据独立验证](docs/spacing.md)。
 
 ## 孔心一致，孔径变了
 

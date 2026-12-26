@@ -15,6 +15,7 @@ test('the manual video page uses local artifacts, working chapters, and the stan
     assert.ok(html.includes('/blob/'+branch+'/docs/acceptance.md'));
     assert.ok(html.includes('/blob/'+branch+'/docs/native/README.md'));
     assert.ok(html.includes('ProbeFit.html#steps/TP01'));
+    assert.ok(html.includes('ProbeFit.html#pitch/TP01'));
     assert.ok(html.includes('ProbeFit.html#bore')&&html.includes('/examples/bore-check/README.md'));
     assert.equal(html.match(/<article>/g).length,6);
     assert.ok(html.includes('ProbeFit.html#eco/TP16')&&html.includes('/docs/contention.md'));

@@ -35,6 +35,8 @@ node tools/build.mjs
 4. `independent.json` 来自[另一份校验程序](../tools/eda/witness.mjs)。它从编辑器读回值和已知的板图变换出发，针对 86 次接触检查各取 4096 个支撑方向，并扣除方向间隙可能带来的误差。该校验限定于 PF-Link，未调用主程序的接触、配准或分配函数。它只校验所给落点，不证明全局最优。
 5. 可下载[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)，对照 [SHA256SUMS.txt](https://captain0099.github.io/probefit-eda/SHA256SUMS.txt) 校验。解压后在 `ProbeFit/START.html` 做六项任务。按页末步骤从文件复算，比较 `expected/E-dual.csv` 和 `expected/C-moves.csv`，再导入自己导出的针表。要单独保存工具，在[演示页](https://captain0099.github.io/probefit-eda/#try)选择“保存离线工具”。
 
+[同面固定针避让](spacing.md)延续双版共针试板，将最小针距改为 4.66 mm 时，TP01 应右移 0.42 mm。逐针对照两版原生数据和导出坐标。设为 4.69 mm 时，最远间距仍差 0.0116 mm，撤回 TP01 的建议。
+
 [定位孔缩小](https://captain0099.github.io/probefit-eda/ProbeFit.html#bore)是演示录制后的补充实验。对同一份 B 版的副本，只改 H2 标称孔径。原生读回从 110 mil 变为 100 mil，DRC 仍为 0。开启圆孔核对时，即使配准残差显示 0，仍停止判定。
 
 新增的 [移针步距示例](https://captain0099.github.io/probefit-eda/ProbeFit.html#steps/TP01)可在 0.20 mm 和 0.25 mm 间切换。对 [1,600 组确定性生成的短行程案例](../test/grid.test.mjs)逐格穷举，搜索返回的相对步数与穷举最优值一致。本次 619 组存在格点，另在不含障碍的可行组里找到 83 组，若直接对连续解取最近整数步，会违反行程或接触条件。
@@ -46,3 +48,7 @@ node tools/build.mjs
 - “原位可用”只描述旧针不动。“移后共用”需要移动指定针。仅适用新版的坐标不能混入双版针表。
 - 位置公差为径向量，按输入值计算。程序为新版再预留最大基准残差。这不能代替实测的装夹误差预算。
 - 选点需要确认可达性。规则焊盘以外的裸露铜、阻焊实物、已装器件、机械干涉、接触压力、板翘和测量电阻不在本次验证范围。
+
+## 运行环境对照
+
+2026-12-26 对 0.6.0 的 Windows x64 原型分别用 Node.js 20.20.2、22.24.0、24.24.0 和 26.13.1 执行 `node --test`、`node tools/demo.mjs`、`node tools/trial.mjs`。四组均通过 96 项自动化测试和六组演示，生成的 ZIP 逐字节一致。该次 ZIP 的 SHA-256 是 `fee033b1139930227fff6b09efad83a0825814d479f91a67bce467132b3e663a`。后续更新按相应版本的校验清单核对。旧版本仅用于兼容性测试，新装运行环境建议选[在维护期内的 LTS](https://nodejs.org/en/about/previous-releases)。

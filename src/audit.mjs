@@ -1,12 +1,67 @@
+import { mm6 } from './csv.mjs';
 import { prepare } from './plan.mjs';
 import { guard, distance, transform, inverse } from './registration.mjs';
-import { contact, clearance, erode, movePad, commonPoint, landingWithin, EPS } from './geometry.mjs';
+import { contact, clearance, erode, farthest, movePad, commonPoint, landingWithin, landingBeside, EPS } from './geometry.mjs';
 import { allocate } from './pitch.mjs';
 import { shortages } from './matching.mjs';
 import { gridLanding, stepBudget, stepGap } from './grid.mjs';
 import { classify, contactIndex, isolated, obstruction, referenceFor, groupKey, indexNets } from './contacts.mjs';
 
-export const VERSION='0.5.0';
+export const VERSION='0.6.0';
+
+// Only retry continuous moves whose best point conflicts with a stationary
+// needle. A discrete move already checks pitch inside its lattice search.
+function clearStill(ctx,row,source,target,free,accept){
+  const {cfg,fit,still}=ctx,pitch=cfg.minPitchMm;
+  if(!pitch)return free;
+  let blocked=null,nearest=pitch-EPS;
+  const nearby=[];
+  const reach=Math.hypot(target.w,target.h)/2+pitch+2e-6;
+  for(const q of still){
+    if(q.side!==row.side||q.id===row.id||distance(q.at,target)>reach)continue;
+    nearby.push(q);
+    const d=distance(free,q.at);
+    if(d<nearest){blocked=q;nearest=d;}
+  }
+  if(!blocked)return free;
+  const usable=erode(target,target.inset+row.needB);
+  for(const q of nearby){
+    const far=farthest(usable,q.at);
+    if(far<pitch-EPS){
+      if(target.key===row.nearest)row.pitchGap={target:target.key,pin:q.id,fixed:q.at,
+        minimumMm:pitch,farthestMm:far,shortMm:pitch-far};
+      return null;
+    }
+  }
+  const count=nearby.length;
+  ctx.pairWork+=count*count;
+  guard(count<=64&&ctx.pairWork<=40000,'PITCH_LIMIT',
+    '固定针距约束过多，已停止复核。请分组检查并另核对组间针距。');
+  const centers=nearby.map(q=>q.at);
+  const search=pad=>landingBeside(source,target,row.needA,row.needB,row.at,
+    cfg.maxMoveMm-pad,centers,pitch+2*pad);
+  let point=search(0);
+  if(!point)return null;
+  function serializable(p){
+    const origin=inverse(fit,p);
+    const rounded={x:mm6(origin.x),y:mm6(origin.y)};
+    if(distance(rounded,row)>cfg.maxMoveMm+EPS||!accept(transform(fit,rounded),rounded))return false;
+    return nearby.every(q=>distance(rounded,{x:mm6(q.x),y:mm6(q.y)})>=pitch-EPS);
+  }
+  let cushioned=false;
+  if(!serializable(point)){
+    // Each coordinate is serialized to 1e-6 mm. Allow for the independent
+    // rounding of both centers, but keep a valid nominal tangent when no
+    // such interior point exists. verifyFixture still decides CSV export.
+    const other=search(Math.SQRT1_2*1e-6+2*EPS);
+    if(other&&serializable(other)){
+      point=other;cushioned=true;
+    }
+  }
+  const after=distance(point,blocked.at);
+  return {...point,spacing:{pin:blocked.id,minimumMm:pitch,beforeMm:nearest,afterMm:after,
+    before:{x:free.x,y:free.y},fixed:blocked.at,cushioned}};
+}
 
 function targetsFor(row,ctx){
   const {byNet,locked,cfg,fit,oldSpace,newSpace,sourceIndex}=ctx;
@@ -44,16 +99,17 @@ function targetsFor(row,ctx){
         (!common||isolated(oldSpace,s,fixture,row.needA))&&
         (!cfg.minPitchMm||!ctx.still.some(q=>q.side===row.side&&q.id!==row.id&&
           distance(q.at,point)<cfg.minPitchMm-EPS));
-      const point=cfg.moveStepMm?gridLanding({oldPad:common?s:null,target,fit,origin:row,
+      let point=cfg.moveStepMm?gridLanding({oldPad:common?s:null,target,fit,origin:row,
         needA:row.needA,needB:row.needB,step:cfg.moveStepMm,travel:cfg.maxMoveMm,accept,budget:ctx.grid}):
         landingWithin(common?nominal:null,target,row.needA,row.needB,row.at,cfg.maxMoveMm);
+      if(point&&!cfg.moveStepMm)point=clearStill(ctx,row,common?nominal:null,target,point,accept);
       if(!point)continue;
       const move=distance(point,row.at);
       const fixture=point.fixture??inverse(fit,point);
       if(move>cfg.maxMoveMm+EPS||!accept(point,fixture))continue;
       const delta={x:fixture.x-row.x,y:fixture.y-row.y};
       offers.push({id:row.id,mode,target:target.key,targetLine:target.line,point:{x:point.x,y:point.y},
-        fixture,delta,distance:move,...(point.steps?{steps:point.steps}:{}),limited:point.limited,marginB:contact(target,point,row.needB),
+        fixture,delta,distance:move,...(point.spacing?{spacing:point.spacing}:{}),...(point.steps?{steps:point.steps}:{}),limited:point.limited,marginB:contact(target,point,row.needB),
         marginA:mode==='common'?contact(s,fixture,row.needA):null});
       break;
     }
@@ -64,6 +120,12 @@ function targetsFor(row,ctx){
 }
 function reason(row,cfg){
   const f=row.screen,fmt=x=>String(Number(x.toFixed(9)));
+  if(row.pitchGap){
+    const gap=row.pitchGap;
+    return '在 '+gap.target+' 的可接触区域内，距固定针 '+gap.pin+' 最远也只有 '+
+      fmt(gap.farthestMm)+' mm。距要求还差 '+fmt(gap.shortMm)+' mm。'+
+      (f.total>1?'其余目标也未找到建议。':'');
+  }
   if(!f?.total)return '当前允许下针的点中，没有同面同网目标。';
   if(f.tooSmall===f.total)return '即使对准 '+f.bestSmall.key+' 中心，仍缺 '+
     fmt(-f.bestSmall.marginMm)+' mm 接触余量。';
@@ -134,7 +196,7 @@ export function audit(a,b,plan,measured=null) {
     }
   }
   const grid=stepBudget();
-  const ctx={byNet,locked,cfg,fit,oldSpace,newSpace,grid,sourceIndex:A.index,
+  const ctx={byNet,locked,cfg,fit,oldSpace,newSpace,grid,sourceIndex:A.index,pairWork:0,
     still:rows.filter(r=>['KEEP','REVIEW','CONFLICT'].includes(r.status))};
   const offers=[];
   for(const row of rows){
@@ -154,7 +216,14 @@ export function audit(a,b,plan,measured=null) {
   }
   for(const row of rows){
     if(allocations.has(row.id))row.action=allocations.get(row.id);
+    if(row.action||row.candidates)delete row.pitchGap;
     if(row.action?.limited)row.note='受行程上限约束，已在可移动范围内重新求落点。';
+    if(row.action?.spacing){
+      const p=row.action.spacing,fmt=v=>String(Number(v.toFixed(7)));
+      row.note+='按接触余量选点时，距固定针 '+p.pin+' 只有 '+fmt(p.beforeMm)+
+        ' mm。避让后为 '+fmt(p.afterMm)+' mm，最小针距 '+fmt(p.minimumMm)+' mm。'+
+        (p.cushioned?'已为导出坐标取整预留间隔。':'');
+    }
     if(initial.get(row.id)!==allocations.get(row.id)&&row.action)
       row.note+='原分配有针距冲突，已换用其他候选。';
     if(!row.action&&row.candidates)row.note=allocation.initialBlocked?

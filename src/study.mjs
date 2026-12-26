@@ -28,7 +28,9 @@ export function sampleStudy(a,b,plan,probes,key,value){
   return {value,summary:report.summary,verified:report.verification.ok,
     truncated:report.allocation.truncated,contentionDeficit:report.shortages.reduce((sum,g)=>sum+g.shortfall,0),
     rows:report.rows.map(r=>({id:r.id,net:r.net,status:r.status,mode:r.action?.mode??'none',
-      candidates:r.candidates,contested:!!r.shortage,target:r.action?.target??null,travel:r.action?.distance??null,marginA:r.action?.marginA??null,
+      candidates:r.candidates,contested:!!r.shortage,target:r.action?.target??null,
+      fixedPin:r.action?.spacing?.pin??r.pitchGap?.pin??null,pitchBlocked:!!r.pitchGap,
+      dx:mm6(r.action?.delta.x),dy:mm6(r.action?.delta.y),travel:r.action?.distance??null,marginA:r.action?.marginA??null,
       marginB:r.action?.marginB??null}))};
 }
 
@@ -36,7 +38,8 @@ export function combineStudy(a,b,plan,probes,key,samples){
   const first=samples[0].rows;
   const changes=first.map((r,i)=>{
     const history=samples.map(s=>s.rows[i]);
-    const changed=history.some(q=>q.status!==r.status||q.mode!==r.mode||q.target!==r.target||q.contested!==r.contested||q.candidates!==r.candidates);
+    const changed=history.some(q=>q.status!==r.status||q.mode!==r.mode||q.target!==r.target||q.contested!==r.contested||q.candidates!==r.candidates||
+      q.fixedPin!==r.fixedPin||q.pitchBlocked!==r.pitchBlocked||q.dx!==r.dx||q.dy!==r.dy);
     return {id:r.id,net:r.net,changed};
   });
   return {unit:'mm',from:a.title,to:b.title,plan,parameter:key,
@@ -51,8 +54,9 @@ export function study(a,b,plan,probes,key,input){
 }
 export function studyCSV(result){
   const header=['parameter','value_mm','id','net','status','原位判定','mode','建议类别','target',
-    'travel_mm','margin_a_mm','margin_b_mm','all_dual_verified','search_capped','candidate_count','in_contested_group','all_contention_deficit'];
+    'travel_mm','margin_a_mm','margin_b_mm','all_dual_verified','search_capped','candidate_count','in_contested_group','all_contention_deficit',
+    'fixed_pin','fixed_pitch_blocked','delta_x_mm','delta_y_mm'];
   return csv([header,...result.samples.flatMap(s=>s.rows.map(r=>[result.parameter,s.value,r.id,r.net,r.status,
     statusNames[r.status],r.mode,modeNames[r.mode],r.target,mm6(r.travel),mm6(r.marginA),mm6(r.marginB),
-    s.verified,s.truncated,r.candidates,r.contested,s.contentionDeficit]))]);
+    s.verified,s.truncated,r.candidates,r.contested,s.contentionDeficit,r.fixedPin,r.pitchBlocked,r.dx,r.dy]))]);
 }

@@ -44,6 +44,12 @@ export function maxClearanceBound(pad,center,hx,hy){
   const theta=radians(pad.angle),c=Math.abs(Math.cos(theta)),s=Math.abs(Math.sin(theta));
   return localClearance(pad,Math.max(0,Math.abs(x)-c*hx-s*hy),Math.max(0,Math.abs(y)-s*hx-c*hy));
 }
+// A rounded box is its rectangular core plus a disk. Use the opposite
+// core corner and add the disk radius to bound every possible center.
+export function farthest(box,p){
+  const {x,y}=local(box,p);
+  return Math.hypot(Math.abs(x)+box.w/2-box.r,Math.abs(y)+box.h/2-box.r)+box.r;
+}
 export function contact(pad, p, required) {
   const d=clearance(pad,p);
   return d===null ? null : d-pad.inset-required;
@@ -217,4 +223,61 @@ export function landingWithin(a,b,needA,needB,origin,maxMove){
   }
   if(contact(b,point,needB)<-EPS||(a&&contact(a,point,needA)<-EPS))return null;
   return {...point,limited:true};
+}
+
+// Some fixtures require the center to clear a stationary neighbor. First
+// find the closest admissible point to the old needle in the eroded pads,
+// ignoring travel. If that point is blocked, the nearest remaining point
+// must lie on a pitch circle. The valid arcs can end at an outline or at
+// another pitch circle. On each open arc a distance minimum lies on the
+// radius towards the origin. This also handles a single feasible tangency.
+function outsideDisks(A,B,origin,disks,seeds,maxMove){
+  if(!B)return null;
+  const q=A?projectPair(A,B,origin):project(B,origin);
+  if(!q||distance(q,origin)>maxMove+EPS)return null;
+  const clear=p=>disks.every(c=>distance(p,c)>=c.r-EPS);
+  if(clear(q))return q;
+  let best=null,min=Infinity;
+  function take(p){
+    const d=distance(p,origin);
+    if(d>=min||d>maxMove+EPS||clearance(B,p)<-EPS||A&&clearance(A,p)<-EPS||!clear(p))return;
+    best=p;min=d;
+  }
+  for(const p of seeds)take(p);
+  for(const pad of A?[A,B]:[B]){
+    const f=features(pad);
+    for(const segment of f.segments){take(segment[0]);take(segment[1]);}
+    for(const c of disks){
+      for(const segment of f.segments)lineDisk(segment,c,take);
+      for(const disk of f.disks)twoDisks(disk,c,take);
+    }
+  }
+  return best;
+}
+
+export function landingBeside(a,b,needA,needB,origin,maxMove,centers,pitch){
+  if(!b||b.unknown||a?.unknown||!(maxMove>=0&&pitch>0))return null;
+  const disks=centers.map(p=>({x:p.x,y:p.y,r:pitch})),seeds=[];
+  for(const [i,c] of disks.entries()){
+    const d=distance(c,origin);
+    if(d>EPS)seeds.push(between(c,origin,pitch/d));
+    else seeds.push({x:c.x+pitch,y:c.y});
+    for(let j=0;j<i;j++)twoDisks(c,disks[j],p=>seeds.push(p));
+  }
+  function feasible(m){
+    const A=a?erode(a,a.inset+needA+m):null;
+    if(a&&!A)return null;
+    const B=erode(b,b.inset+needB+m);
+    return outsideDisks(A,B,origin,disks,seeds,maxMove);
+  }
+  let point=feasible(0);
+  if(!point)return null;
+  let lo=0,hi=Math.min(a?contact(a,a,needA):Infinity,contact(b,b,needB));
+  for(let k=0;k<48&&hi-lo>EPS;k++){
+    const mid=(hi+lo)/2,p=feasible(mid);
+    if(p){point=p;lo=mid;}else hi=mid;
+  }
+  if(contact(b,point,needB)<-EPS||a&&contact(a,point,needA)<-EPS||
+    distance(point,origin)>maxMove+EPS||disks.some(c=>distance(c,point)<pitch-EPS))return null;
+  return {...point,limited:Math.abs(distance(point,origin)-maxMove)<=EPS};
 }
