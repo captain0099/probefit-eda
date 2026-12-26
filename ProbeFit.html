@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="generator" content="ProbeFit 0.4.0">
+<meta name="generator" content="ProbeFit 0.5.0">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DEllpPKH7Dx+o4cXh2Gi1Q/hT1dvbf62dDr8G3nQdVk='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D1B6B2Fs5KB4hmtRrhUpbr0eEpI4rC0MrGRjTqR+XHI='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
 <title>ProbeFit · 针位复核</title>
 <style id="skin">:root{
   color-scheme:light;
@@ -480,6 +480,14 @@ dialog.picking{width:min(1100px,96vw)}
   .row-actions #revert:not([hidden]){position:absolute;right:0;bottom:2px;background:var(--paper);font-size:11px}
   .filenames{max-width:calc(100% - 64px)}
 }
+
+.evidence.contention{color:#a05227;border:0;background:#fff3e7;padding:9px;border-radius:7px;margin:6px 0 12px}
+.contention-map{background:#113a32;border-radius:12px;padding:8px 4px 13px;text-align:center}
+.contention-map svg{display:block;width:100%;max-width:450px;margin:auto}
+.contention-map span{color:#cce1d9;font-size:12px}
+.choices table{white-space:normal;overflow-wrap:anywhere}
+.choices .text-btn{color:#126549;word-break:break-all}
+.choices .ic{width:13px;height:13px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -573,7 +581,7 @@ dialog.picking{width:min(1100px,96vw)}
     <section class="notice" id="notice" hidden></section>
     <div class="print-only" id="print-view"></div>
   </div>
-  <footer><span>ProbeFit  v0.4.0 <b>·</b> 嘉立创 EDA 专业版</span><span>仅作设计复核，实际开窗、治具干涉和电气接触仍须实测。</span></footer>
+  <footer><span>ProbeFit  v0.5.0 <b>·</b> 嘉立创 EDA 专业版</span><span>仅作设计复核，实际开窗、治具干涉和电气接触仍须实测。</span></footer>
 </main>
 <dialog id="dialog" aria-labelledby="dialog-title">
   <div class="dialog-head"><h2 id="dialog-title"></h2><button class="icon-btn" data-do="close" title="关闭" aria-label="关闭" data-icon="x"></button></div>
@@ -1561,7 +1569,53 @@ function assign(offers) {
   return result;
 }
 
-return {assign};
+// A Hall witness explains a lack of distinct targets BEFORE movable-pair
+// pitch repair. Start from all unmatched pins with nonempty choices. Visit
+// every offered target, and only its matched owner on the reverse arc.
+// A free target here would be an augmenting path, contradicting maximal flow.
+function shortages(offers,initial,final=initial){
+  const choices=new Map(),owner=new Map(),actual=new Map();
+  for(const e of offers){
+    if(!choices.has(e.id))choices.set(e.id,new Set());
+    choices.get(e.id).add(e.target);
+  }
+  for(const [id,e] of initial)owner.set(e.target,id);
+  for(const [id,e] of final)actual.set(e.target,id);
+  const roots=[...choices.keys()].filter(id=>!initial.has(id)).sort();
+  if(!roots.length)return [];
+  const reached=new Set(roots),fromTarget=new Map();
+  for(const id of reached){
+    for(const key of choices.get(id)){
+      if(!owner.has(key))throw Error('Unexpected augmenting path');
+      if(!fromTarget.has(key))fromTarget.set(key,[]);
+      fromTarget.get(key).push(id);
+      reached.add(owner.get(key));
+    }
+  }
+
+  // Merge overlapping searches, but do not pull in a flexible pin outside
+  // the deficient set merely because it could also have used this pad.
+  const blocks=[];
+  for(const root of roots){
+    if(!reached.delete(root))continue;
+    const members=new Set([root]),neighbors=new Set();
+    for(const id of members)for(const key of choices.get(id)){
+      if(neighbors.has(key))continue;
+      neighbors.add(key);
+      for(const other of fromTarget.get(key))if(reached.delete(other))members.add(other);
+    }
+    const pins=[...members].sort(),targets=[...neighbors].sort();
+    const index=new Map(targets.map((key,i)=>[key,i]));
+    const shortfall=pins.length-targets.length;
+    if(shortfall<=0)throw Error('Invalid matching witness');
+    blocks.push({pins,targets,shortfall,
+      choices:pins.map(id=>[...choices.get(id)].map(key=>index.get(key)).sort((a,b)=>a-b)),
+      assigned:targets.map(key=>actual.get(key)??null)});
+  }
+  return blocks;
+}
+
+return {assign,shortages};
 })();
 PF.pitch=(()=>{
 const { assign }=PF.matching;
@@ -1992,21 +2046,44 @@ return {statusNames,marginNames,modeNames,referenceNames,groupKey,indexNets,cont
 PF.audit=(()=>{
 const { prepare }=PF.plan;
 const { guard, distance, transform, inverse }=PF.registration;
-const { contact, movePad, commonPoint, landingWithin, EPS }=PF.geometry;
+const { contact, clearance, erode, movePad, commonPoint, landingWithin, EPS }=PF.geometry;
 const { allocate }=PF.pitch;
+const { shortages }=PF.matching;
 const { gridLanding, stepBudget, stepGap }=PF.grid;
 const { classify, contactIndex, isolated, obstruction, referenceFor, groupKey, indexNets }=PF.contacts;
 
-const VERSION='0.4.0';
+const VERSION='0.5.0';
 
 function targetsFor(row,ctx){
   const {byNet,locked,cfg,fit,oldSpace,newSpace,sourceIndex}=ctx;
   const s=sourceIndex.get(row.source), nominal=movePad(s,fit);
   const targets=byNet.get(groupKey(row.side,row.net))??[];
   const offers=[];
+  // The distance to the eroded target is the minimum travel for B alone.
+  // It is a lower bound for every common, isolated and discrete landing.
+  const f=row.screen={total:targets.length,unknown:0,reserved:0,tooSmall:0,beyondTravel:0,
+    noLanding:0,offered:0,minimum:null,closest:null,bestSmall:null,locked:null};
   for(const target of targets){
-    if(target.unknown||locked.has(target.key)||contact(target,target,row.needB)<-EPS)continue;
-    if(distance(target,row.at)>cfg.maxMoveMm+Math.hypot(target.w,target.h)/2+EPS)continue;
+    if(target.unknown){f.unknown++;continue;}
+    const reserved=locked.get(target.key);
+    if(reserved){
+      f.reserved++;f.locked??={key:target.key,pin:reserved.id};continue;
+    }
+    const slack=contact(target,target,row.needB);
+    const usable=erode(target,target.inset+row.needB);
+    if(slack<-EPS||!usable){
+      f.tooSmall++;
+      if(!f.bestSmall||slack>f.bestSmall.marginMm)f.bestSmall={key:target.key,marginMm:slack};
+      continue;
+    }
+    const travel=Math.max(0,-clearance(usable,row.at));
+    if(!f.minimum||travel<f.minimum.travelMm)f.minimum={key:target.key,travelMm:travel};
+    if(travel>cfg.maxMoveMm+EPS){
+      f.beyondTravel++;
+      if(!f.closest||travel<f.closest.travelMm)
+        f.closest={key:target.key,travelMm:travel,extraMm:travel-cfg.maxMoveMm};
+      continue;
+    }
     for(const mode of ['common','new']){
       const common=mode==='common';
       const accept=(point,fixture)=>isolated(newSpace,target,point,row.needB)&&
@@ -2027,7 +2104,23 @@ function targetsFor(row,ctx){
       break;
     }
   }
+  f.offered=offers.length;
+  f.noLanding=f.total-f.unknown-f.reserved-f.tooSmall-f.beyondTravel-f.offered;
   return offers;
+}
+function reason(row,cfg){
+  const f=row.screen,fmt=x=>String(Number(x.toFixed(9)));
+  if(!f?.total)return '当前允许下针的点中，没有同面同网目标。';
+  if(f.tooSmall===f.total)return '即使对准 '+f.bestSmall.key+' 中心，仍缺 '+
+    fmt(-f.bestSmall.marginMm)+' mm 接触余量。';
+  if(f.reserved===f.total)return f.locked.key+' 已由原针 '+f.locked.pin+' 占用，本组没有空闲目标。';
+  if(f.beyondTravel&&f.noLanding===0){
+    return '在未占用且尺寸足够的目标中，到 '+f.closest.key+' 可接触区域至少移动 '+
+      fmt(f.closest.travelMm)+' mm，超过行程 '+fmt(f.closest.extraMm)+' mm。';
+  }
+  if(f.unknown===f.total)return '本组均缺少可确认的接触几何，请检查焊盘与开窗。';
+  return cfg.moveStepMm?'当前步距、行程和接触条件下未找到建议，请对照选点筛查。':
+    '未找到同时满足各项约束的建议点，请对照选点筛查。';
 }
 
 function keepAction(row,pad){
@@ -2098,6 +2191,13 @@ function audit(a,b,plan,measured=null) {
     for(const e of choices)offers.push(e);
   }
   const {selected:allocations,initial,stats:allocation}=allocate(rows,offers,cfg.minPitchMm);
+  const blocks=shortages(offers,initial,allocations);
+  const byId=new Map(rows.map(r=>[r.id,r]));
+  for(const [i,group] of blocks.entries()){
+    const first=byId.get(group.pins[0]);
+    group.net=first.net;group.side=first.side;
+    for(const id of group.pins)byId.get(id).shortage=i+1;
+  }
   for(const row of rows){
     if(allocations.has(row.id))row.action=allocations.get(row.id);
     if(row.action?.limited)row.note='受行程上限约束，已在可移动范围内重新求落点。';
@@ -2105,9 +2205,14 @@ function audit(a,b,plan,measured=null) {
       row.note+='原分配有针距冲突，已换用其他候选。';
     if(!row.action&&row.candidates)row.note=allocation.initialBlocked?
       '候选被占用或与其他针的间距不足，未分配。':'候选被其他针占用，未重复分配。';
+    if(row.shortage){
+      const b=blocks[row.shortage-1];
+      const names=b.targets.length===1?' '+b.targets[0]:'';
+      row.note+='这组 '+b.pins.length+' 根针只有 '+b.targets.length+' 个不同候选焊盘'+names+
+        '。只重排这批候选，至少仍缺 '+b.shortfall+' 个落点。';
+    }
     if(!row.action&&!row.candidates&&!['REVIEW','CONFLICT'].includes(row.status))
-      row.note=cfg.moveStepMm?'当前探测面、步距、行程和几何条件下没有可用建议。':
-        '指定探测面、移针上限和尺寸条件下没有可用建议。';
+      row.note=reason(row,cfg);
     if(cfg.moveStepMm&&(!row.action||row.action.mode==='new')&&
        !['REVIEW','CONFLICT'].includes(row.status)){
       const gap=stepGap(A.index.get(row.source),B.index.get(row.action?.target??row.nearest),fit,row,cfg);
@@ -2131,7 +2236,7 @@ function audit(a,b,plan,measured=null) {
   const summary={total,status,modes,unchanged:modes.keep===total,dualUse:modes.keep+modes.common,
     covered:total-modes.none,travelMm:rows.reduce((sum,r)=>sum+(r.action?.distance||0),0)};
   return {version:VERSION,unit:'mm',frame:'PCB data origin, top view, +Y up',input:measured?'csv':'pcb',
-    old:boardMeta(A),next:boardMeta(B),config:cfg,fit,allocation,summary,marginWatch,...(cfg.moveStepMm?{grid}:{}),rows};
+    old:boardMeta(A),next:boardMeta(B),config:cfg,fit,allocation,shortages:blocks,summary,marginWatch,...(cfg.moveStepMm?{grid}:{}),rows};
 }
 
 return {VERSION,watchBandMm,audit};
@@ -2154,10 +2259,11 @@ function reviewCSV(report) {
     'target_pad','target_line','fixture_x_mm','fixture_y_mm','delta_x_mm','delta_y_mm','move_mm',
     'landing_in_next_x_mm','landing_in_next_y_mm','proposed_old_margin_mm','proposed_next_margin_mm',
     '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid','within_2um_of_limit','step_mm','delta_x_steps','delta_y_steps','datum_mode','datum_notes',
-    'ref_board','ref_kind','ref_key','ref_net','ref_side','ref_uid','ref_line','ref_distance_mm','ref_edge_mm','ref_overlap_mm'
+    'ref_board','ref_kind','ref_key','ref_net','ref_side','ref_uid','ref_line','ref_distance_mm','ref_edge_mm','ref_overlap_mm',
+    'shortage_group','group_pins','group_distinct_pads','group_shortfall'
   ];
   const body=report.rows.map(r=>{
-    const a=r.action, mode=a?.mode??'none';
+    const a=r.action, mode=a?.mode??'none',g=r.shortage?report.shortages[r.shortage-1]:null;
     return [r.id,r.net,r.side,r.status,statusNames[r.status],mode,modeNames[mode],
       r.source,r.sourceLine,mm6(r.x),mm6(r.y),mm6(r.radius),mm6(report.config.toleranceMm),mm6(report.fit.max),
       mm6(r.sourceMargin),mm6(r.at.x),mm6(r.at.y),JSON.stringify(r.nets),JSON.stringify(r.hits),
@@ -2170,7 +2276,8 @@ function reviewCSV(report) {
       a?.steps?.y??(report.config.moveStepMm&&mode==='keep'?0:''),
       report.config.requireRoundHoles?'round_holes':'pad_centers',report.fit.datumNotes?.join(' '),
       r.reference?.board,r.reference?.kind,r.reference?.key,r.evidence?.reference?.net,r.evidence?.reference?.side,
-      r.reference?.uid,r.reference?.line,mm6(r.reference?.distanceMm),mm6(r.reference?.edgeMm),mm6(r.reference?.overlapMm)];
+      r.reference?.uid,r.reference?.line,mm6(r.reference?.distanceMm),mm6(r.reference?.edgeMm),mm6(r.reference?.overlapMm),
+      r.shortage,g?.pins.length,g?.targets.length,g?.shortfall];
   });
   return csv([header,...body]);
 }
@@ -2268,7 +2375,7 @@ const parameters=Object.freeze({
 });
 
 function studyValues(key,input){
-  guard(Object.hasOwn(parameters,key),'STUDY_KEY','请选择位置公差、最大移针距离、默认针尖半径或同面最小针距。');
+  guard(Object.hasOwn(parameters,key),'STUDY_KEY','请选择位置公差、最大移针距离、默认针尖半径、同面最小针距或移针步距。');
   const raw=Array.isArray(input)?input:String(input??'').split(/[,，\s]+/);
   guard(raw.length>=2&&raw.length<=32,'STUDY_COUNT','请提供 2 至 32 个以逗号分隔的毫米数。');
   const values=raw.map(v=>{
@@ -2285,9 +2392,9 @@ function studyValues(key,input){
 function sampleStudy(a,b,plan,probes,key,value){
   const {report}=packageReview(a,b,audit(a,b,{...plan,[key]:value},probes));
   return {value,summary:report.summary,verified:report.verification.ok,
-    truncated:report.allocation.truncated,
+    truncated:report.allocation.truncated,contentionDeficit:report.shortages.reduce((sum,g)=>sum+g.shortfall,0),
     rows:report.rows.map(r=>({id:r.id,net:r.net,status:r.status,mode:r.action?.mode??'none',
-      target:r.action?.target??null,travel:r.action?.distance??null,marginA:r.action?.marginA??null,
+      candidates:r.candidates,contested:!!r.shortage,target:r.action?.target??null,travel:r.action?.distance??null,marginA:r.action?.marginA??null,
       marginB:r.action?.marginB??null}))};
 }
 
@@ -2295,7 +2402,7 @@ function combineStudy(a,b,plan,probes,key,samples){
   const first=samples[0].rows;
   const changes=first.map((r,i)=>{
     const history=samples.map(s=>s.rows[i]);
-    const changed=history.some(q=>q.status!==r.status||q.mode!==r.mode||q.target!==r.target);
+    const changed=history.some(q=>q.status!==r.status||q.mode!==r.mode||q.target!==r.target||q.contested!==r.contested||q.candidates!==r.candidates);
     return {id:r.id,net:r.net,changed};
   });
   return {unit:'mm',from:a.title,to:b.title,plan,parameter:key,
@@ -2310,10 +2417,10 @@ function study(a,b,plan,probes,key,input){
 }
 function studyCSV(result){
   const header=['parameter','value_mm','id','net','status','原位判定','mode','建议类别','target',
-    'travel_mm','margin_a_mm','margin_b_mm','all_dual_verified','search_capped'];
+    'travel_mm','margin_a_mm','margin_b_mm','all_dual_verified','search_capped','candidate_count','in_contested_group','all_contention_deficit'];
   return csv([header,...result.samples.flatMap(s=>s.rows.map(r=>[result.parameter,s.value,r.id,r.net,r.status,
     statusNames[r.status],r.mode,modeNames[r.mode],r.target,mm6(r.travel),mm6(r.marginA),mm6(r.marginB),
-    s.verified,s.truncated]))]);
+    s.verified,s.truncated,r.candidates,r.contested,s.contentionDeficit]))]);
 }
 
 return {parameters,studyValues,sampleStudy,combineStudy,study,studyCSV};
@@ -2351,6 +2458,7 @@ function detail(r){
 function checkBrief(report,focus=null){
   const {fit,verification:v}=report;
   const result={schema:briefSchema,kind:'check',version:VERSION,unit:'mm',input:report.input,
+    contention:{groups:report.shortages.length,shortfall:report.shortages.reduce((n,g)=>n+g.shortfall,0)},
     summary:counts(report.summary),verification:{ok:v.ok,code:v.code},
     cautions:{nearLimit:report.marginWatch.ids.length,allocationCapped:report.allocation.truncated,
       sameFileContent:!!report.old.sha256&&report.old.sha256===report.next.sha256,
@@ -2358,14 +2466,20 @@ function checkBrief(report,focus=null){
       maskAssumption:report.config.inheritedMaskInsetMm!==null,
       roundHolesRequired:fit.requireRoundHoles,datumNotes:fit.datumNotes.length}};
   if(report.gate)result.gate={name:report.gate.name,passed:report.gate.passed};
-  if(focus)result.pin=detail(focus);
+  if(focus){
+    result.pin=detail(focus);
+    if(focus.shortage){
+      const g=report.shortages[focus.shortage-1];
+      result.pin.contention={group:focus.shortage,pins:g.pins.length,targets:g.targets.length,shortfall:g.shortfall};
+    }
+  }
   return result;
 }
 
 function studyBrief(result){
   return {schema:briefSchema,kind:'study',version:VERSION,unit:'mm',
     parameter:result.parameter,fixedRadii:result.fixedRadii,changed:result.changes.filter(r=>r.changed).length,
-    samples:result.samples.map(s=>({value:s.value,verified:s.verified,allocationCapped:s.truncated,
+    samples:result.samples.map(s=>({value:s.value,verified:s.verified,allocationCapped:s.truncated,contentionDeficit:s.contentionDeficit,
       summary:counts(s.summary)}))};
 }
 
@@ -3091,6 +3205,19 @@ function nativeEvidence(r){
     (reference?line(PF.contacts.referenceNames[ref.kind],reference,ref.board==='old'?boardA:boardB,true):'')+
     line('新版建议',target,boardB)+'</ul>';
 }
+function screening(f){
+  if(!f?.total)return '';
+  const list=[
+    ['允许的同面同网焊盘',f.total],['几何或阻焊信息不足',f.unknown],
+    ['已被原针占用或保留',f.reserved],['尺寸不足',f.tooSmall],
+    ['到可接触区的行程不足',f.beyondTravel],['其余未找到合格落点',f.noLanding],['进入分配',f.offered]
+  ];
+  return '<h3>选点筛查</h3>'+list.filter(([k,v],i)=>v||i===list.length-1).map(([k,v])=>kv(k,String(v))).join('')+
+    (f.minimum?kv('到未占用可接触区的最短行程',f.minimum.key+' · '+fixed(f.minimum.travelMm,6)+' mm'):'')+
+    (f.closest&&f.closest.key!==f.minimum.key?kv('超程组中最短所需行程',f.closest.key+' · '+fixed(f.closest.travelMm,6)+' mm'):'')+
+    (f.bestSmall?kv('尺寸不足组中最大中心余量',f.bestSmall.key+' · '+signed(f.bestSmall.marginMm,6)+' mm'):'')+
+    '<p>按上面顺序逐项筛查，每个焊盘只计一次。最短行程按新版扣除阻焊、针尖、公差和配准残差后的可接触区计算。步距、邻点、两版兼容和针距仍需另查。</p>';
+}
 function openDetails(){
   const r=current(),a=r?.action;
   if(!r)return;
@@ -3128,7 +3255,7 @@ function openDetails(){
     kv('新版核对焊盘',r.nearest||'无')+kv('原位对核对焊盘的余量',signed(r.margin,6))+
     kv('所需半径 A / B',fixed(r.needA,6)+' / '+fixed(r.needB,6))+
     '<p>余量 = 针心到铜面边缘的带符号距离 − 阻焊内缩 − 针尖半径 − 位置公差。新版再减去基准最大残差。铜面外的距离记负。过孔及邻网另行否决。</p>'+
-    '<h3>分配结果 · '+modeLabel[mode(r)]+'</h3>'+
+    screening(r.screen)+'<h3>分配结果 · '+modeLabel[mode(r)]+'</h3>'+
     (a?kv('目标焊盘',a.target)+kv('治具坐标 A',pos(a.fixture))+kv('实际落点 B',pos(a.point))+
       kv('治具移动 ΔX / ΔY',signed(a.delta.x,6)+' / '+signed(a.delta.y,6))+
       kv('两版余量 A / B',signed(a.marginA,6)+' / '+signed(a.marginB,6)):'')+
@@ -3338,7 +3465,55 @@ function openConfig(draft=bundle(),isImport=false){
   };
 }
 
-function openStudy(){
+function contentionDiagram(g){
+  if(g.pins.length>7||g.targets.length>6||[...g.pins,...g.targets].some(k=>k.length>12))return '';
+  const h=44+g.pins.length*48,w=440;
+  const y=(i,n)=>32+(h-40)*(i+.5)/n;
+  const heads='font-weight="650"';
+  const art=['<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="原针和新版候选的分配关系">'+
+    textAt(87,23,'旧治具针号','#bfdbcb',13,'middle',heads)+textAt(w-87,23,'新版候选焊盘','#bfdbcb',13,'middle',heads)];
+  for(const [i,list] of g.choices.entries())for(const j of list){
+    const assigned=g.assigned[j]===g.pins[i],ta=y(i,g.pins.length),tb=y(j,g.targets.length);
+    const color=assigned?'#c6fa80':'#ffb36d';
+    art.push('<path d="M151 '+ta+' C213 '+ta+' 227 '+tb+' 289 '+tb+'" fill="none" stroke="'+color+
+      '" stroke-width="'+(assigned?3:2)+'" '+(assigned?'':'stroke-dasharray="5 5"')+'/>');
+  }
+  function node(label,x,cy,color){
+    art.push(rect({x,y:cy},128,32,7,'fill="#11342d" stroke="'+color+'" stroke-width="1.4"'));
+    art.push(textAt(x,cy+5,label,color,15,'middle',heads));
+  }
+  g.pins.forEach((id,i)=>node(id,87,y(i,g.pins.length),rowById.get(id).action?'#c6fa80':'#ffbb8f'));
+  g.targets.forEach((key,i)=>node(key,w-87,y(i,g.targets.length),'#effcf3'));
+  return '<div class="contention-map">'+art.join('')+'</svg><span>实线为本次分配，虚线为未选候选</span></div>';
+}
+function openContention(){
+  const r=current();
+  if(!r?.shortage)return;
+  const g=report.shortages[r.shortage-1];
+  const preview=g.pins.slice(0,160).map((id,i)=>{
+    const a=rowById.get(id).action,keys=g.choices[i];
+    const available=keys.slice(0,12).map(j=>g.targets[j]).join('、')+(keys.length>12?' … 共 '+keys.length+' 个':'');
+    return '<tr><th><button data-jump="'+rowIndices.get(id)+'" class="text-btn">'+esc(id)+icon('next')+'</button></th><td>'+
+      esc(available)+'</td><td>'+esc(a?a.target+' · '+modeLabel[a.mode]:'无建议')+'</td></tr>';
+  });
+  const clipped=preview.length<g.pins.length||g.choices.some(v=>v.length>12);
+  modal('候选争用 · '+g.net+' · '+sideNames[g.side],
+    '<p>这组 <b>'+g.pins.length+' 根针</b>合起来只能选 <b>'+g.targets.length+' 个不同焊盘</b>。一个焊盘只能分给一根针。即使重新分配，至少还有 <b class="ink-none">'+g.shortfall+' 根</b>拿不到落点。</p>'+
+    contentionDiagram(g)+'<div class="table-wrap choices"><table><thead><tr><th>查看针号</th><th>候选焊盘</th><th>本次分配</th></tr></thead><tbody>'+
+    preview.join('')+'</tbody></table></div>'+(clipped?'<p>此处只列部分候选，完整分组在 JSON 的 shortages 中。</p>':'')+
+    '<p>这里只统计原位占用后，通过本次选点、行程和接触检查的移针候选。针距冲突还可能减少分配。请核对是否另有允许接触的同面同网焊盘，或评估改版增加测试点。</p>'+
+    '<div class="actions">'+act('close','返回')+
+    (r.screen?.minimum?.travelMm>0?act('reach','对照最短行程','secondary','chart'):'')+
+    act('config','核对允许的落点','primary','sliders')+'</div>');
+}
+
+function studyReach(){
+  const t=current()?.screen?.minimum?.travelMm;
+  if(!(t>0&&t<=1000))return openStudy();
+  const low=Math.max(0,Math.floor(t*100-.000001)/100),high=Math.min(1000,Math.ceil(t*100+.000001)/100);
+  openStudy({key:'maxMoveMm',values:[low,Number(t.toFixed(9)),high]});
+}
+function openStudy(preset){
   const {sampleStudy,combineStudy,studyCSV,studyValues,parameters}=PF.study;
   const initial={
     toleranceMm:[0,.05,.08,.1,.12,.14,.15,.16,.18,.2,.25,.3,.35],
@@ -3347,6 +3522,7 @@ function openStudy(){
     moveStepMm:[0,.01,.0254,.05,.1,.2,.25,.5],
     minPitchMm:[0,.8,1,1.27,1.5,2,2.54,3,4,5,5.08]
   };
+  if(preset)initial[preset.key]=preset.values;
   const mark={keep:'原',common:'共',new:'新',none:'×'};
   modal('参数试算', '<p>一次改变一个治具参数。每一列都重新配准、分配并检查间距，整套共针还会用 CSV 回读两版。</p>'+
     '<div class="study-controls"><label class="field">参数<select id="study-key">'+Object.entries(parameters).map(([k,v])=>option(k,v)).join('')+'</select></label>'+
@@ -3354,6 +3530,7 @@ function openStudy(){
     '<div id="study-output" aria-live="polite"></div>',true);
   $('dialog').classList.add('picking');
   const controls=$('study-key'),field=$('study-values'),run=$('study-run'),out=$('study-output');
+  if(preset)controls.value=preset.key;
   let generation=0;
   const setDefaults=()=>{
     const k=controls.value;
@@ -3368,19 +3545,23 @@ function openStudy(){
       '<td>'+s.summary[key]+'</td>').join('')+'</tr>';
     const verified='<tr class="study-summary"><th>整套回读</th>'+samples.map(s=>
       '<td class="'+(s.verified?'ink-keep':'muted')+'">'+(s.verified?'通过':'—')+'</td>').join('')+'</tr>';
-    const notes=(k==='moveStepMm'?'<p>步距为 0 时允许连续移动。每个非零值都按旧治具坐标系在原针周围重新选点，不能用较小步距的结果直接推断下一列。</p>':'')+
+    const contested=samples.some(s=>s.contentionDeficit);
+    const shortage=contested?'<tr class="study-summary"><th>争用缺口</th>'+samples.map(s=>
+      '<td>'+s.contentionDeficit+'</td>').join('')+'</tr>':'';
+    const notes=(contested?'<p>带「争」的单元格有候选争用。争用缺口只统计有候选的针，表示至少还缺几个不同焊盘。无候选的针另计，缺口为 0 也可能无法覆盖。</p>':'')+
+      (k==='moveStepMm'?'<p>步距为 0 时允许连续移动。每个非零值都按旧治具坐标系在原针周围重新选点，不能用较小步距的结果直接推断下一列。</p>':'')+
       (k==='radiusMm'&&result.fixedRadii?'<p>CSV 为 '+result.fixedRadii+' 根针指定了半径。这些针不随默认半径改变。</p>':'')+
       (samples.some(s=>s.truncated)?'<p>部分列达到针距搜索上限，可能还有其他可行分配。</p>':'');
     const keyLegend=Object.entries(modeLabel).map(([m,name])=>'<span><i class="bg-'+m+' dot"></i>'+name+'</span>').join('');
-    out.innerHTML=notes+'<div class="study-caption"><b>'+changed.length+' 根针的判定、建议或目标变化</b>'+
+    out.innerHTML=notes+'<div class="study-caption"><b>'+changed.length+' 根针的判定、候选或分配变化</b>'+
       '<span>点击单元格，将该数值带回复核页</span></div>'+
       '<div class="matrix-key">'+keyLegend+'</div>'+
       '<div class="matrix"><table><thead><tr><th scope="col">针号 · 网络</th>'+header+'</tr></thead>'+
-      '<tbody>'+overview('两版共用','dualUse')+overview('新版覆盖','covered')+verified+
+      '<tbody>'+overview('两版共用','dualUse')+overview('新版覆盖','covered')+shortage+verified+
       index.slice(0,500).map(({id,net,changed,i})=>'<tr><th scope="row" title="'+esc(id+' · '+net)+'">'+(changed?'● ':'')+esc(id)+' <small>'+esc(net)+'</small></th>'+
         samples.map(({value,rows},n)=>{
-          const r=rows[i],hint=esc(r.id+' · '+value+' mm · '+statusNames[r.status]+' · '+modeLabel[r.mode]+(r.target?' → '+r.target:''));
-          return '<td><button data-col="'+n+'" data-index="'+i+'" class="cell '+r.mode+'" title="'+hint+'" aria-label="'+hint+'">'+mark[r.mode]+'</button></td>';
+          const r=rows[i],hint=esc(r.id+' · '+value+' mm · '+statusNames[r.status]+' · '+modeLabel[r.mode]+(r.target?' → '+r.target:'')+(r.contested?' · 候选争用':''));
+          return '<td><button data-col="'+n+'" data-index="'+i+'" class="cell '+r.mode+'" title="'+hint+'" aria-label="'+hint+'">'+mark[r.mode]+(r.contested?' · 争':'')+'</button></td>';
         }).join('')+'</tr>').join('')+'</tbody></table></div>'+
       (index.length>500?'<p>表格仅展示前 500 项，下载包含全部针位。</p>':'')+
       '<p>表内是所选离散条件下的结果。点数相同的两列也可能分配给不同的焊盘。实际生产请留出工艺余量。</p>'+
@@ -3597,6 +3778,7 @@ function renderDetail(){
     '</div><div class="readouts">'+shift+
       (sideRef?kv('异面同网参考',r.evidence.reference.key+' · '+sideNames[r.evidence.reference.side]):
         kv('原位对 ' + (r.nearest||'同网点')+' 余量',signed(r.margin,figures)))+threshold+'</div>'+
+    (r.shortage?'<button class="evidence contention" data-do="contention">'+icon('chart')+'查看候选争用'+icon('next')+'</button>':'')+
     '<button class="evidence" data-do="evidence">'+icon('file')+'核对来源与计算依据'+icon('next')+'</button>';
   const [prev,next]=all('.pair button',box);
   prev.ariaLabel='上一针';next.ariaLabel='下一针';prev.title='上一针';next.title='下一针';
@@ -3629,7 +3811,7 @@ function setDialogFocus(){
 }
 const actions={
   close:closeModal,open:openInput,config:openConfig,save:openExport,help:openHelp,study:openStudy,
-  evidence:openDetails,alignment:openAlignment,threshold:openThreshold,
+  evidence:openDetails,alignment:openAlignment,threshold:openThreshold,contention:openContention,reach:studyReach,
   zoomin:()=>zoomAt(1.4),zoomout:()=>zoomAt(1/1.4),fit:resetCamera,focus:setDialogFocus,
   silk:()=>{$('silk').setAttribute('aria-pressed',$('silk').getAttribute('aria-pressed')!=='true');requestMap();},
   next:()=>stepPin(1),prev:()=>stepPin(-1),clear:clearFilters,replay:doReplay,
@@ -3689,7 +3871,7 @@ function boot(){
     }
     if(t.view){view=t.view;syncControls();requestMap();return;}
     if(t.row!==undefined){selectPin(report.rows[Number(t.row)].id);return;}
-    if(t.jump!==undefined){closeModal();selectPin(report.rows[Number(t.jump)].id);return;}
+    if(t.jump!==undefined){closeModal();selectPin(report.rows[Number(t.jump)].id,true);return;}
   });
   document.addEventListener('keydown',e=>{
     if($('dialog').open||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,select,textarea'))return;
