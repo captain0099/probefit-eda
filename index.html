@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="ProbeFit 用嘉立创 EDA 专业版的两张 PCB 复核旧治具，检查原位错网、测点换面和双版共针余量。#嘉立创EDA AI生态热身赛">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'sha256-xJhzyghf5GATsdhXlxlzKMysRFSV4iO/hU2JFMmwFuk='; script-src 'sha256-wD0KPxfwZzHyxVbny9mR4rBfXuGogbHRXXvMmTBmtU0='; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'sha256-TGcp2T/gfhqdQ60uTkukCnSC2/odG+zJg0AUwSADEH0='; script-src 'sha256-wD0KPxfwZzHyxVbny9mR4rBfXuGogbHRXXvMmTBmtU0='; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ProbeFit 针位复核｜改版治具复用与双版共针求解</title>
 <style>:root{
   color-scheme:light;
@@ -78,6 +78,8 @@ ol{padding:0;list-style:none;flex:1;display:grid;grid-template-rows:repeat(9,1fr
 .minor{color:var(--accent)}
 h2{font-size:clamp(25px,2.5vw,35px);line-height:1.35;margin:9px 0 6px}
 .file{color:#f5fbf5;background:var(--ink);font-size:15px;padding:14px 21px}
+.downloads{display:flex;align-items:center;flex-wrap:wrap;gap:7px 19px}
+.tasks .downloads .bundle{padding:10px 0;font-size:15px}
 .file:hover,.go:hover{background:#1b5446;color:white}
 .lead{margin:6px 0 30px}
 .tasks p{font-size:16px;line-height:1.85;color:var(--muted)}
@@ -123,7 +125,9 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
  .description{font-size:14px}
  .tasks{padding:42px 0 24px}
  .subhead{display:block}
- .file{font-size:14px;margin-top:8px;padding:11px 16px}
+ .downloads{margin-top:9px;gap:0 13px}
+ .file{font-size:14px;padding:11px 14px}
+ .tasks .downloads .bundle{font-size:14px}
  .tasks p{font-size:15px}
  .lead{margin:15px 0 24px}
  article{grid-template-columns:33px minmax(0,1fr);gap:15px 11px;padding:24px 0}
@@ -238,9 +242,12 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
 <section class="wrap tasks" id="try" aria-labelledby="try-title">
   <div class="subhead">
     <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">用同一套样板试六次</h2></div>
-    <a class="file" download="ProbeFit.html" href="ProbeFit.html">保存离线工具 ↓</a>
+    <div class="downloads">
+      <a class="file" download="ProbeFit.html" href="ProbeFit.html">保存离线工具 ↓</a>
+      <a class="bundle" download="ProbeFit-trial.zip" href="ProbeFit-trial.zip">离线试用包 · 788 KiB ↓</a>
+    </div>
   </div>
-  <p class="lead">选一个问题，点“打开示例”。浏览器会在本机重算整块板。可以先自己判断，再展开下面的预期结果。</p>
+  <p class="lead">选一个问题，点“打开示例”。浏览器会在本机重算整块板。展开“查看预期结果”可对照。要从原始工程复算，下载试用包并解压，打开 START.html。</p>
   <article>
     <span class="num">01</span>
     <div><h3>坐标不变，为什么要移针？</h3>
