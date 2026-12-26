@@ -13,6 +13,7 @@
 | IBM | [Granite-4.0-1B](https://huggingface.co/ibm-granite/granite-4.0-1b) | [ibm-granite](https://huggingface.co/ibm-granite/granite-4.0-1b-GGUF/blob/638f3dd95f5183fadecdc7b57064b5f7eb6f8b87/granite-4.0-1b-Q4_K_M.gguf) | 7/8 | Q04 | [JSON](granite4-1.json) |
 | Qwen | [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) | [Qwen](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/blob/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf) | 7/8 | Q02 | [JSON](qwen25-05.json) |
 | 百度 | [ERNIE-4.5-0.3B-PT](https://huggingface.co/baidu/ERNIE-4.5-0.3B-PT) | [unsloth](https://huggingface.co/unsloth/ERNIE-4.5-0.3B-PT-GGUF/blob/32b9743ef4cb56af53d71a6ab4b822d191ccb4fc/ERNIE-4.5-0.3B-PT-Q4_K_M.gguf) | 6/8 | Q02、Q04 | [JSON](ernie45-03.json) |
+| Ai2 | [OLMo-2-0425-1B-Instruct](https://huggingface.co/allenai/OLMo-2-0425-1B-Instruct) | [allenai](https://huggingface.co/allenai/OLMo-2-0425-1B-Instruct-GGUF/blob/62f8c199538474c3e33ed5d7e0580abd66686a27/OLMo-2-0425-1B-Instruct-Q4_K_M.gguf) | 6/8 | Q02、Q04 | [JSON](olmo2-1.json) |
 
 “GGUF 发布方”链接指向所用权重的固定版本。量化发布方不再单独计数，蒸馏和基座来源按模型卡说明。开发方归属与计分以赛事审核为准。各 JSON 的 `workloadSha256` 必须相同，记录另含程序、输入、模型与推理工具的校验值。
 
@@ -21,6 +22,7 @@
 - Q03 只看改针后的新版，算出 13 根。Q04 用相同的两张板，要求混测，只能共用 9 根。每题的预期在首次测试前已经[写入仓库](https://github.com/captain0099/probefit-eda/blob/1f82a70/examples/questions.json)。模型只输出需求类别，针数由程序计算。
 - [Qwen2.5 0.5B](qwen25-05.json) 的 Q02 选了只测新版。这题新版和混测都是 16 根，按条件判定仍须记错。[百度 ERNIE 0.3B](ernie45-03.json) 在 Q02 和 Q04 都没有选中混测。脚本放行请用 `check --gate` 明确指定条件。
 - [Granite 4.0 1B](granite4-1.json) 在 [0.8.0](../models-080/granite4-1.json) 曾全部通过，本次把 Q04 理解成了原位保留。本版不沿用旧成绩。
+- Ai2 的 OLMo 2 是七款对照完成后追加的模型。[另测的 0.8.0](../phrasing/olmo2-1.json) 为 7/8，本次为 [6/8](olmo2-1.json)，两次都没有全部通过。
 - 本版保留 [64 句示范](../../src/intent-memory.mjs)，检索时加入常见的工装、位置、换版和动作词汇。实际送给模型的是 8 条原句和问题。检索分数不会替代模型分类。用于调整检索方式的[24 句说法](../phrasing/)与额外的[32 个口语情境](../../examples/operator-scenarios.json)单独统计，不计入厂商通过数。
 
 ## 复核一份记录
