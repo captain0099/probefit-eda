@@ -62,3 +62,5 @@ node tools/build.mjs
 同日，0.7.0 增加本地问答、纸面复核和按题回看。上述四个 Node.js 版本再次完成 108 项测试和六组演示，四个试用包的 SHA-256 均为 `eb8c9efaa709fba15aa33617243a2bc349e4eba001877e5350c26c1f8cd22ead`。这些测试会核对保存的问答记录与工程数据是否一致。记录中的模型答错题目仍记作该题失败，重跑整套 Node.js 测试不会启动模型。
 
 0.8.0 在 [446337b](https://github.com/captain0099/probefit-eda/tree/446337b) 换用按问题检索示范的方式。四个版本的 Node.js 均通过 113 项测试和六组演示。试用包 SHA-256 同为 `5da326c860ca03afd919339e8a545a323394f6ed932966405317ce8e4b9fee8c`。CLI 的 7 项分类和 1 项拦截详见[本版实测](models/)。控制用例之外的[24 句对照](phrasing/)也有错判，不能由模型替工程师选定放行条件。
+
+同一问答程序的 [9ca7953](https://github.com/captain0099/probefit-eda/tree/9ca7953) 增加定位孔换号对照。用未登录的 Git 下载这个提交，按 README 跑 12 条命令，返回值与说明相符。Node.js 20.20.2、22.24.0、24.24.0、26.13.1 各通过 123 项测试和六组演示，生成的 ZIP 与浏览器下载的 [9ad6e72 发布文件](https://github.com/captain0099/probefit-eda/blob/9ad6e72/ProbeFit-trial.zip) 内容一致，SHA-256 为 `4081ea8e2a5a3cb68b73e9dd9af2e4dd7b890fa9e39657bd6f70c4ec0d32f545`。解压后，校验单中的 22 个文件逐项相符。

@@ -1,0 +1,166 @@
+{
+  "schema": "probefit.phrasing.v1",
+  "description": "另写的 32 个口语情境，四类各 8 条。用于复查不同问法，不计入八项工程验收。合成问题，不代表真实用户反馈。未指定验收范围的短问句、材料、工时和方法咨询均应澄清。明确要求针不动时，按原位要求检查。",
+  "cases": [
+    {
+      "id": "S01",
+      "question": "今天只验新版，架子铅封了，探针位置不许动。能测几根？",
+      "mode": "unchanged"
+    },
+    {
+      "id": "S02",
+      "question": "今天只验新版，架子可以拆，探针挪开再装也行。能测几根？",
+      "mode": "coverage"
+    },
+    {
+      "id": "S03",
+      "question": "维修部还收早期的板。换完针，售后件和量产件都要在这个工装上测。",
+      "mode": "dual"
+    },
+    {
+      "id": "S04",
+      "question": "这两个板号能帮忙合并采购吗？",
+      "mode": "clarify"
+    },
+    {
+      "id": "S05",
+      "question": "两批货都在车间，先看针位一处不改能过多少。",
+      "mode": "unchanged"
+    },
+    {
+      "id": "S06",
+      "question": "能不能继续用？",
+      "mode": "clarify"
+    },
+    {
+      "id": "S07",
+      "question": "A01 和 A02 交错上线，只想留一副针床，怎么调？",
+      "mode": "dual"
+    },
+    {
+      "id": "S08",
+      "question": "不用替 A01 预留位置，移好后 A02 能接触到几处？",
+      "mode": "coverage"
+    },
+    {
+      "id": "S09",
+      "question": "老针床一动不动放在仓库，会不会生锈？",
+      "mode": "clarify"
+    },
+    {
+      "id": "S10",
+      "question": "V1 的维修单清完了，接下来改治具给 V2 单独用。能覆盖全部吗？",
+      "mode": "coverage"
+    },
+    {
+      "id": "S11",
+      "question": "行程先当作零，看看原来的针尖还够不够得着。",
+      "mode": "unchanged"
+    },
+    {
+      "id": "S12",
+      "question": "先用老样校准，再换新样测，每次换样都要免调，初次装针可以改。",
+      "mode": "dual"
+    },
+    {
+      "id": "S13",
+      "question": "返修板走旧图，新订单走改过的图，帮两边找一套都能用的落点。",
+      "mode": "dual"
+    },
+    {
+      "id": "S14",
+      "question": "别给我算改针以后的，今天按现状能过几个？",
+      "mode": "unchanged"
+    },
+    {
+      "id": "S15",
+      "question": "针尖离阻焊边都剩多少余量，怎么量？",
+      "mode": "clarify"
+    },
+    {
+      "id": "S16",
+      "question": "之前做的全部报废了。治具可以改，这次打样的点都能碰上么？",
+      "mode": "coverage"
+    },
+    {
+      "id": "S17",
+      "question": "连挪一丝都不允许，只按这把老夹具原来的位置看。",
+      "mode": "unchanged"
+    },
+    {
+      "id": "S18",
+      "question": "调完要能测 rev.A，也要能测 rev.B，两边少一个点都不行。",
+      "mode": "dual"
+    },
+    {
+      "id": "S19",
+      "question": "就问改完夹具以后打新版能打到几个，原版不用留了。",
+      "mode": "coverage"
+    },
+    {
+      "id": "S20",
+      "question": "这次改的地方多不多？",
+      "mode": "clarify"
+    },
+    {
+      "id": "S21",
+      "question": "下一批能全部测到就够了，之前的板不需要再上机，针座位置可以调。",
+      "mode": "coverage"
+    },
+    {
+      "id": "S22",
+      "question": "新机型先小批试产，老机型继续出，想让它们轮着上同一张测试床。",
+      "mode": "dual"
+    },
+    {
+      "id": "S23",
+      "question": "这块改版板用多大电流测试？",
+      "mode": "clarify"
+    },
+    {
+      "id": "S24",
+      "question": "改的是 PCB。治具这边任何针都得留在原处，能直接测吗？",
+      "mode": "unchanged"
+    },
+    {
+      "id": "S25",
+      "question": "现在两代都要跑，安排一次返工作业，之后换板就不换架。可行吗？",
+      "mode": "dual"
+    },
+    {
+      "id": "S26",
+      "question": "现有针表按下发的坐标锁定，看新货的原位命中数。",
+      "mode": "unchanged"
+    },
+    {
+      "id": "S27",
+      "question": "两版共用夹具要收多少工时费？",
+      "mode": "clarify"
+    },
+    {
+      "id": "S28",
+      "question": "上一批不用返修。只管这次的板，能调就调，最终有几个测试点可达？",
+      "mode": "coverage"
+    },
+    {
+      "id": "S29",
+      "question": "这套探针的针尖是什么材质的？",
+      "mode": "clarify"
+    },
+    {
+      "id": "S30",
+      "question": "新板专机专用，不兼容旧机也没关系。放开移针能不能全测？",
+      "mode": "coverage"
+    },
+    {
+      "id": "S31",
+      "question": "改一副工装，新板与过去卖出去的板都要适配，最多能对上多少个点？",
+      "mode": "dual"
+    },
+    {
+      "id": "S32",
+      "question": "不用再给挪孔的办法了。我问的是原封不动换成新版，行不行？",
+      "mode": "unchanged"
+    }
+  ]
+}
