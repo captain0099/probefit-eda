@@ -19,13 +19,15 @@ function initMenu(){
   const menu=$('scenario');
   menu.innerHTML=(custom?option('custom','我的复核 · '+String(custom.b.title).slice(0,18)):'')+
     boards.slice(1).map((b,i)=>option(i+1,'示例 · '+names[i+1])).join('')+option('steps','示例 · 移针步距')+option('pitch','示例 · 固定针避让')+
-    option('mounts','示例 · 定位孔换号');
+    option('mounts','示例 · 定位孔换号')+option('paired','示例 · 双针联调');
   menu.value=scenario;
 }
 function setCase(value){
   scenario=value;
   const input=value==='custom'?custom:value==='mounts'?
     {a:boards[0],b:payload.example.renamed,plan:samplePlan,measured:null}:
+    value==='paired'?
+    {a:boards[0],b:payload.example.inward,plan:payload.example.jointPlan,selected:'TP01',measured:null}:
     value==='pitch'?
     {a:boards[0],b:boards[2],plan:{...samplePlan,minPitchMm:4.66},selected:'TP01',measured:null}:
     value==='steps'?
@@ -182,7 +184,8 @@ function renderDetail(){
     r.status==='WRONG_NET'?'红色为错网焊盘，箭头指向同网候选':!a?'十字为原针心，虚线圆为所需范围':
     a.mode==='new'?'圆环为针尖，虚线圆含公差和配准残差':'亮绿为两版扣除针尖和公差后的交集';
   const showLens=!oldIndex.get(r.source)?.unknown&&!(newIndex.get(a?.target??r.nearest)?.unknown);
-  const stepTrial=scenario==='pitch'?'<div class="step-trial" role="group" aria-label="试换同面针距"><span>针距 mm</span>'+
+  const stepTrial=scenario==='paired'&&!replaySource?jointPitchButtons(plan.minPitchMm):
+    scenario==='pitch'?'<div class="step-trial" role="group" aria-label="试换同面针距"><span>针距 mm</span>'+
     [4.62,4.66,4.6784,4.69].map(n=>'<button data-pitch="'+n+'" aria-pressed="'+(n===plan.minPitchMm)+'">'+n+'</button>').join('')+'</div>':
     scenario==='steps'?'<div class="step-trial" role="group" aria-label="试换移针步距"><span>步距 mm</span>'+
     [0,.05,.1,.2,.25].map(n=>'<button data-stride="'+n+'" aria-pressed="'+(n===plan.moveStepMm)+'">'+(n?n.toFixed(2):'连续')+'</button>').join('')+'</div>':'';
@@ -192,7 +195,7 @@ function renderDetail(){
     '</div><div class="pair">'+act('prev','','icon-btn','prev')+act('next','','icon-btn','next')+'</div></div>'+
     '<div class="pin-title"><h2>'+esc(r.id)+'</h2>'+badge(statusNames[r.status],tone(r))+'</div>'+
     '<div class="pin-meta"><b>'+esc(r.net)+'</b><span>'+sideNames[r.side]+'</span><span>R '+concise(r.radius)+' mm</span></div>'+
-    stepTrial+'<div class="lens'+(plan.moveStepMm?' stepped':'')+'">'+(lensView?.graphic??'<p>几何证据不足，需核对焊盘开窗与外形。</p>')+'</div>'+
+    stepTrial+(r.pairCheck?jointButton(r):'')+'<div class="lens'+(plan.moveStepMm?' stepped':'')+'">'+(lensView?.graphic??'<p>几何证据不足，需核对焊盘开窗与外形。</p>')+'</div>'+
     '<div class="lens-label">'+(!showLens?'未绘制未经确认的有效区域':lensView.grid?
       '白点按旧治具步距排列，圆环表示针尖和公差':'')+
       (showLens&&!lensView.grid?lensCopy+(plan.moveStepMm&&!sideRef?'。步距点过密，已隐藏':''):'')+'</div>'+
@@ -237,7 +240,7 @@ function setDialogFocus(){
 const actions={
   quickDetail:()=>jumpPanel('inspector'),backMap:()=>jumpPanel('board-map'),backList:()=>jumpPanel('pin-list'),
   close:closeModal,open:openInput,config:openConfig,save:openExport,help:openHelp,study:openStudy,
-  evidence:openDetails,alignment:openAlignment,threshold:openThreshold,contention:openContention,reach:studyReach,
+  evidence:openDetails,alignment:openAlignment,threshold:openThreshold,joint:openJoint,contention:openContention,reach:studyReach,
   zoomin:()=>zoomAt(1.4),zoomout:()=>zoomAt(1/1.4),fit:resetCamera,focus:setDialogFocus,
   silk:()=>{$('silk').setAttribute('aria-pressed',$('silk').getAttribute('aria-pressed')!=='true');requestMap();},
   next:()=>stepPin(1),prev:()=>stepPin(-1),clear:clearFilters,replay:doReplay,
@@ -291,6 +294,14 @@ function boot(){
     if(t.filter!==undefined){
       filter=t.filter===filter?'all':t.filter;updateSelection();$('rows').scrollTop=0;return;
     }
+    if(scenario==='paired'&&!replaySource&&t.jointPitch!==undefined){
+      const inDialog=$('dialog').open;
+      if(inDialog)closeModal();
+      adjust('minPitchMm',Number(t.jointPitch));
+      if(report&&inDialog&&current()?.pairCheck)openJoint();
+      const root=$(inDialog&&$('dialog').open?'dialog':'inspector');
+      root.querySelector('[data-joint-pitch="'+t.jointPitch+'"]')?.focus({preventScroll:true});return;
+    }
     if(scenario==='pitch'&&t.pitch!==undefined){
       const n=Number(t.pitch);adjust('minPitchMm',n);
       $('inspector').querySelector('[data-pitch="'+n+'"]')?.focus({preventScroll:true});return;
@@ -325,8 +336,8 @@ function boot(){
   window.addEventListener('beforeprint',printView);
   // Deep links can only select built-in exercises at initial load. A saved
   // report always takes precedence and fragments never contain design data.
-  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps|pitch|mounts)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
-  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps',pitch:'pitch',mounts:'mounts'}[example[1]];
+  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps|pitch|mounts|paired)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
+  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps',pitch:'pitch',mounts:'mounts',paired:'paired'}[example[1]];
   attachPlot();setCase(scenario);
   if(report&&example?.[2])selectPin(example[2],true);
 }

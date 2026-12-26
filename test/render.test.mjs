@@ -89,3 +89,31 @@ test('the embedded pairing illustration separates the TP09 witness from the four
   assert.equal(view.match(/孔位残差最大 0 mm/g).length,2);
   assert.match(view,/&lt;q&gt;/);assert.doesNotMatch(view,/<q>/);
 });
+
+test('offline pair explorer reproduces every legal combination and exposes an infeasible pitch',()=>{
+  const html=render();
+  const {boards:[a],inward:b,jointPlan}=data(html).example;
+  const code=boot(html).split("const payload=JSON.parse($('payload').textContent);")[0];
+  const run=new Script(code+'\njointCloud(a,b,params,null,info,pair)');
+  for(const [pitch,count] of [[4.2,1622],[4.24,169],[4.245,6],[4.247,0]]){
+    const params={...jointPlan,minPitchMm:pitch};
+    const report=audit(a,b,params);
+    const pair=report.allocation.pairs[0];
+    const info=pair.ids.map(id=>report.rows.find(row=>row.id===id));
+    const show=pair=>run.runInNewContext({a,b,params,pair,info},{timeout:5000});
+    const {dots,free,first,chosen,valid,farthest}=show(pair);
+    assert.equal(valid.length,count);
+    assert.equal(new Set(valid.map(c=>c.join(':'))).size,count);
+    assert.equal(free[first[0]][first[1]],false);
+    assert.equal(free[farthest[0]][farthest[1]],count>0);
+    assert.equal(chosen===null,count===0);
+    if(chosen)assert.ok(valid.some(([i,j])=>chosen[0]===i&&chosen[1]===j));
+    for(const [i,j] of valid){
+      const u=dots[0][i].fixture,v=dots[1][j].fixture;
+      assert.ok(Math.hypot(u.x-v.x,u.y-v.y)>=pitch-1e-9);
+      if(pitch===4.245)assert.ok(Math.abs(u.y-v.y)>.21);
+    }
+    assert.equal(show({...pair,eligible:count+1}),null);
+    assert.equal(show({...pair,counts:[301,85]}),null);
+  }
+});

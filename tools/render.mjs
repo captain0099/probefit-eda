@@ -25,14 +25,16 @@ export function samples(){
   const boards=['A_Base','C_ECO','E_Overlap','B_Frame','D_Datum'].map(n=>loadBoard(folder,n));
   boards.push(loadBoard(fileURLToPath(new URL('examples/bore-check/B_H2_100.epcb2',root))));
   const renamed=loadBoard(fileURLToPath(new URL('examples/mount-check/B_Renamed.epcb2',root)));
-  return {plan,boards,renamed};
+  const inward=loadBoard(fileURLToPath(new URL('examples/paired-grid/E_Inward.epcb2',root)));
+  const jointPlan=loadJSON(fileURLToPath(new URL('examples/paired-grid/plan.json',root)));
+  return {plan,boards,renamed,inward,jointPlan};
 }
 
 export function render(state=null) {
   const license=read('LICENSE').trim();
   if(license.includes('*/'))throw Error('Invalid license block');
   const js=['/*!\n'+license+'\n*/',"'use strict';","const PF=Object.create(null);",...modules.map(packModule),
-    ...['dom','drawing','picker','mounts','editor','study','print','app'].map(x=>read('web/'+x+'.js'))].join('\n');
+    ...['dom','drawing','picker','mounts','joint','editor','study','print','app'].map(x=>read('web/'+x+'.js'))].join('\n');
   if(/<\/script/i.test(js))throw Error('Unexpected script terminator');
   const hash=createHash('sha256').update(js).digest('base64');
   const payload={schema:1,example:samples(),state};
