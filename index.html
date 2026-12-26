@@ -161,7 +161,7 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
   <div class="wrap">
     <div class="heading">
       <div>
-        <div class="overline"><i></i> 工具生态赛道　/　原型演示　<b>v0.2.0</b></div>
+        <div class="overline"><i></i> 工具生态赛道　/　原型演示　<b>v0.3.0</b></div>
         <h1 id="title">改版治具复用与双版共针求解</h1>
       </div>
       <a class="tag" href="https://oshwhub.com/activities/ai-hardware-tool-ecosystem">#嘉立创EDA AI生态热身赛</a>
@@ -237,7 +237,7 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
 </section>
 <section class="wrap tasks" id="try" aria-labelledby="try-title">
   <div class="subhead">
-    <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">用同一套样板试四次</h2></div>
+    <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">用同一套样板试五次</h2></div>
     <a class="file" download="ProbeFit.html" href="ProbeFit.html">保存离线工具 ↓</a>
   </div>
   <p class="lead">选一个问题，点“打开示例”。浏览器会在本机重算整块板。可以先自己判断，再展开下面的预期结果。</p>
@@ -268,6 +268,13 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
       <p>在 TP01 的局部图上方切换移针步距，比较 0.20 和 0.25 mm。白点是针心可选择的步距位置。</p>
       <details><summary>查看预期结果</summary><p>共用时 X 至少移动 0.4016 mm，最多 0.5128 mm。0.20 mm 的两步不够，三步又过头。0.25 mm 正好可以走两步，16 根针都能回读通过。</p></details>
     </div><a class="go" href="ProbeFit.html#steps/TP01">打开示例 ↗</a>
+  </article>
+  <article>
+    <span class="num">05</span>
+    <div><h3>孔心对齐了，定位销就能穿过吗？</h3>
+      <p>比较<a href="ProbeFit.html#frame">整板旋转</a>与“定位孔缩小”。先看 4 个基准的残差，再看两版 H2 圆孔的直径。</p>
+      <details><summary>查看预期结果</summary><p>两组残差都显示 0，编辑器 DRC 均为 0。H2 的标称孔径从 2.794 mm 缩到 2.54 mm，工具停止判定。定位销能否穿过，还得核对实际配合。<a href="https://github.com/captain0099/probefit-eda/blob/prototype/examples/bore-check/README.md">查看对照记录</a></p></details>
+    </div><a class="go" href="ProbeFit.html#bore">打开示例 ↗</a>
   </article>
   <section class="limits" aria-label="使用边界">
     <h3>带自己的工程来试</h3>
