@@ -136,3 +136,39 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
  .quality-row{gap:8px 15px}
  #play{width:49px}
 }
+
+.models{border-top:1px solid var(--line);padding-top:40px}
+.models p{max-width:840px;margin-top:10px}
+.model-count{margin-top:25px;font-size:16px;color:var(--accent);font-weight:650}
+.measurements{margin-top:14px;overflow-x:auto;border-radius:12px;border:1px solid #c9dbd1;background:white}
+.measurements table{border-spacing:0;border-collapse:collapse;width:100%;text-align:left;font-size:15px;white-space:nowrap}
+.measurements td,.measurements th{padding:13px 18px;border-bottom:1px solid var(--line)}
+.measurements thead{background:#e7eee6;color:var(--body)}
+.measurements tr:last-child td,.measurements tbody tr:last-child th{border:0}
+.measurements small{display:block;font-size:13px;font-weight:450;color:var(--muted);margin-top:4px}
+.measurements .complete,.measurements .partial{font-weight:680;font-variant-numeric:tabular-nums}
+.measurements .complete{color:#006347}
+.measurements .partial{color:#9d4d12}
+.measurements tbody tr:hover{background:#f1f6ef}
+@media(max-width:760px){
+ .models{padding-top:25px}
+ .measurements td,.measurements th{padding:10px;font-size:14px}
+ .measurements th:first-child{width:130px;min-width:130px;white-space:normal;overflow-wrap:anywhere}
+ .models .links{gap:10px 17px}
+}
+@media(max-width:570px){
+ .measurements{overflow:visible}
+ .measurements table,.measurements tbody{display:block;width:100%}
+ .measurements thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .measurements tbody tr{display:grid;grid-template-columns:1fr auto;align-items:center;padding:15px;gap:9px 13px}
+ .measurements tbody tr+tr{border-top:1px solid var(--line)}
+ .measurements tbody td,.measurements tbody th:first-child{border:0;width:auto;padding:0;white-space:normal}
+ .measurements tbody th b{font-size:16px}
+ .measurements tbody small{line-height:1.4}
+ .measurements tbody td::before{color:var(--muted);font-weight:450;font-size:13px}
+ .measurements tbody td:nth-child(2)::before{content:"分类正确　"}
+ .measurements tbody td:nth-child(3)::before{content:"拦截　"}
+ .measurements tbody td:nth-child(4){grid-column:1 / -1}
+ .measurements tbody td:nth-child(4)::before{content:"错题　"}
+ .measurements tbody td:last-child{grid-row:1;grid-column:2}
+}

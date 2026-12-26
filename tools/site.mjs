@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { render } from './render.mjs';
 import { trialZip } from './trial.mjs';
+import { records,summary } from './model-table.mjs';
 import { VERSION } from '../src/audit.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -20,6 +21,24 @@ const media={
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const repo='https://github.com/captain0099/probefit-eda';
 
+function measuredModels(branch){
+  const entries=records(),s=summary(entries);
+  const home=repo+'/blob/'+branch+'/docs/models/';
+  return '<div class="model-count">'+s.tested+' 个模型　·　'+s.full+' 个全部通过</div>'+
+    '<div class="measurements" role="region" aria-label="按模型查看七次分类和一次拦截" tabindex="0">'+
+    '<table><thead><tr><th>开发方与模型</th><th>分类正确</th><th>异常拦截</th><th>答错的题</th><th>记录</th></tr></thead><tbody>'+
+    entries.map(e=>{
+      const {results}=e.record;
+      const decisions=results.filter(q=>q.modelCalls===1);
+      const missed=decisions.filter(q=>!q.ok).map(q=>q.id);
+      const stop=results.find(q=>q.id==='Q08');
+      return '<tr><th scope="row"><b>'+esc(e.provider)+'</b><small>'+esc(e.model)+'</small></th>'+
+        '<td class="'+(missed.length?'partial':'complete')+'">'+(decisions.length-missed.length)+' / '+decisions.length+'</td>'+
+        '<td>'+(stop.ok&&stop.modelCalls===0?'通过':'未通过')+'</td><td>'+(missed.join('、')||'无')+'</td>'+
+        '<td><a aria-label="查看 '+e.model+' 的逐题记录" href="'+home+e.file+'">JSON ↗</a></td></tr>';
+    }).join('')+'</tbody></table></div>';
+}
+
 export function webFiles(branch='prototype'){
   if(!['main','prototype'].includes(branch))throw Error('Unknown source branch');
   const vtt=read('demo.zh-CN.vtt');
@@ -30,7 +49,7 @@ export function webFiles(branch='prototype'){
     return '<p><time>'+range.slice(3,8)+'</time>'+esc(lines.join(' '))+'</p>';
   }).join('\n');
   const app=render(),zip=trialZip(app);
-  const fields={transcript,trialSize:Math.ceil(zip.length/1024),version:VERSION,stage:branch==='main'?'作品演示':'原型演示',
+  const fields={transcript,modelTests:measuredModels(branch),trialSize:Math.ceil(zip.length/1024),version:VERSION,stage:branch==='main'?'作品演示':'原型演示',
     source:repo+'/tree/'+branch,docs:repo+'/blob/'+branch};
   const html=read('index.html').replace(/@@(\w+)@@/g,(_,key)=>{
     if(!Object.hasOwn(fields,key))throw Error('Unknown field '+key);

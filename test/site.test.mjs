@@ -18,6 +18,8 @@ test('the manual video page uses local artifacts, working chapters, and the stan
     assert.ok(html.includes('ProbeFit.html#pitch/TP01'));
     assert.ok(html.includes('ProbeFit.html#bore')&&html.includes('/examples/bore-check/README.md'));
     assert.equal(html.match(/<article>/g).length,6);
+    assert.ok(html.includes('href="#models"')&&html.includes('/docs/questions.md'));
+    assert.ok(html.includes('5 / 7')&&html.includes('Q02、Q05')&&html.includes('/docs/models/ernie45-03.json'));
     assert.ok(html.includes('ProbeFit.html#eco/TP16')&&html.includes('/docs/contention.md'));
     assert.doesNotThrow(()=>new Script(files['player.js']));
     const times=[...html.matchAll(/data-seconds="([\d.]+)"/g)].map(m=>Number(m[1]));

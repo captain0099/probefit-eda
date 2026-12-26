@@ -1,6 +1,6 @@
 # 用同一组中文问题验证本地模型
 
-本轮测试的输入和预期固定在 [questions.json](../examples/questions.json)。所有案例使用相同的 PF-Link A 版和 `plan.json`。文件中每条记录的 `to` 指定另一版。[先提交验收题](https://github.com/captain0099/probefit-eda/commit/1f82a70)，再开发和测试可选的问答入口。本页说明验收方法。
+本轮测试的输入和预期固定在 [questions.json](../examples/questions.json)。所有案例使用相同的 PF-Link A 版和 `plan.json`。文件中每条记录的 `to` 指定另一版。[先提交验收题](https://github.com/captain0099/probefit-eda/commit/1f82a70)，再开发和测试可选的问答入口。本页说明验收方法。[查看逐个模型的通过和失败记录](models/)。
 
 ## 这三种“能用”意义不同
 
