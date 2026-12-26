@@ -1,0 +1,10 @@
+{
+  "datums": ["H1", "H2", "H3", "H4"],
+  "sources": "TEST",
+  "targets": "TEST",
+  "radiusMm": 0.2,
+  "toleranceMm": 0.1,
+  "datumLimitMm": 0.05,
+  "maxMoveMm": 6,
+  "minPitchMm": 1.27
+}
