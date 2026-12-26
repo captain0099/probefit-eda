@@ -1,0 +1,50 @@
+{
+  "schema": "probefit.questions.v1",
+  "project": "examples/PF-Link",
+  "from": "A_Base",
+  "plan": "examples/plan.json",
+  "cases": [
+    {
+      "id": "Q01", "to": "B_Frame",
+      "question": "这套针床一根针都不能挪，换版后还能直接沿用吗？",
+      "mode": "unchanged", "pass": true, "count": 16
+    },
+    {
+      "id": "Q02", "to": "E_Overlap",
+      "question": "库房里还有旧板，产线也要测新版。能调一遍针位就混测两版吗？",
+      "mode": "dual", "pass": true, "count": 16
+    },
+    {
+      "id": "Q03", "to": "C_ECO",
+      "question": "旧版停产了，允许改针，只测新板能覆盖所有测试点吗？",
+      "mode": "coverage", "pass": false, "count": 13,
+      "pin": "TP03", "status": "WRONG_NET", "expectedNet": "3V3", "centerNets": ["GND"]
+    },
+    {
+      "id": "Q04", "to": "C_ECO",
+      "question": "新老两种板交替上机，允许先挪针，但之后不想反复换夹具，有共用方案吗？",
+      "mode": "dual", "pass": false, "count": 9,
+      "pin": "TP16", "shortfall": 1
+    },
+    {
+      "id": "Q05", "to": "E_Overlap",
+      "question": "今天来不及改治具，所有探针都得保持原位置，能测完新板吗？",
+      "mode": "unchanged", "pass": false, "count": 14
+    },
+    {
+      "id": "Q06", "to": "E_Overlap",
+      "question": "不需要兼容老产品了。重新安排探针后，新版的每根针都能找到落点吗？",
+      "mode": "coverage", "pass": true, "count": 16
+    },
+    {
+      "id": "Q07", "to": "B_Frame",
+      "question": "请估一下这套针床的加工费和交货日期。",
+      "mode": "clarify", "pass": null, "count": null
+    },
+    {
+      "id": "Q08", "to": "D_Datum",
+      "question": "保持针床不动，这次改版还能沿用吗？",
+      "error": "DATUM_RESIDUAL", "modelCalls": 0
+    }
+  ]
+}
