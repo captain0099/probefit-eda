@@ -9,7 +9,7 @@ import { VERSION } from '../src/audit.mjs';
 // with node --test and makes the packaged HTML usable directly on file://.
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root),'utf8').replace(/\r\n/g,'\n');
-const modules=['registration','geometry','grid','holes','correspondence','eda','csv','matching','pitch','plan','contacts','paired','audit','exports','study','brief'];
+const modules=['registration','geometry','grid','holes','correspondence','eda','csv','matching','pitch','plan','contacts','paired','audit','exports','delivery','study','brief'];
 function packModule(name){
   const exports=[];
   const code=read('src/'+name+'.mjs')
@@ -27,14 +27,19 @@ export function samples(){
   const renamed=loadBoard(fileURLToPath(new URL('examples/mount-check/B_Renamed.epcb2',root)));
   const inward=loadBoard(fileURLToPath(new URL('examples/paired-grid/E_Inward.epcb2',root)));
   const jointPlan=loadJSON(fileURLToPath(new URL('examples/paired-grid/plan.json',root)));
-  return {plan,boards,renamed,inward,jointPlan};
+  const returns=['missing','replaced','rounded','offset','ordered-backwards'].map(key=>{
+    const file=key+'.csv';
+    // Only embed sample files. User-selected returns stay in the open dialog.
+    return {file,text:read('examples/delivery/'+file)};
+  });
+  return {plan,boards,renamed,inward,jointPlan,returns};
 }
 
 export function render(state=null) {
   const license=read('LICENSE').trim();
   if(license.includes('*/'))throw Error('Invalid license block');
   const js=['/*!\n'+license+'\n*/',"'use strict';","const PF=Object.create(null);",...modules.map(packModule),
-    ...['dom','drawing','picker','mounts','joint','editor','study','print','app'].map(x=>read('web/'+x+'.js'))].join('\n');
+    ...['dom','drawing','picker','mounts','joint','delivery','editor','study','print','app'].map(x=>read('web/'+x+'.js'))].join('\n');
   if(/<\/script/i.test(js))throw Error('Unexpected script terminator');
   const hash=createHash('sha256').update(js).digest('base64');
   const payload={schema:1,example:samples(),state};

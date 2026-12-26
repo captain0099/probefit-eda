@@ -129,3 +129,24 @@ test('renamed project copies show the file stem even when the internal board tit
   assert.equal(label(inward,e),'E_Inward · '+inward.sha256.slice(0,8));
   assert.equal(label({...e,filename:e.uuid+'.epcb2'}),e.title);
 });
+
+test('the embedded handoff examples recheck actual pins and escape untrusted station names and nets',()=>{
+  const html=render(),{boards:[a,,b],plan,returns}=data(html).example;
+  const core=boot(html).split("const payload=JSON.parse($('payload').textContent);")[0];
+  const compare=new Script(core+'\nPF.delivery.compareDelivery(a,b,plan,null,text)');
+  const run=text=>compare.runInNewContext({a,b,plan,text},{timeout:5000});
+  assert.equal(returns.length,5);
+  assert.deepEqual(returns.map(({text})=>run(text).state),['BLOCKED','BLOCKED','CHANGED','BLOCKED','MATCH']);
+  const variant=returns[4].text.replace('TP01,UART_TX','TP01,<img src=x onerror=alert(1)>');
+  const record=run(variant);
+  assert.equal(record.ok,false);
+  const show=new Script(core+'\nreturnedPin(row)');
+  const describe=row=>show.runInNewContext({row,rowIndices:new Map()},{timeout:3000});
+  const view=describe(record.rows[0]);
+  assert.doesNotMatch(view,/<img |<script>|<iframe/);
+  assert.match(view,/&lt;img src=x/);
+  const unknown=run(returns[4].text.replace('TP03,3V3','<button>,3V3')).rows.at(-1);
+  assert.equal(unknown.status,'EXTRA');
+  assert.match(describe(unknown),/&lt;button&gt;/);
+  assert.doesNotMatch(describe(unknown),/<button>/);
+});

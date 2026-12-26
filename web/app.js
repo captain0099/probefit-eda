@@ -9,11 +9,11 @@ const {statusNames}=PF.contacts;
 const {audit}=PF.audit;
 const {packageReview}=PF.exports;
 let custom=payload.state,scenario=custom?'custom':'1',baseState;
-let boardA,boardB,plan,measured,measurementName='',report,fixture,selected=null;
+let boardA,boardB,plan,measured,measurementName='',measurementSha256,report,fixture,selected=null;
 let rowById,rowIndices,oldIndex,newIndex,bounds,currentError=null;
 let zoom=1,pan={x:0,y:0},face='all',view='overlay',filter='all',replaySource=null;
 const current=()=>rowById?.get(selected);
-const bundle=()=>({a:boardA,b:boardB,plan,measured,measurementName,selected});
+const bundle=()=>({a:boardA,b:boardB,plan,measured,measurementName,measurementSha256,selected});
 
 function initMenu(){
   const menu=$('scenario');
@@ -35,7 +35,7 @@ function setCase(value){
     {a:boards[0],b:boards[Number(value)],plan:samplePlan,measured:null};
   baseState=input;
   boardA=input.a;boardB=input.b;plan={...PF.plan.defaults,...input.plan};
-  measured=input.measured??null;measurementName=input.measurementName||'CSV 针表';
+  measured=input.measured??null;measurementName=input.measurementName||'CSV 针表';measurementSha256=input.measurementSha256;
   selected=input.selected??null;
   replaySource=null;view='overlay';face='all';filter='all';$('query').value='';$('face').value='all';
   initMenu();resetCamera();syncControls();compute();
@@ -221,8 +221,8 @@ function renderVerification(){
 }
 function doReplay(){
   if(!fixture)return;
-  if(!replaySource)replaySource={measured,measurementName};
-  measured=PF.csv.parseProbes(fixture);measurementName='共针表回读';clearFilters();syncControls();compute();
+  if(!replaySource)replaySource={measured,measurementName,measurementSha256};
+  measured=PF.csv.parseProbes(fixture);measurementName='共针表回读';measurementSha256=undefined;clearFilters();syncControls();compute();
   if(report)notify('回读完成。按导出后的坐标重新检查，原位可用 '+report.summary.modes.keep+'/'+report.summary.total+'。');
 }
 function clearFilters(){filter='all';$('query').value='';face='all';$('face').value=face;updateSelection();}
@@ -245,7 +245,7 @@ const actions={
   silk:()=>{$('silk').setAttribute('aria-pressed',$('silk').getAttribute('aria-pressed')!=='true');requestMap();},
   next:()=>stepPin(1),prev:()=>stepPin(-1),clear:clearFilters,replay:doReplay,
   defaults:()=>setCase(scenario),
-  revert:()=>{if(!replaySource)return;({measured,measurementName}=replaySource);replaySource=null;syncControls();compute();},
+  revert:()=>{if(!replaySource)return;({measured,measurementName,measurementSha256}=replaySource);replaySource=null;syncControls();compute();},
   filter:()=>{
     if(filter!=='all'||$('query').value||face!=='all')return clearFilters();
     filter='bad';updateSelection();
@@ -336,9 +336,10 @@ function boot(){
   window.addEventListener('beforeprint',printView);
   // Deep links can only select built-in exercises at initial load. A saved
   // report always takes precedence and fragments never contain design data.
-  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps|pitch|mounts|paired)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
-  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps',pitch:'pitch',mounts:'mounts',paired:'paired'}[example[1]];
+  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps|pitch|mounts|paired|delivery)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
+  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps',pitch:'pitch',mounts:'mounts',paired:'paired',delivery:'2'}[example[1]];
   attachPlot();setCase(scenario);
   if(report&&example?.[2])selectPin(example[2],true);
+  if(fixture&&example?.[1]==='delivery')openDelivery(true);
 }
 boot();

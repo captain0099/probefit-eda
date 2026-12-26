@@ -154,6 +154,7 @@ function openExport(){
   const actionList=[
     ['moves','逐针复核清单','CSV · 坐标区分治具与新版，包含判定、余量、建议与记录行号。',()=>download(basename+'-moves.csv',PF.exports.reviewCSV(report),'text/csv')],
     ['fixture','整套双版共针表',fixture?'CSV · 已将实际导出坐标回读两版。可重新导入，仍需实物验证。':report.verification.message,()=>download(basename+'-dual.csv',fixture,'text/csv')],
+    ['delivery','核对回传针表',!fixture?'先取得完整双版共针表。':replaySource?'先恢复原针表，再核对回传。':'CSV · 对照原始任务找出少针、多针、坐标改动和两版接触风险。',()=>openDelivery(false)],
     ['brief','试用统计摘要','JSON · 仅含统计和状态，不含文件名、坐标、网络或针号。数量也可能敏感，分享前请检查。',()=>download('ProbeFit-brief.json',prettyJSON(PF.brief.checkBrief(report)),'application/json')],
     ['json','完整结果','JSON · 包含设置、基准残差、逐针证据和回读结论。',()=>download(basename+'.json',prettyJSON(report),'application/json')],
     ['html','交互式离线报告','HTML · 含板图、网络与针表。文件保存在本机，请注意保密。',()=>download(basename+'.html',savedHTML(),'text/html')],
@@ -161,7 +162,7 @@ function openExport(){
     ['print','打印或另存为 PDF','完整复核单 · 包含原位网络、逐针半径、移针量和核对栏。',()=>{closeModal();window.print();}]
   ];
   modal('导出结果', '<div class="save-list">'+actionList.map(([key,name,note])=>
-    '<button data-file="'+key+'" '+(key==='fixture'&&!fixture?'disabled':'')+'>'+icon(key==='print'?'print':'download')+'<span><b>'+name+
+    '<button data-file="'+key+'" '+(key==='fixture'&&!fixture||key==='delivery'&&(!fixture||replaySource)?'disabled':'')+'>'+icon(key==='print'?'print':key==='delivery'?'search':'download')+'<span><b>'+name+
       '</b><small>'+esc(note)+'</small></span>'+icon('next')+'</button>').join('')+'</div>');
   for(const [key,,,fn] of actionList)$('dialog-body').querySelector('[data-file="'+key+'"]').onclick=fn;
 }
@@ -226,11 +227,12 @@ function openInput(){
       const i=Number($('load-a').value),j=Number($('load-b').value);
       const a=await parse(buffer[i]),b=i===j?a:await parse(buffer[j]);
       const pinFile=$('measure').files[0],json=$('pick-plan').files[0];
-      const probes=pinFile?PF.csv.parseProbes(await readLocal(pinFile,4194304)):null;
+      const initial={};
+      const probes=pinFile?PF.csv.parseProbes(await readLocal(pinFile,4194304,initial)):null;
       const imported=json?JSON.parse(await readLocal(json,4194304)):{datums:PF.plan.datumSuggestions(a,b)};
       const validated=PF.plan.validatePlan(imported,{draft:true});
       if(!$('dialog').open||!next.isConnected)return;
-      openConfig({a,b,plan:validated,measured:probes,measurementName:pinFile?.name||''},true);
+      openConfig({a,b,plan:validated,measured:probes,measurementName:pinFile?.name||'',measurementSha256:initial.sha256},true);
     }catch(e){failDialog(e);}
     finally{next.disabled=false;}
   };
@@ -312,10 +314,12 @@ function openConfig(draft=bundle(),isImport=false){
         moveStepMm:cfgNum('step'),inheritedMaskInsetMm:$('cfg-mask').value===''?null:cfgNum('mask')};
       PF.plan.validatePlan(cfg);
       const replacement=$('replace-measured').files[0],centers=$('use-centers').checked;
-      const pins=centers?null:replacement?PF.csv.parseProbes(await readLocal(replacement,4194304)):draft.measured;
+      const initial={};
+      const pins=centers?null:replacement?PF.csv.parseProbes(await readLocal(replacement,4194304,initial)):draft.measured;
       if(!centers&&!pins)throw Error('请导入一份针表，或勾选按旧板选点中心建表。');
       if(!$('dialog').open||!submit.isConnected)return;
-      const state={a,b,plan:cfg,measured:pins,measurementName:centers?'':replacement?.name||draft.measurementName,selected:draft.selected};
+      const state={a,b,plan:cfg,measured:pins,measurementName:centers?'':replacement?.name||draft.measurementName,
+        measurementSha256:centers?undefined:replacement?initial.sha256:draft.measurementSha256,selected:draft.selected};
       closeModal();custom=state;setCase('custom');
     }catch(e){failDialog(e);}
     finally{submit.disabled=false;}
