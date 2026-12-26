@@ -2,6 +2,7 @@
   "name": "probefit-eda",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "嘉立创 EDA 改版后的测试治具复用检查",
   "type": "module",
   "engines": { "node": ">=20" },

@@ -27,7 +27,9 @@ export function samples(){
 }
 
 export function render(state=null) {
-  const js=["'use strict';","const PF=Object.create(null);",...modules.map(packModule),
+  const license=read('LICENSE').trim();
+  if(license.includes('*/'))throw Error('Invalid license block');
+  const js=['/*!\n'+license+'\n*/',"'use strict';","const PF=Object.create(null);",...modules.map(packModule),
     ...['dom','drawing','picker','editor','study','app'].map(x=>read('web/'+x+'.js'))].join('\n');
   if(/<\/script/i.test(js))throw Error('Unexpected script terminator');
   const hash=createHash('sha256').update(js).digest('base64');
