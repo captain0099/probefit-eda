@@ -47,7 +47,7 @@
     <div class="facts" id="facts" aria-label="点击分类筛选针位"></div>
     <div class="margin-watch" id="margin-watch" hidden></div>
     <div class="layout">
-      <section class="surface left" aria-label="逐针清单">
+      <section class="surface left" id="pin-list" tabindex="-1" aria-label="逐针清单">
         <div class="section-head">
           <h2>逐针清单 <small id="shown-count"></small></h2>
           <button class="text-btn" data-do="filter" id="filter">仅异常</button>
@@ -57,7 +57,7 @@
         <div class="pin-rows" id="rows" tabindex="0" aria-label="针位列表，方向键上下选择"></div>
       </section>
       <div class="middle">
-        <section class="map-panel" aria-label="板图">
+        <section class="map-panel" id="board-map" tabindex="-1" aria-label="板图">
           <div class="map-heading">
             <div class="seg" id="view-switch">
               <button data-view="overlay" aria-pressed="true">叠图</button>
@@ -80,6 +80,7 @@
             </div>
           </div>
           <div class="legend"><span><i class="old-circle"></i>旧焊盘</span><span><i class="fresh-circle"></i>新焊盘</span><span><i data-icon="crosshair"></i>原针心</span><span><i class="point"></i>建议点</span><span class="unit">顶视 · mm</span></div>
+          <button id="pin-strip" class="pin-strip" data-do="quickDetail" aria-controls="inspector" aria-live="polite" aria-atomic="true"></button>
         </section>
         <section class="surface adjustment">
           <div class="set-line">
@@ -94,7 +95,7 @@
           </div>
         </section>
       </div>
-      <section class="surface inspector" id="inspector" aria-label="针位详情"></section>
+      <section class="surface inspector" id="inspector" tabindex="-1" aria-label="针位详情"></section>
     </div>
     <section class="verification" id="verification"></section>
     <section class="notice" id="notice" hidden></section>

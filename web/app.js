@@ -142,8 +142,15 @@ function renderRows(rows){
     '</b><span>'+esc(r.net)+'</span><em class="ink-'+tone(r)+'">'+esc(statusNames[r.status])+'</em></button>').join(''):
     '<div class="empty">没有匹配的针位。<br>'+act('clear','查看全部','text-btn')+'</div>';
 }
+function jumpPanel(id){
+  if(document.body.classList.contains('focus-map'))setDialogFocus();
+  const panel=$(id);
+  panel.focus({preventScroll:true});
+  panel.scrollIntoView({block:'start',behavior:'instant'});
+}
 function renderDetail(){
   const r=current(),box=$('inspector');
+  compactPin(r);
   if(!r){box.innerHTML='<div class="empty">请更改筛选条件或从板图选针。</div>';return;}
   const a=r.action,modeName=modeLabel[mode(r)],k=mode(r);
   const activeIndex=filteredRows().findIndex(x=>x===r);
@@ -171,7 +178,8 @@ function renderDetail(){
     [0,.05,.1,.2,.25].map(n=>'<button data-stride="'+n+'" aria-pressed="'+(n===plan.moveStepMm)+'">'+(n?n.toFixed(2):'连续')+'</button>').join('')+'</div>':'';
   const lensView=showLens?drawLens(r):null;
   box.innerHTML='<div class="inspector-head"><div><span class="kicker">针位详情</span><span class="counter">'+(activeIndex+1)+' / '+filteredRows().length+
-    '</span></div><div class="pair">'+act('prev','','icon-btn','prev')+act('next','','icon-btn','next')+'</div></div>'+
+    '</span></div><div class="mini-nav">'+act('backMap','板图','text-btn')+act('backList','清单','text-btn')+
+    '</div><div class="pair">'+act('prev','','icon-btn','prev')+act('next','','icon-btn','next')+'</div></div>'+
     '<div class="pin-title"><h2>'+esc(r.id)+'</h2>'+badge(statusNames[r.status],tone(r))+'</div>'+
     '<div class="pin-meta"><b>'+esc(r.net)+'</b><span>'+sideNames[r.side]+'</span><span>R '+concise(r.radius)+' mm</span></div>'+
     stepTrial+'<div class="lens'+(plan.moveStepMm?' stepped':'')+'">'+(lensView?.graphic??'<p>几何证据不足，需核对焊盘开窗与外形。</p>')+'</div>'+
@@ -217,6 +225,7 @@ function setDialogFocus(){
   resetCamera();
 }
 const actions={
+  quickDetail:()=>jumpPanel('inspector'),backMap:()=>jumpPanel('board-map'),backList:()=>jumpPanel('pin-list'),
   close:closeModal,open:openInput,config:openConfig,save:openExport,help:openHelp,study:openStudy,
   evidence:openDetails,alignment:openAlignment,threshold:openThreshold,contention:openContention,reach:studyReach,
   zoomin:()=>zoomAt(1.4),zoomout:()=>zoomAt(1/1.4),fit:resetCamera,focus:setDialogFocus,
@@ -281,8 +290,16 @@ function boot(){
       $('inspector').querySelector('[data-stride="'+n+'"]')?.focus({preventScroll:true});return;
     }
     if(t.view){view=t.view;syncControls();requestMap();return;}
-    if(t.row!==undefined){selectPin(report.rows[Number(t.row)].id);return;}
-    if(t.jump!==undefined){closeModal();selectPin(report.rows[Number(t.jump)].id,true);return;}
+    if(t.row!==undefined){
+      selectPin(report.rows[Number(t.row)].id);
+      if(matchMedia('(max-width:1060px)').matches)jumpPanel('inspector');
+      return;
+    }
+    if(t.jump!==undefined){
+      closeModal();selectPin(report.rows[Number(t.jump)].id,true);
+      if(matchMedia('(max-width:1060px)').matches)jumpPanel('inspector');
+      return;
+    }
   });
   document.addEventListener('keydown',e=>{
     if($('dialog').open||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,select,textarea'))return;

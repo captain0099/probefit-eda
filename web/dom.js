@@ -91,3 +91,23 @@ async function readLocal(file,limit=PF.eda.MAX_FILE,identity=null) {
   const type=bytes[0]===255&&bytes[1]===254?'utf-16le':'utf-8';
   return new TextDecoder(type,{fatal:true}).decode(bytes);
 }
+
+// When the map and inspector are stacked, show the decision beside the
+// selected probe. Only explicit navigation should move the page on a tap.
+function compactPin(row){
+  const bar=$('pin-strip');
+  if(!row){
+    bar.innerHTML='没有符合条件的针位　·　清除筛选 '+icon('arrow');
+    bar.dataset.do='clear';return;
+  }
+  const actual=row.nets.filter(Boolean).join(' / ');
+  const net=actual&&actual!==row.net?'预期 '+row.net+' · 原位 '+actual:
+    row.net+' · '+sideNames[row.side];
+  const p=row.action;
+  const proposal=p&&p.mode!=='keep'?'　建议 '+p.target:'';
+  bar.dataset.do='quickDetail';
+  bar.innerHTML='<i class="dot bg-'+mode(row)+'"></i>'+
+    '<span class="quick-line"><b>'+esc(row.id)+'　'+esc(PF.contacts.statusNames[row.status])+' · '+modeLabel[mode(row)]+'</b>'+
+    '<span>'+esc(net+proposal)+'</span></span>'+
+    '<span class="quick-more">详情 '+icon('chevron')+'</span>';
+}

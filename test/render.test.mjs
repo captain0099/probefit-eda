@@ -36,3 +36,40 @@ test('literal markup from a net or file name stays inert and the packed engine a
   assert.deepEqual(JSON.parse(bundle.runInNewContext({a,b,plan},{timeout:5000})),
     JSON.parse(JSON.stringify(packageReview(a,b,audit(a,b,plan)))));
 });
+
+test('the original probe under a proposed destination wins the tap, regardless of drawing order',()=>{
+  const html=render();
+  const core=boot(html).split("const payload=JSON.parse($('payload').textContent);")[0];
+  const resolve=new Script(core+'\nclosestProbe(markers,x,y,direct,touch)');
+  const tap=(markers,x,y,direct,touch=false)=>resolve.runInNewContext({markers,x,y,direct,touch},{timeout:2000});
+  const tp03={idx:2,x:122,y:388,radius:9},tp04={idx:3,x:148,y:388,radius:9};
+  for(const pins of [[tp03,tp04],[tp04,tp03]]){
+    assert.equal(tap(pins,148,388,'2'),3);
+    assert.equal(tap(pins,122,388,'3',true),2);
+    assert.equal(tap(pins,148,400,undefined,true),3);
+    assert.equal(tap(pins,148,400,undefined,false),undefined);
+    assert.equal(tap(pins,122,348,'2'), '2'); // text label
+    assert.equal(tap(pins,175,440,undefined,true),undefined);
+  }
+  assert.equal(tap([tp03,{...tp03,idx:8}],122,388,'2'),8);
+  assert.equal(tap([tp04],122,388,undefined,true),undefined);
+});
+
+test('compact selection summary escapes input, separates actual and expected, and resets after filtering',()=>{
+  const html=render();
+  const code=boot(html).split("const payload=JSON.parse($('payload').textContent);")[0];
+  const run=new Script(code+'\ncompactPin(row);');
+  const {boards:[a,c],plan}=samples();
+  const row=audit(a,c,plan).rows[2];
+  const bar={dataset:{}};
+  const show=row=>run.runInNewContext({row,document:{getElementById:()=>bar}},{timeout:2000});
+  show(row);
+  assert.match(bar.innerHTML,/原位错网 · 仅适用新版/);
+  assert.match(bar.innerHTML,/预期 3V3 · 原位 GND　建议 TP04/);
+  assert.equal(bar.dataset.do,'quickDetail');
+  show({...row,nets:['<img src=x>'],id:'<button>'});
+  assert.doesNotMatch(bar.innerHTML,/<img|<button/);
+  show(null);
+  assert.equal(bar.dataset.do,'clear');
+  assert.doesNotMatch(bar.innerHTML,/TP04|TP03/);
+});

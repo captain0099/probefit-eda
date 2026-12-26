@@ -21,6 +21,8 @@
 5. **[H2 孔径变化](https://captain0099.github.io/probefit-eda/ProbeFit.html#bore)**　四个基准的残差都显示 0，为什么还要停下来？对照 H2 新旧两版的圆孔直径。
 6. **[TP16 争用](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP16)**　点「查看候选争用」与「对照最短行程」。到 2.0272 mm 时，TP15 和 TP16 同时有了候选，为何只能安排一根？可[手算行程并验证争用缺口](docs/contention.md)。
 
+手机上点板图里的原针，图下会显示针号、判定与建议，点「详情」可跳转到局部对照。「板图」和「清单」可以来回切换。默认视野下可直接上下滑动页面。点加号放大后，在图内拖动查看局部。若建议点恰好覆盖另一根原针，点中心会选择该处的原针。顶面和底面重叠时，请先切换探测面。
+
 **想用原始文件复算**，请解压[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)，打开 `ProbeFit/START.html`。内含工具、五版自制工程、孔径对照板、原生 CSV、参数和两份验算文件。无需 Git、Node.js 或联网。下载后可对照[发布校验值](https://captain0099.github.io/probefit-eda/SHA256SUMS.txt)。
 
 想用自己的设计，请在[演示页](https://captain0099.github.io/probefit-eda/)点击「保存离线工具」。用桌面浏览器打开下载的 `ProbeFit.html`，可以断网使用。没有后端或模型密钥。工程、针表和计算都留在本机。导出的 HTML、CSV、JSON 包含设计信息，请按原工程的保密要求保管。

@@ -85,7 +85,7 @@ function drawBoard() {
   const shift=p=>movePad(p,report.fit);
   const onSide=side=>face==='all'||side==='both'||side===face;
   const visible=(p,pad=20)=>p.x>-pad&&p.x<w+pad&&p.y>-pad&&p.y<h+pad;
-  mapMetrics={w,h,scale,map};
+  mapMetrics={w,h,scale,map,centers:[],drawnReport:report};
   svg.setAttribute('viewBox','0 0 '+w+' '+h);
   const chunks=[];
   const add=s=>chunks.push(s);
@@ -198,6 +198,7 @@ function drawBoard() {
     const delta=row.action&&row.action.mode!=='keep'?map(row.action.point):null;
     if(!visible(pt,50)&&!focus)continue;
     const idx=rowIndices.get(row.id);
+    mapMetrics.centers.push({x:pt.x,y:pt.y,radius:r+2,idx});
     add('<g class="entity" data-pin="'+idx+'" opacity="'+(focus||shown.has(row.id)?1:.26)+'" role="button" aria-label="'+esc(row.id+' '+row.net)+'">');
     add('<title>'+esc(row.id+' · '+row.net+' · '+PF.contacts.statusNames[row.status])+'</title>');
     if(focus){
@@ -227,6 +228,7 @@ function drawBoard() {
   }
   svg.innerHTML=chunks.join('');
   $('zoomlevel').textContent=Math.round(zoom*100)+'%';
+  $('plot').classList.toggle('magnified',zoom>1);
   $('map-note').textContent=report.fit.residuals.length+' 点配准  ·  '+concise(report.fit.angle,2)+'°';
 }
 
@@ -330,16 +332,33 @@ function zoomAt(factor,dx=0,dy=0){
   if(zoom===1)pan={x:0,y:0};
   requestMap();
 }
+// The lime destination of one move can sit directly on another original
+// probe. Resolve a tap against the closest visible original center first,
+// then fall back to labels. Equal centers use the most recently drawn mark.
+function closestProbe(markers,x,y,direct,touch=false){
+  let idx=direct,best=Infinity;
+  for(const marker of markers){
+    const dx=x-marker.x,dy=y-marker.y,d2=dx*dx+dy*dy;
+    const reach=Math.max(marker.radius,touch?14:7);
+    if(d2<=reach*reach&&d2<=best){idx=marker.idx;best=d2;}
+  }
+  return idx;
+}
 function attachPlot(){
   let drag=null;
   const root=$('plot');
   root.addEventListener('pointerdown',e=>{
-    if(e.button!==0)return;
-    drag={x:e.clientX,y:e.clientY,from:pan,idx:e.target.closest('[data-pin]')?.dataset.pin};
+    if(e.button!==0||!e.isPrimary)return;
+    if(!mapMetrics||mapMetrics.drawnReport!==report)return;
+    const rect=root.getBoundingClientRect();
+    const x=(e.clientX-rect.left)*mapMetrics.w/rect.width;
+    const y=(e.clientY-rect.top)*mapMetrics.h/rect.height;
+    const idx=closestProbe(mapMetrics.centers,x,y,e.target.closest('[data-pin]')?.dataset.pin,e.pointerType==='touch');
+    drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,from:pan,idx,report};
     root.setPointerCapture(e.pointerId);
   });
   root.addEventListener('pointermove',e=>{
-    if(!drag||zoom<=1)return;
+    if(!drag||drag.pointer!==e.pointerId||zoom<=1)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     const {w,h}=mapMetrics;
     const cap=(v,max)=>Math.min(max,Math.max(-max,v));
@@ -347,7 +366,8 @@ function attachPlot(){
     requestMap();
   });
   root.addEventListener('pointerup',e=>{
-    if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6&&drag.idx!==undefined){
+    if(!drag||drag.pointer!==e.pointerId)return;
+    if(drag.report===report&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6&&drag.idx!==undefined){
       selectPin(report.rows[Number(drag.idx)].id,true);
     }
     drag=null;

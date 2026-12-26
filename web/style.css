@@ -522,3 +522,38 @@ dialog.picking{width:min(1100px,96vw)}
 .choices table{white-space:normal;overflow-wrap:anywhere}
 .choices .text-btn{color:#126549;word-break:break-all}
 .choices .ic{width:13px;height:13px;vertical-align:middle}
+
+/* Keep the summary and plot one tap apart on a phone. Resting on the
+   drawing at 100% must not prevent a vertical page scroll. */
+.pin-strip,.mini-nav{display:none}
+#board-map,#inspector,#pin-list{scroll-margin-top:10px}
+body:not(.focus-map) #plot:not(.magnified){touch-action:pan-y pinch-zoom}
+.pin-strip{border-top:1px solid #2a5549;background:#123a31;color:#f5fff9;text-align:left;
+  width:100%;padding:8px 13px;gap:10px;min-height:54px;flex:none;justify-content:flex-start}
+.pin-strip:hover{background:#174539}
+.pin-strip .dot{width:8px;height:8px}
+.quick-line{flex:1;min-width:0;display:grid;gap:3px}
+.quick-line b,.quick-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quick-line b{font-size:13px}.quick-line span{font-size:12px;font-weight:450;color:#d0e7dd}
+.quick-more{display:flex;align-items:center;gap:4px;color:#d0fa8f;font-size:13px;flex:none}
+.quick-more .ic{width:15px;transform:rotate(-90deg)}
+.mini-nav .text-btn{padding:7px 6px;font-size:12px}
+@media(max-width:1060px){
+  .mini-nav{display:flex;gap:2px;margin-left:auto;margin-right:12px}
+  .pair .icon-btn{width:34px;height:34px}
+}
+@media(max-width:820px){
+  .pin-strip{display:flex}.map-panel{min-height:clamp(418px,85vw,590px)}
+}
+@media(max-width:365px){
+  .metric:not(.all){gap:1px 3px;padding-inline:2px}
+  .metric:not(.all)>span{font-size:10px;white-space:nowrap}
+  .pin-strip{padding-inline:10px;gap:8px}
+  .bottom-line{gap:3px}.needle-size .number{width:59px}
+  .bottom-line label{font-size:11px}#alignment{padding-inline:0;font-size:10.5px}
+  .mini-nav{margin-right:5px}.mini-nav .text-btn{padding:6px 4px}
+  .inspector{padding-inline:13px}.pair{gap:4px}
+}
+.focus-map .map-panel{min-height:0}
+.focus-map .pin-strip{display:flex}
+@media(max-height:410px){.focus-map .legend{display:none}}
