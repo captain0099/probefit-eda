@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="generator" content="ProbeFit 0.1.0">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5NzfogJhK/roude8BBN6+nYrriy9ku9fWzNI4rQyOJI='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-b/ZlTK4ZPb2RbyFOtMovJJ+0JVe1lq9LhrTXLVZ4bTY='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
 <title>ProbeFit · 针位复核</title>
 <style id="skin">:root{
   color-scheme:light;
@@ -267,7 +267,20 @@ thead{background:#f0f4f2}
 .save-list button .ic:last-child,.blocked-list button .ic{margin-left:auto}
 .save-list b{display:block;margin-bottom:4px;font-size:14px}
 .save-list small{color:#586f64;line-height:1.6}
-.evidence-cards section{border:1px solid var(--line);border-radius:10px;padding:14px}
+.evidence-cards section{border:1px solid var(--line);border-radius:10px;padding:14px;overflow-wrap:anywhere}
+.native-evidence{list-style:none;padding:0;border-radius:10px;border:1px solid var(--line);overflow:hidden;margin:10px 0}
+.native-evidence li{display:grid;grid-template-columns:82px 1fr 1fr 2fr;align-items:center;gap:8px;padding:10px 14px;overflow-wrap:anywhere}
+.native-evidence li+li{border-top:1px solid var(--line)}
+.native-evidence li.wrong{background:#fff2ed;color:#a2332c}
+.native-evidence li b,.native-evidence li strong{font:600 14px var(--mono)}
+.native-evidence li span:last-child{font-size:12px;line-height:1.6;color:#435d55}
+.native-evidence li small{font:12px var(--mono);display:block}
+.empty-ref{grid-column:2/-1}
+@media(max-width:630px){
+ .native-evidence li{grid-template-columns:64px 1fr 1fr;padding:10px;gap:6px}
+ .native-evidence li span:last-child{grid-column:2/-1}
+ .native-evidence li b,.native-evidence li strong{font-size:13px}
+}
 .error-text{color:#ae3b2e!important;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
 .error-text:not(:empty){padding:10px;border-radius:8px;background:#fff0ec;margin-top:10px}
 #error-panel{max-width:960px;margin:20px auto;padding:32px}
@@ -1763,7 +1776,7 @@ function reviewCSV(report) {
     'checked_pad','checked_line','checked_margin_mm','pair_tolerance_ceiling_mm','candidate_count',
     'target_pad','target_line','fixture_x_mm','fixture_y_mm','delta_x_mm','delta_y_mm','move_mm',
     'landing_in_next_x_mm','landing_in_next_y_mm','proposed_old_margin_mm','proposed_next_margin_mm',
-    '判定依据','分配备注'
+    '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid'
   ];
   const body=report.rows.map(r=>{
     const a=r.action, mode=a?.mode??'none';
@@ -1772,7 +1785,9 @@ function reviewCSV(report) {
       mm6(r.sourceMargin),mm6(r.at.x),mm6(r.at.y),JSON.stringify(r.nets),JSON.stringify(r.hits),
       r.nearest,r.nearestLine,mm6(r.margin),mm6(r.commonTolerance),r.candidates,
       a?.target,a?.targetLine,mm6(a?.fixture.x),mm6(a?.fixture.y),mm6(a?.delta.x),mm6(a?.delta.y),mm6(a?.distance),
-      mm6(a?.point.x),mm6(a?.point.y),mm6(a?.marginA),mm6(a?.marginB),r.detail,r.note];
+      mm6(a?.point.x),mm6(a?.point.y),mm6(a?.marginA),mm6(a?.marginB),r.detail,r.note,
+      r.evidence?.source?.uid,JSON.stringify(r.evidence?.hits.map(p=>p.uid)??[]),
+      JSON.stringify(r.evidence?.hits.map(p=>p.line)??[]),r.evidence?.target?.uid];
   });
   return csv([header,...body]);
 }
@@ -1820,9 +1835,24 @@ function verifyFixture(a,b,report) {
   }
 }
 
+// Preserve separate witnesses for the old pad, every pad under the original
+// center in the next revision, and the assigned target. Pad names and line
+// numbers alone can point to a different net after an ECO.
+function padWitness(p) {
+  if(!p)return null;
+  const {key,uid,num,net,side,type,line,netLine,componentLine,x,y,angle,shape,w,h,r,drill}=p;
+  return {key,uid,num,net,side,type,line,netLine,componentLine,x,y,angle,shape,w,h,r,drill};
+}
+
 function packageReview(a,b,report) {
   const {contents,...verification}=verifyFixture(a,b,report);
-  return {report:{...report,verification},fixture:contents};
+  const old=new Map(a.pads.map(p=>[p.key,p])),next=new Map(b.pads.map(p=>[p.key,p]));
+  const rows=report.rows.map(row=>({...row,evidence:{
+    source:padWitness(old.get(row.source)),
+    hits:row.hits.map(key=>padWitness(next.get(key))).filter(Boolean),
+    target:padWitness(next.get(row.action?.target))
+  }}));
+  return {report:{...report,rows,verification},fixture:contents};
 }
 
 return {reviewCSV,padCSV,verifyFixture,packageReview};
@@ -2466,10 +2496,22 @@ function openThreshold(){
     '<div class="actions"><button class="primary" id="try-higher">试算上限再加 0.001 mm</button>'+act('close','返回')+'</div>');
   $('try-higher').onclick=()=>{closeModal();adjust('toleranceMm',Math.min(1000,Number((t+.001).toFixed(7))));};
 }
+function nativeEvidence(r){
+  const {source,hits,target}=r.evidence;
+  const line=(label,p,b,hazard=false)=>{
+    const address=p?b.filename+' · '+p.line+' 行':'';
+    return '<li'+(hazard?' class="wrong"':'')+'><span>'+label+'</span>'+
+      (p?'<b>'+esc(p.key)+'</b><strong>'+esc(p.net||'未知网络')+'</strong><span>'+
+        esc(address)+'<small>ID　'+esc(p.uid)+'</small></span>':'<span class="empty-ref">无可定位的焊盘</span>')+'</li>';
+  };
+  return '<ul class="native-evidence" aria-label="原生焊盘对照">'+line('旧板来源',source,boardA)+
+    (hits.length?hits.map(p=>line('新版原位',p,boardB,p.net!==r.net)).join(''):line('新版原位',null,boardB))+
+    line('新版建议',target,boardB)+'</ul>';
+}
 function openDetails(){
   const r=current(),a=r?.action;
   if(!r)return;
-  function sourceCard(title,b,p,index) {
+  function sourceCard(title,b,p) {
     if(!p)return '<section><h3>'+title+'</h3><p>未找到可以核对的同面焊盘。</p></section>';
     return '<section><h3>'+title+' · '+esc(p.key)+'</h3>'+kv('PCB 文件',b.filename)+kv('焊盘记录',p.line+' 行')+
       (p.componentLine?kv('器件 / 网络行',p.componentLine+' / '+p.netLine):'')+
@@ -2482,7 +2524,9 @@ function openDetails(){
   }
   const q=newIndex.get(a?.target??r.nearest);
   modal(r.id+' · 计算依据', '<p>长度均为 mm。坐标使用 PCB 数据原点，按顶视图读取，向上为正 Y。行号从 1 开始。</p>'+
-    '<div class="two-cols evidence-cards">'+sourceCard('旧板 A',boardA,oldIndex.get(r.source))+sourceCard('新版 B',boardB,q)+'</div>'+
+    nativeEvidence(r)+'<b class="ink-'+mode(r)+'">'+modeLabel[mode(r)]+'</b>　'+esc(r.detail)+
+    '<p>“新版原位”列出旧针中心落到的已知焊盘。“新版建议”是分配后的目标。导出完整 JSON 后，可用 CLI 的 locate 在嘉立创 EDA 里定位对应图元。</p>'+
+    '<div class="two-cols evidence-cards">'+sourceCard('旧板来源',boardA,oldIndex.get(r.source))+sourceCard(a?'新版建议':'新版同网参考',boardB,q)+'</div>'+
     '<h3>原位复核</h3>'+kv('原针号 / 网络',r.id+' / '+r.net)+kv('旧治具针心',pos(r))+
     kv('变换到新版的针心',pos(r.at))+kv('针心处的焊盘',r.hits.join('、')||'无')+
     kv('针心处的网络',r.nets.join('、')||'无')+kv('旧板原位余量',signed(r.sourceMargin,6))+
