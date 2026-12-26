@@ -103,7 +103,7 @@
 </section>
 <section class="wrap tasks" id="try" aria-labelledby="try-title">
   <div class="subhead">
-    <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">用同一套样板试十次</h2></div>
+    <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">同一套样板，十一个问题</h2></div>
     <div class="downloads">
       <a class="file" download="ProbeFit.html" href="ProbeFit.html">保存离线工具 ↓</a>
       <a class="bundle" download="ProbeFit-trial.zip" href="ProbeFit-trial.zip">离线试用包 · @@trialSize@@ KiB ↓</a>
@@ -179,6 +179,13 @@
       <p>TP01 的铜面没变。看 −3 mil 时红色的月牙，再点“按新版板图重算”。试试每侧再缩 2 mil。</p>
       <details><summary>查看预期结果</summary><p>原位置的探测范围越过开窗 20.6 μm。右移 38.1 μm 后，两版各留 17.5 μm。改成 −5 mil，两版可用区间相隔 15.8 μm，缺一根，无法交出完整共针表。<a href="#opening">看 62 秒开窗实验</a>　<a href="@@docs@@/examples/mask-check/README.md">对照嘉立创原始制板文件</a></p></details>
     </div><a class="go" href="ProbeFit.html#mask">打开示例 ↗</a>
+  </article>
+  <article>
+    <span class="num">11</span>
+    <div><h3>两根销都插得进，针尖就对得准吗？</h3>
+      <p>把滑块从“起点”拖到“越界位置”，点 ×12 看 TP01 边缘。再把一根定位销从 H1 换到 H3。16 个针位都不动。</p>
+      <details><summary>查看预期结果</summary><p>假设圆销直径 2.70 mm，另计 0.10 mm 径向误差。H1、H2 仍有余隙时，新版 TP01 的探测范围已越界 9.60 μm。换成 H2、H3，两版所有允许姿态下，16 处指定接触面的余量都至少有 8.59 μm。试试换粗销，或比较六种孔位。<a href="@@docs@@/examples/seating/README.md">用原生孔位和一张针表复算</a></p></details>
+    </div><a class="go" href="ProbeFit.html#seating">打开示例 ↗</a>
   </article>
   <section class="limits" aria-label="使用边界">
     <h3>带自己的工程来试</h3>

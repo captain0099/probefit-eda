@@ -7,10 +7,10 @@ import { samples, render } from '../tools/render.mjs';
 import { audit } from '../src/audit.mjs';
 import { parseProbes } from '../src/csv.mjs';
 
-test('the offline guide links to ten cases and loads nothing from the network',()=>{
+test('the offline guide links to eleven cases and loads nothing from the network',()=>{
   const files=trialFiles(),guide=files['START.html'];
   assert.doesNotMatch(guide,/<script|<iframe|<object|<base|src=|@@|href="#opening"|https?:\/\//i);
-  assert.equal(guide.match(/<article>/g).length,10);
+  assert.equal(guide.match(/<article>/g).length,11);
   for(const match of guide.matchAll(/href="([^"]+)"/g)){
     const target=match[1].split('#')[0];
     if(target)assert.ok(Object.hasOwn(files,target),target);
@@ -24,6 +24,10 @@ test('the offline guide links to ten cases and loads nothing from the network',(
   assert.ok(guide.includes('ProbeFit.html#paired/TP01'));
   assert.ok(guide.includes('ProbeFit.html#delivery'));
   assert.ok(guide.includes('ProbeFit.html#mask'));
+  assert.ok(guide.includes('ProbeFit.html#seating'));
+  const seating=JSON.parse(files['expected/Seat-compare.json']);
+  assert.equal(seating.checks,192);
+  assert.deepEqual(seating.results.map(r=>r.covered),[30,32,32,32,32,32]);
   const cam=JSON.parse(files['examples/mask-check/readback.json']);
   assert.equal(Object.keys(cam.cases).length,6);
   for(const [name,info] of Object.entries(cam.cases)){

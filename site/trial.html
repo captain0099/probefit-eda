@@ -26,7 +26,7 @@
   <div class="minor">PF-LINK　/　离线试用　v@@version@@</div>
   <h1>先找一根接错网的针，再试两版共针</h1>
   <p>请先解压整个文件夹。用桌面浏览器打开本页，点“打开示例”即可重算，也可<a href="#files">从原始文件复算</a>。浏览器后退可返回本页。</p>
-  <h2>十个问题</h2>
+  <h2>十一个问题</h2>
   @@cards@@
   <section class="limits" aria-label="从文件复算" id="files">
     <h3>从文件复算一次</h3>
@@ -42,6 +42,7 @@
     <p>第 9 题在 A_Base 和 E_Overlap 上用原针表复核。打开“导出结果” → “核对回传针表”，选择 <code>examples/delivery</code> 中的任一张模拟 CSV。回传表要和最初的任务分开，别拿回传件当作原始针表。</p>
     <p>第 10 题的原始文件在 <code>examples/mask-check</code>。选 A_Base 和 E_Overlap 复核，点“导出结果” → “核对制板开窗” → “选制板文件”。旧板选 A_Base 目录里的五项，新版先选 E_Minus3 里的五项。TP01 将显示 −0.0206 mm。再导入 A_Base.epcb2 和单独的 E_Minus3.epcb2，用同样两组制板文件复核，16 根均应一致。可用 <code>expected/Minus3-dual.csv</code> 核对改过的坐标。</p>
     <p>这里的三份 E 版变体共用原文档标识，不要放进同一个工程。每组只含指定的两张铜层、两张阻焊层和飞针表，不用于下单。</p>
+    <p>第 11 题仍用 A_Base 和 E_Overlap。点“导出结果” → “试算两销装夹”，选 H1、H2，假定两根圆销直径均为 2.70 mm，其余径向误差 0.10 mm。换成 H2、H3，比较 TP01。<a href="expected/Seat-compare.json">另一种算法的记录</a>按每组孔位、每块板各计 16 针。首组 30/32，其余五组 32/32。两套算法找到了不同的越界姿态，余量下界也可不同。</p>
     <p>要在嘉立创 EDA 专业版查看五版板图，请复制整个 PF-Link 文件夹后再打开副本中的 PF-Link.eprj3。</p>
   </section>
   <h3>使用边界</h3>

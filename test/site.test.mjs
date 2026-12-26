@@ -22,7 +22,8 @@ test('the manual video page uses local artifacts, working chapters, and the stan
     assert.ok(html.includes('ProbeFit.html#pitch/TP01'));
     assert.ok(html.includes('ProbeFit.html#bore')&&html.includes('/examples/bore-check/README.md'));
     assert.ok(html.includes('ProbeFit.html#mounts')&&html.includes('/examples/mount-check/README.md'));
-    assert.equal(html.match(/<article>/g).length,10);
+    assert.equal(html.match(/<article>/g).length,11);
+    assert.ok(html.includes('ProbeFit.html#seating')&&html.includes('/examples/seating/README.md'));
     assert.ok(html.includes('ProbeFit.html#mask')&&html.includes('/examples/mask-check/README.md'));
     assert.ok(html.includes('ProbeFit.html#delivery')&&html.includes('/examples/delivery/README.md'));
     assert.ok(html.includes('ProbeFit.html#paired/TP01')&&html.includes('/examples/paired-grid/README.md'));

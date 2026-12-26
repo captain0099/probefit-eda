@@ -9,6 +9,7 @@ import { parseProbes } from '../src/csv.mjs';
 import { packageReview, reviewCSV } from '../src/exports.mjs';
 import { artworkFiles } from '../src/gerber.mjs';
 import { render, samples } from './render.mjs';
+import { proveLesson } from './eda/seat-proof.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const raw=f=>readFileSync(join(root,f));
@@ -16,7 +17,7 @@ const read=f=>raw(f).toString('utf8').replace(/\r\n/g,'\n');
 
 function guide(){
   const tasks=read('site/index.html').match(/<article>[\s\S]*?<\/article>/g);
-  if(tasks?.length!==10)throw Error('Expected ten exercises');
+  if(tasks?.length!==11)throw Error('Expected eleven exercises');
   // Omit the links to web-only appendices. The entire exercise works
   // on file://, with no HTTP references or executable guide content.
   const cards=tasks.join('\n').replace(/<a href="(?:@@docs@@[^"]+|#opening)">[^<]*<\/a>/g,'');
@@ -47,6 +48,7 @@ export function trialFiles(app=render()){
   if(!dual.fixture||eco.fixture||eco.report.summary.covered!==13)throw Error('Unexpected trial results');
   files['expected/C-moves.csv']=reviewCSV(eco.report);
   files['expected/E-dual.csv']=dual.fixture;
+  files['expected/Seat-compare.json']=JSON.stringify(proveLesson(dual.fixture),null,2)+'\n';
   const joint=packageReview(a,inward,audit(a,inward,jointPlan,pins));
   if(!joint.fixture||joint.report.allocation.pairs?.[0].eligible!==169)throw Error('Unexpected pair results');
   files['expected/Inward-dual.csv']=joint.fixture;

@@ -15,7 +15,7 @@
 | A5 | 锁定已保留焊盘，避免分配重复和针距不足 | TP15 与 TP16 仅剩一个 GND_S 候选。只分给一根。小规模竞争与穷举对照，搜索受限会标明 | [分配](../test/matching.test.mjs) · [候选缺口](contention.md) · [针距](../test/pitch.test.mjs) · 视频 01:09 | 通过 |
 | A6 | 基准缺失、镜像或残差超限时停止，证据不足时人工复核 | A → D 最大残差约 0.311927 mm，超过 0.05 mm，不显示复用数。另测过缺点、重复、近共线、未知开窗、孔槽及邻网 | [异常示例](https://captain0099.github.io/probefit-eda/ProbeFit.html#datum) · [H2 孔径变化](../examples/bore-check/) · [格式测试](../test/eda.test.mjs) · 视频 02:00 | 通过 |
 | A7 | 交互叠图、针表、源文件行号、CSV 和 JSON 能相互核对 | 清单和图形联动，导出的 HTML 可重开。相同输入的页面和命令行结果交叉核对，公差矩阵 13 × 16 行 | [页面实录](https://captain0099.github.io/probefit-eda/) · [打包测试](../test/render.test.mjs) · [导出测试](../test/exports.test.mjs) · 视频 01:01、01:32 | 通过 |
-| A8 | 中文说明、至少 3 组案例、操作视频和连续开发记录 | 6 组 CLI 案例有明确退出码和断言。提供普通话视频、字幕、文字稿和 10 个自测任务 | [运行说明](../README.md) · [完整案例](../tools/demo.mjs) · [公开任务](https://captain0099.github.io/probefit-eda/#try) · [提交记录](https://github.com/captain0099/probefit-eda/commits/prototype/) | 通过 |
+| A8 | 中文说明、至少 3 组案例、操作视频和连续开发记录 | 6 组 CLI 案例有明确退出码和断言。提供普通话视频、字幕、文字稿和 11 个自测任务 | [运行说明](../README.md) · [完整案例](../tools/demo.mjs) · [公开任务](https://captain0099.github.io/probefit-eda/#try) · [提交记录](https://github.com/captain0099/probefit-eda/commits/prototype/) | 通过 |
 | A9 | 求两版共用点，扩大公差后撤回不可行建议，禁止输出不完整针表 | A → E 的 TP01 移 0.4572 mm 后余量各 0.0556 mm。0.16 mm 公差下变为仅新版。恢复后用导出的坐标回查两版各 16 根 | [TP01](https://captain0099.github.io/probefit-eda/ProbeFit.html#dual/TP01) · [几何](../test/geometry.test.mjs) · [试算](../test/study.test.mjs) · 视频 01:17、01:50 | 通过 |
 
 ## 从设计复核到交接
@@ -39,9 +39,11 @@ node tools/build.mjs
 2. `demo.mjs` 为每次运行新建 `out/demo-…`。查看 `runs.json` 的命令和退出码。第 2、5 组故意不满足指定条件，退出 3。第 6 组定位失配，退出 2。六组断言都满足时演示脚本自身退出 0。
 3. 打开 `02-eco/report.html` 和 `03-dual/report.html`，对照同目录的 `moves.csv`、`report.json`。只有全套双版坐标通过回读，才应出现 `dual-fixture.csv`。
 4. `independent.json` 来自[另一份校验程序](../tools/eda/witness.mjs)。它从编辑器读回值和已知的板图变换出发，针对 86 次接触检查各取 4096 个支撑方向，并扣除方向间隙可能带来的误差。该校验限定于 PF-Link，未调用主程序的接触、配准或分配函数。它只校验所给落点，不证明全局最优。
-5. 可下载[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)，对照 [SHA256SUMS.txt](https://captain0099.github.io/probefit-eda/SHA256SUMS.txt) 校验。解压后在 `ProbeFit/START.html` 做十项任务。按页末步骤从文件复算，比较 `expected/E-dual.csv`、`expected/C-moves.csv`、`expected/Inward-dual.csv` 和 `expected/Minus3-dual.csv`，再导入自己导出的针表。要单独保存工具，在[演示页](https://captain0099.github.io/probefit-eda/#try)选择“保存离线工具”。
+5. 可下载[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)，对照 [SHA256SUMS.txt](https://captain0099.github.io/probefit-eda/SHA256SUMS.txt) 校验。解压后在 `ProbeFit/START.html` 做十一项任务。按页末步骤从文件复算，比较 `expected/E-dual.csv`、`expected/C-moves.csv`、`expected/Inward-dual.csv` 和 `expected/Minus3-dual.csv`，再导入自己导出的针表。要单独保存工具，在[演示页](https://captain0099.github.io/probefit-eda/#try)选择“保存离线工具”。
 
 [回传针表核对](../examples/delivery/)以原任务的 16 根为准。删掉 TP03 后，其余 15 根虽然都能原位复用，回传件仍不完整。改成 TP30 总数不变，同时报缺针和多针。试用包包含 5 张刻意改动的模拟 CSV。对照独立载入的两版 PCB、原生 A 版 CSV 和模拟偏移表，网页导出的 JSON 与命令行的全部字段相同。
+
+[两销装夹试算](../examples/seating/)固定同一张共针表，比较两版、六种孔位和 16 个指定接触面。独立程序从编辑器记录和原板图读数，另按半角坐标验证。192 次判定中，190 次可证明覆盖，另外两次都能在销未越出孔口的情况下让 TP01 超出焊盘。只针对给定假设，不能作实物放行依据。离线包附 `expected/Seat-compare.json`。
 
 [同面固定针避让](spacing.md)延续双版共针试板，将最小针距改为 4.66 mm 时，TP01 应右移 0.42 mm。逐针对照两版原生数据和导出坐标。设为 4.69 mm 时，最远间距仍差 0.0116 mm，撤回 TP01 的建议。
 
