@@ -127,10 +127,16 @@ function drawBoard() {
   function drawPads(b,previous){
     const also=previous&&view==='overlay';
     const m=previous?old:map;
+    const ref=active?.reference;
+    const focusRef=ref&&(previous?'old':'next')===ref.board?ref:null;
     const activeTargets=new Set([...active?.hits??[],active?.nearest,active?.action?.target].filter(Boolean));
     if(!also)for(const via of b.vias){
       const c=m(via);
-      if(visible(c)&&via.d>0)add(circle(c.x,c.y,Math.max(.8,via.d*scale/2),'fill="#0a2625" stroke="#87b5a7" stroke-width=".7"'));
+      if(visible(c)&&via.d>0){
+        add(circle(c.x,c.y,Math.max(.8,via.d*scale/2),'fill="#0a2625" stroke="#87b5a7" stroke-width=".7"'));
+        if(focusRef?.kind==='via'&&focusRef.uid===via.uid)
+          add(circle(c.x,c.y,Math.max(6,via.d*scale/2+3),'fill="none" stroke="#ff8573" stroke-width="1.9"'));
+      }
     }
     for(const p of b.pads){
       if(!onSide(p.side))continue;
@@ -145,6 +151,8 @@ function drawBoard() {
         'fill="'+(tp?(previous?'#e3be74':'#58c3a1'):'#d3b576')+'" fill-opacity="'+(hot?.82:.67)+
         '" stroke="'+(tp?(previous?'#fcd484':'#90eed1'):'#eccb87')+'" stroke-width="'+(hot?2:1)+'"';
       add(padShape(q,map,scale,style));
+      if(focusRef&&focusRef.kind!=='via'&&focusRef.uid===p.uid)add(padShape(q,map,scale,
+        'fill="none" stroke="'+(focusRef.kind==='opposite'?'#93b5ff':'#ff8573')+'" stroke-width="2"'));
       if(!also&&q.hole)add(holeShape(q,map,scale,'#ffd38b','fill="#092221" stroke="#c49e62" stroke-width="1.2"'));
       if(!q.w||!q.h)add(crosshair(c,3,'#b69562',1,0));
     }
@@ -222,10 +230,41 @@ function drawBoard() {
   $('map-note').textContent=report.fit.residuals.length+' 点配准  ·  '+concise(report.fit.angle,2)+'°';
 }
 
+function sideLens(row){
+  const right=row.evidence.reference,top=row.side==='top';
+  const from=top?49:123,tip=top?70:102,red='#ff9e8a',light='#def1e9';
+  const items=['<svg role="img" aria-label="两版进针方向与同网焊盘所在板面的示意" viewBox="0 0 320 162">'];
+  const font='font-weight="650"';
+  for(const [x,side,key,isB] of [[78,row.side,row.source,false],[242,right.side,right.key,true]]){
+    const isTop=side==='top',color=isB?'#a7c5ff':'#ffce78';
+    items.push(textAt(x,18,(isB?'B · ':'A · ')+sideNames[side],color,12,'middle',font));
+    items.push(rect({x,y:86},124,22,4,'fill="#34594e" stroke="#638f7f"'));
+    items.push(segment({x:x-56,y:86},{x:x+56,y:86},'stroke="#82b6a2" stroke-width=".8" stroke-dasharray="5 3"'));
+    items.push(rect({x,y:isTop?72:100},58,6,1,'fill="'+color+'"'));
+    if(!isB)items.push(arrowLine({x,y:from},{x,y:tip},light,2));
+    else{
+      const y=top?63:109;
+      items.push(segment({x,y:from},{x,y:top?y-9:y+9},'stroke="'+red+'" stroke-width="2"'));
+      for(const d of [-1,1])items.push(segment({x:x-6,y:y+d*6},{x:x+6,y:y-d*6},
+        'stroke="'+red+'" stroke-width="2.4" stroke-linecap="round"'));
+    }
+    items.push(textAt(x,149,String(key).slice(0,18),color,12,'middle',font));
+  }
+  items.push(textAt(160,38,top?'原针从上方进入':'原针从下方进入',light,11,'middle'));
+  return {graphic:items.join('')+'</svg>',grid:false};
+}
 function drawLens(row) {
+  if(row.reference?.kind==='opposite'&&row.evidence.reference)return sideLens(row);
   const old=oldIndex.get(row.source), next=newIndex.get(row.action?.target??row.nearest);
   const a=old&&movePad(old,report.fit), b=next;
   const actual=row.hits.map(k=>newIndex.get(k)).filter(p=>p&&p!==b);
+  const ref=row.reference,v=row.evidence.reference;
+  if(v&&ref.kind==='neighbor'&&!(ref.board==='next'&&row.hits.includes(v.key)))
+    actual.push(ref.board==='old'?movePad(v,report.fit):v);
+  if(v?.via&&v.d>0){
+    const via={...v,w:v.d,h:v.d,r:v.d/2,angle:0,shape:'ELLIPSE'};
+    actual.push(ref.board==='old'?movePad(via,report.fit):via);
+  }
   const point=row.action?.point, at=row.at;
   const w=320,h=162,pad=18, items=[a,b,at,point,...actual].filter(Boolean);
   const spread=(p,axis)=>{
@@ -270,7 +309,10 @@ function drawLens(row) {
   if(q)add(circle(q.x,q.y,3.6,'fill="#c8f677" stroke="#142e24" stroke-width="1.3"'));
   add(textAt(12,17,'A','#f7cd78',11,'start','font-weight="700"'));
   add(textAt(308,17,'B','#64e4bd',11,'end','font-weight="700"'));
-  if(row.status==='WRONG_NET')add(textAt(12,150,(row.nets[0]||'').slice(0,22),'#ff948c',11,'start','font-weight="700"'));
+  if(row.status==='WRONG_NET'||v&&ref.kind!=='uncertain'){
+    const label=v?(v.via?'VIA':v.net):row.nets.find(n=>n!==row.net);
+    add(textAt(12,150,(label||'').slice(0,18),'#ff948c',11,'start','font-weight="700"'));
+  }
   if(b)add(textAt(308,150,b.key.slice(0,20),'#8fe5d1',11,'end','font-weight="700"'));
   return {graphic:parts.join('')+'</svg>',grid};
 }

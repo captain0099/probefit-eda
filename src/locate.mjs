@@ -7,7 +7,7 @@ import { clearance, EPS } from './geometry.mjs';
 import { loadJSON } from './files.mjs';
 import { mm6 } from './csv.mjs';
 
-const roles=Object.freeze({source:'旧板来源',hit:'新版原位',target:'新版建议',shared:'移后回查旧板'});
+const roles=Object.freeze({source:'旧板来源',hit:'新版原位',target:'新版建议',shared:'移后回查旧板',reference:'判定参考'});
 const simple=s=>typeof s==='string'&&s.length>0&&s.length<=1024&&!/[\u0000-\u001f\u007f]/.test(s);
 const identifier=s=>simple(s)&&/^[\w.-]+$/.test(s);
 const errorMap={
@@ -26,14 +26,20 @@ const errorMap={
 };
 
 export function focusRequest(report,{pin,which,pad:key,mark=false}){
-  guard(simple(pin)&&Object.hasOwn(roles,which),'ARGS','请指定 --pin 针号和 --which source|hit|target|shared。');
+  guard(simple(pin)&&Object.hasOwn(roles,which),'ARGS','请指定 --pin 针号和 --which source|hit|target|shared|reference。');
   guard(key===undefined||which==='hit'&&simple(key),'ARGS','--pad 只用于从多个原位焊盘中指定一个。');
   guard(report?.unit==='mm'&&Array.isArray(report.rows),'REPORT','请使用 check 或离线页面导出的完整 JSON 结果。');
   const found=report.rows.filter(r=>r?.id===pin);
   guard(found.length===1,'PIN_UNKNOWN','未找到唯一的指定针号。');
   const row=found[0],ev=row.evidence;
   guard(ev&&Array.isArray(ev.hits),'REPORT','这份结果缺少焊盘标识，请用新版工具重新计算。');
-  const onOld=which==='source'||which==='shared';
+  const ref=which==='reference'?row.reference:null;
+  if(which==='reference'){
+    guard(!mark,'REPORT_MARK','判定参考不表示落点，不能用 --mark 绘制针尖。');
+    guard(ref&&['old','next'].includes(ref.board)&&['neighbor','opposite','uncertain'].includes(ref.kind)&&
+      ev.reference&&!ev.reference.via,'NO_PAD','没有可定位的参考焊盘。过孔仅支持按 ID 和源文件行核对。');
+  }
+  const onOld=which==='source'||which==='shared'||ref?.board==='old';
   const pcb=(onOld?report.old:report.next)?.pcb;
   if(which==='shared')guard(['keep','common'].includes(row.action?.mode),'NO_COMMON','该针没有两版共用的建议坐标。');
   let pad;
@@ -41,9 +47,12 @@ export function focusRequest(report,{pin,which,pad:key,mark=false}){
     const hits=key?ev.hits.filter(p=>p?.key===key):ev.hits;
     guard(hits.length<=1,'HIT_AMBIGUOUS','原针心下有多个焊盘，请再用 --pad 指定焊盘键。');
     pad=hits[0];
-  }else pad=onOld?ev.source:ev[which];
+  }else pad=ref?ev.reference:onOld?ev.source:ev[which];
   guard(pad,'NO_PAD','该针没有可定位的'+roles[which]+'焊盘。');
-  const related=which==='hit'?Array.isArray(row.hits)&&row.hits.includes(pad.key):
+  const related=ref?pad.key===ref.key&&pad.uid===ref.uid&&pad.line===ref.line&&
+    (ref.kind!=='opposite'||(ref.board==='next'&&row.status==='SIDE'&&row.net===pad.net&&row.side!==pad.side))&&
+    (ref.kind!=='neighbor'||(row.net!==pad.net&&row.side===pad.side)):
+    which==='hit'?Array.isArray(row.hits)&&row.hits.includes(pad.key):
     (onOld?row.source:row.action?.target)===pad.key;
   const {uid,num,net,side,type,x,y,angle,shape,w,h,r,drill}=pad;
   guard(related&&simple(pad.key)&&identifier(pcb)&&identifier(uid)&&

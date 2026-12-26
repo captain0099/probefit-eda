@@ -57,15 +57,16 @@ function openThreshold(){
   $('try-higher').onclick=()=>{closeModal();adjust('toleranceMm',Math.min(1000,Number((t+.001).toFixed(7))));};
 }
 function nativeEvidence(r){
-  const {source,hits,target}=r.evidence;
+  const {source,hits,target,reference}=r.evidence,ref=r.reference;
   const line=(label,p,b,hazard=false)=>{
     const address=p?b.filename+' · '+p.line+' 行':'';
     return '<li'+(hazard?' class="wrong"':'')+'><span>'+label+'</span>'+
       (p?'<b>'+esc(p.key)+'</b><strong>'+esc(p.net||'未知网络')+'</strong><span>'+
-        esc(address)+'<small>ID　'+esc(p.uid)+'</small></span>':'<span class="empty-ref">无可定位的焊盘</span>')+'</li>';
+        esc(sideNames[p.side]+' · '+address)+'<small>ID　'+esc(p.uid)+'</small></span>':'<span class="empty-ref">无可定位的焊盘</span>')+'</li>';
   };
   return '<ul class="native-evidence" aria-label="原生焊盘对照">'+line('旧板来源',source,boardA)+
     (hits.length?hits.map(p=>line('新版原位',p,boardB,p.net!==r.net)).join(''):line('新版原位',null,boardB))+
+    (reference?line(PF.contacts.referenceNames[ref.kind],reference,ref.board==='old'?boardA:boardB,true):'')+
     line('新版建议',target,boardB)+'</ul>';
 }
 function openDetails(){
@@ -82,11 +83,23 @@ function openDetails(){
       (p.unknown?'<p class="error-text">'+esc(p.unknown)+'</p>':'')+
       (p.ref?'<p>封装焊盘，需核对器件是否实装、探针是否可达。</p>':'')+'</section>';
   }
-  const q=newIndex.get(a?.target??r.nearest);
+  const ref=r.reference,v=r.evidence.reference;
+  const opposite=ref?.kind==='opposite';
+  const q=newIndex.get(a?.target??r.nearest??(opposite?ref.key:null));
+  const refBlock=ref&&v?'<section class="ref-note"><h3>'+esc(PF.contacts.referenceNames[ref.kind])+'</h3>'+
+      kv('版次与图元',(ref.board==='old'?'旧板 A':'新版 B')+' · '+v.key+' · '+sideNames[v.side])+
+      kv('图元中心',pos(v))+kv('原针心到图元中心',fixed(ref.distanceMm,6))+
+      (ref.overlapMm!==null?kv('到铜面边缘的有向距离（外正）',signed(ref.edgeMm,6))+
+        kv('包络越过边缘',fixed(ref.overlapMm,6)):'')+
+      '<p>'+(opposite?'这是所选异面同网焊盘中离原针心最近的一处。网络相同不能证明它就是原来的物理测试点。':
+      v.via?'按过孔的外接范围保守复核。可按图元 ID 和行号回查。':
+      ref.kind==='neighbor'?'此处显示一处邻网风险。越界量等于所需包络半径减去到铜面边缘的有向距离。':
+        '这处几何或网络需人工核对。')+' 参考图元不作为落点建议。</p></section>':'';
   modal(r.id+' · 计算依据', '<p>长度均为 mm。坐标使用 PCB 数据原点，按顶视图读取，向上为正 Y。行号从 1 开始。</p>'+
     nativeEvidence(r)+'<b class="ink-'+mode(r)+'">'+modeLabel[mode(r)]+'</b>　'+esc(r.detail)+
     '<p>“新版原位”列出旧针中心落到的已知焊盘。“新版建议”是分配后的目标。导出完整 JSON 后，可用 CLI 的 locate 在嘉立创 EDA 里定位对应图元。</p>'+
-    '<div class="two-cols evidence-cards">'+sourceCard('旧板来源',boardA,oldIndex.get(r.source))+sourceCard(a?'新版建议':'新版同网参考',boardB,q)+'</div>'+
+    refBlock+'<div class="two-cols evidence-cards">'+sourceCard('旧板来源',boardA,oldIndex.get(r.source))+
+      sourceCard(a?'新版建议':opposite?'异面同网参考':'新版同网参考',boardB,q)+'</div>'+
     fileProof(boardA,boardB)+'<h3>原位复核</h3>'+kv('原针号 / 网络',r.id+' / '+r.net)+kv('旧治具针心',pos(r))+
     kv('变换到新版的针心',pos(r.at))+kv('针心处的焊盘',r.hits.join('、')||'无')+
     kv('针心处的网络',r.nets.join('、')||'无')+kv('旧板原位余量',signed(r.sourceMargin,6))+

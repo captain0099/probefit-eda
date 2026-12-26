@@ -154,7 +154,10 @@ function renderDetail(){
   const notes=(r.note?'<p class="note">'+esc(r.note)+'</p>':'')+
     (r.nearLimit.length?'<p class="note">临界余量 · '+r.nearLimit.map(k=>PF.contacts.marginNames[k]).join('、')+'。请核对输入精度。</p>':'');
   const figures=r.nearLimit.length||a?.steps?6:4;
-  const lensCopy=r.status==='WRONG_NET'?'红色为错网焊盘，箭头指向同网候选':!a?'十字为原针心，虚线圆为所需范围':
+  const sideRef=r.reference?.kind==='opposite';
+  const lensCopy=sideRef?'层面示意 · 沿原方向无法接触另一面的焊盘':
+    r.reference?.kind==='neighbor'||r.reference?.kind==='via'?'红色为需复核的邻近图元，十字为原针心':
+    r.status==='WRONG_NET'?'红色为错网焊盘，箭头指向同网候选':!a?'十字为原针心，虚线圆为所需范围':
     a.mode==='new'?'圆环为针尖，虚线圆含公差和配准残差':'亮绿为两版扣除针尖和公差后的交集';
   const showLens=!oldIndex.get(r.source)?.unknown&&!(newIndex.get(a?.target??r.nearest)?.unknown);
   const stepTrial=scenario==='steps'?'<div class="step-trial" role="group" aria-label="试换移针步距"><span>步距 mm</span>'+
@@ -167,12 +170,14 @@ function renderDetail(){
     stepTrial+'<div class="lens'+(plan.moveStepMm?' stepped':'')+'">'+(lensView?.graphic??'<p>几何证据不足，需核对焊盘开窗与外形。</p>')+'</div>'+
     '<div class="lens-label">'+(!showLens?'未绘制未经确认的有效区域':lensView.grid?
       '白点按旧治具步距排列，圆环表示针尖和公差':'')+
-      (showLens&&!lensView.grid?lensCopy+(plan.moveStepMm?'。步距点过密，已隐藏':''):'')+'</div>'+
+      (showLens&&!lensView.grid?lensCopy+(plan.moveStepMm&&!sideRef?'。步距点过密，已隐藏':''):'')+'</div>'+
     '<p class="explain">'+esc(r.detail)+'</p>'+notes+
     '<div class="recommend '+k+'"><div class="recommend-head"><b>'+modeName+'</b>'+delta+'</div>'+
     '<div class="route">'+esc(r.source??r.id)+' '+icon('arrow')+' '+destination+'</div>'+
     (a?'<div class="margin-pair"><div><span>旧板余量 mm</span><b>'+signed(a.marginA,figures)+'</b></div><div><span>新版余量 mm</span><b>'+signed(a.marginB,figures)+'</b></div></div>':'')+
-    '</div><div class="readouts">'+shift+kv('原位对 ' + (r.nearest||'同网点')+' 余量',signed(r.margin,figures))+threshold+'</div>'+
+    '</div><div class="readouts">'+shift+
+      (sideRef?kv('异面同网参考',r.evidence.reference.key+' · '+sideNames[r.evidence.reference.side]):
+        kv('原位对 ' + (r.nearest||'同网点')+' 余量',signed(r.margin,figures)))+threshold+'</div>'+
     '<button class="evidence" data-do="evidence">'+icon('file')+'核对来源与计算依据'+icon('next')+'</button>';
   const [prev,next]=all('.pair button',box);
   prev.ariaLabel='上一针';next.ariaLabel='下一针';prev.title='上一针';next.title='下一针';

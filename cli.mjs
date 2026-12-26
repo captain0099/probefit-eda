@@ -21,8 +21,9 @@ const usage=[
   '  node cli.mjs study <旧工程或 PCB> [新工程或 PCB] --plan 配置.json',
   '     [--from 旧板名] [--to 新板名] [--csv 实测针表] [--out 新目录] [--json]',
   '     --parameter toleranceMm|maxMoveMm|radiusMm|minPitchMm|moveStepMm --values 0.05,0.10,0.16',
-  '  node cli.mjs locate <完整报告.json> --pin 针号 --which source|hit|target|shared [--pad 焊盘键]',
+  '  node cli.mjs locate <完整报告.json> --pin 针号 --which source|hit|target|shared|reference [--pad 焊盘键]',
   '     --editor 专业版可执行文件绝对路径 --session 副本会话ID [--mark] [--json]',
+  '     reference 定位异面同网或邻网等参考焊盘，不支持 --mark。',
   '     --mark 清除该页的所有临时指示标记，再画针尖与公差包络。请在专用副本中使用。',
   '  node tools/demo.mjs',
   '',
@@ -78,6 +79,13 @@ function printCheck(r,focus,passed,gate) {
   else {
     const {id,net,side,status,detail,note,action:a,commonTolerance:t}=focus;
     lines.push(id+'  '+net+'  '+side+'  '+statusNames[status]+'  '+modeNames[a?.mode??'none'],detail);
+    if(focus.reference&&focus.evidence.reference){
+      const ref=focus.reference,p=focus.evidence.reference;
+      lines.push('  判定参考  '+(ref.board==='old'?'旧板':'新版')+' '+p.key+'  ·  '+p.side+'  ·  '+
+        (p.net||'未知网络')+'  ·  第 '+p.line+' 行  ·  ID '+p.uid);
+      if(ref.overlapMm!==null)lines.push('  到边界的有向距离（外正） '+mm6(ref.edgeMm)+' mm  ·  包络越界 '+
+        mm6(ref.overlapMm)+' mm');
+    }
     if(note)lines.push(note);
     if(a)lines.push('  目标 '+a.target+'  ·  治具坐标 ('+mm6(a.fixture.x)+', '+mm6(a.fixture.y)+') mm',
       '  旧板余量 '+(a.marginA===null?'不适用':mm6(a.marginA)+' mm')+'  ·  新板余量 '+mm6(a.marginB)+' mm');

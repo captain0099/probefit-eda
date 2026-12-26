@@ -1,0 +1,52 @@
+[
+  {
+    "pin": "TP02",
+    "pcb": "b413972eeab5a6d4",
+    "marked": false,
+    "markMm": null,
+    "board": "A_Base",
+    "role": "source",
+    "selected": [
+      "4346a50a785c6a26"
+    ],
+    "net": "UART_RX",
+    "num": "TP02",
+    "side": "top",
+    "centerMm": {
+      "x": 12.7,
+      "y": 29.971999999999998
+    },
+    "viewportMil": {
+      "left": 446.6901408450704,
+      "right": 550.4929577464789,
+      "bottom": 1135.774647887324,
+      "top": 1221.4084507042255
+    },
+    "editor": "4.1.140"
+  },
+  {
+    "pin": "TP02",
+    "pcb": "bb25f35e8b2b5c12",
+    "marked": false,
+    "markMm": null,
+    "board": "C_ECO",
+    "role": "reference",
+    "selected": [
+      "da6d38a1fadfe13e"
+    ],
+    "net": "UART_RX",
+    "num": "TP02",
+    "side": "bottom",
+    "centerMm": {
+      "x": 17.779999999999998,
+      "y": 26.669999999999998
+    },
+    "viewportMil": {
+      "left": 646.6901408450703,
+      "right": 750.4929577464791,
+      "bottom": 1005.774647887324,
+      "top": 1091.4084507042255
+    },
+    "editor": "4.1.140"
+  }
+]

@@ -14,7 +14,8 @@ export function reviewCSV(report) {
     'checked_pad','checked_line','checked_margin_mm','pair_tolerance_ceiling_mm','candidate_count',
     'target_pad','target_line','fixture_x_mm','fixture_y_mm','delta_x_mm','delta_y_mm','move_mm',
     'landing_in_next_x_mm','landing_in_next_y_mm','proposed_old_margin_mm','proposed_next_margin_mm',
-    '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid','within_2um_of_limit','step_mm','delta_x_steps','delta_y_steps','datum_mode','datum_notes'
+    '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid','within_2um_of_limit','step_mm','delta_x_steps','delta_y_steps','datum_mode','datum_notes',
+    'ref_board','ref_kind','ref_key','ref_net','ref_side','ref_uid','ref_line','ref_distance_mm','ref_edge_mm','ref_overlap_mm'
   ];
   const body=report.rows.map(r=>{
     const a=r.action, mode=a?.mode??'none';
@@ -28,7 +29,9 @@ export function reviewCSV(report) {
       JSON.stringify(r.evidence?.hits.map(p=>p.line)??[]),r.evidence?.target?.uid,r.nearLimit?.join('|'),mm6(report.config.moveStepMm),
       a?.steps?.x??(report.config.moveStepMm&&mode==='keep'?0:''),
       a?.steps?.y??(report.config.moveStepMm&&mode==='keep'?0:''),
-      report.config.requireRoundHoles?'round_holes':'pad_centers',report.fit.datumNotes?.join(' ')];
+      report.config.requireRoundHoles?'round_holes':'pad_centers',report.fit.datumNotes?.join(' '),
+      r.reference?.board,r.reference?.kind,r.reference?.key,r.evidence?.reference?.net,r.evidence?.reference?.side,
+      r.reference?.uid,r.reference?.line,mm6(r.reference?.distanceMm),mm6(r.reference?.edgeMm),mm6(r.reference?.overlapMm)];
   });
   return csv([header,...body]);
 }
@@ -94,7 +97,17 @@ function padWitness(p) {
 export function packageReview(a,b,report) {
   const {contents,...verification}=verifyFixture(a,b,report);
   const old=new Map(a.pads.map(p=>[p.key,p])),next=new Map(b.pads.map(p=>[p.key,p]));
+  const vias=board=>new Map(board.vias.map(v=>[v.uid,v]));
+  const viaByBoard={old:vias(a),next:vias(b)};
+  function reference(ref){
+    if(ref.kind==='via'){
+      const v=viaByBoard[ref.board].get(ref.uid);
+      return v?{...v,key:'VIA',via:true,side:'both'}:null;
+    }
+    return padWitness((ref.board==='old'?old:next).get(ref.key));
+  }
   const rows=report.rows.map(row=>({...row,evidence:{
+    ...(row.reference?{reference:reference(row.reference)}:{}),
     source:padWitness(old.get(row.source)),
     hits:row.hits.map(key=>padWitness(next.get(key))).filter(Boolean),
     target:padWitness(next.get(row.action?.target))

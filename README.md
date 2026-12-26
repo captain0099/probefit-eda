@@ -113,6 +113,8 @@ node cli.mjs check examples/PF-Link/pcb/A_Base.epcb2 examples/bore-check/B_H2_10
 | --- | --- |
 | ![A 上共用点](docs/native/overlap-a.png) | ![E 上共用点](docs/native/overlap-e.png) |
 
+另看 [TP02 顶面与底面](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP02)。两版都叫 UART_RX，原方向却探不到新版焊盘。「核对来源与计算依据」会列出异面同网参考，可用 `--which reference` 回看。越界邻网、阻挡针尖的过孔也会留下相应的参考图元。一处参考只说明判定的部分依据，不代表建议目标。
+
 可选的 [`locate` 命令](docs/native/)会打开报告指定的 PCB，校对焊盘 ID、位置、网络和几何，选中后再读回选中项及视口。`--mark` 会替换当前标签页上的临时指示标记。请在专用副本的会话里运行。它不会下达布线或保存设计的指令。
 
 ## 换入自己的工程

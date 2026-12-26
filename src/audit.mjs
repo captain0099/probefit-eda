@@ -3,7 +3,7 @@ import { guard, distance, transform, inverse } from './registration.mjs';
 import { contact, movePad, commonPoint, landingWithin, EPS } from './geometry.mjs';
 import { allocate } from './pitch.mjs';
 import { gridLanding, stepBudget, stepGap } from './grid.mjs';
-import { classify, contactIndex, isolated, groupKey, indexNets } from './contacts.mjs';
+import { classify, contactIndex, isolated, obstruction, referenceFor, groupKey, indexNets } from './contacts.mjs';
 
 export const VERSION='0.3.0';
 
@@ -65,8 +65,13 @@ export function audit(a,b,plan,measured=null) {
     const {id,net,x,y,side,radius,needA,needB,src}=pin;
     const at=transform(fit,pin);
     const decision=classify(pin,at,newSpace,allowed,byNet);
-    const problem=pin.problem || (!isolated(oldSpace,src,pin,needA)?'原针包络内有其他网络、过孔或未确认的几何。':'');
-    if(problem){decision.status='REVIEW';decision.detail=problem;decision.hit=null;}
+    const obstacle=!pin.problem&&obstruction(oldSpace,src,pin,needA);
+    const problem=pin.problem||(obstacle?'原针包络内有其他网络、过孔或未确认的几何。':'');
+    if(problem){
+      decision.status='REVIEW';decision.detail=problem;decision.hit=null;
+      if(obstacle)decision.reference=referenceFor(obstacle,pin,needA,'old');
+      else delete decision.reference;
+    }
     const near=B.index.get(decision.nearest);
     const row={id,net,side,radius,needA,needB,x,y,at,source:src?.key??null,sourceLine:src?.line??null,
       sourceMargin:pin.margin,...decision,nearestLine:near?.line??null,action:null,note:'',candidates:0};
