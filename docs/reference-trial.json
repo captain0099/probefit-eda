@@ -1,0 +1,92 @@
+{
+  "scope": "Four-layer bare-board contact geometry only",
+  "samples": [
+    {
+      "name": "01-centers",
+      "toleranceMm": 0.05,
+      "source": "pcb",
+      "total": 514,
+      "status": {
+        "KEEP": 514
+      },
+      "leastOldMarginMm": 0.025006,
+      "dualVerified": true,
+      "exit": 0
+    },
+    {
+      "name": "02-replay",
+      "toleranceMm": 0.05,
+      "source": "csv",
+      "total": 514,
+      "status": {
+        "KEEP": 514
+      },
+      "leastOldMarginMm": 0.025006,
+      "dualVerified": true,
+      "exit": 0
+    },
+    {
+      "name": "03-thin",
+      "toleranceMm": 0.075,
+      "source": "pcb",
+      "total": 514,
+      "status": {
+        "KEEP": 514
+      },
+      "leastOldMarginMm": 0.000006,
+      "dualVerified": true,
+      "exit": 0
+    },
+    {
+      "name": "04-oversize",
+      "toleranceMm": 0.076,
+      "source": "pcb",
+      "total": 514,
+      "status": {
+        "KEEP": 2,
+        "REVIEW": 512
+      },
+      "leastOldMarginMm": -0.000994,
+      "dualVerified": false,
+      "exit": 3
+    },
+    {
+      "name": "05-native",
+      "toleranceMm": 0.05,
+      "source": "csv",
+      "total": 514,
+      "status": {
+        "KEEP": 514
+      },
+      "leastOldMarginMm": 0.02399,
+      "dualVerified": true,
+      "exit": 0
+    },
+    {
+      "name": "06-native-thin",
+      "toleranceMm": 0.075,
+      "source": "csv",
+      "total": 514,
+      "status": {
+        "KEEP": 2,
+        "REVIEW": 512
+      },
+      "leastOldMarginMm": -0.00101,
+      "dualVerified": false,
+      "exit": 3
+    },
+    {
+      "name": "07-flip",
+      "toleranceMm": 0.05,
+      "source": "csv",
+      "total": 514,
+      "status": {
+        "SIDE": 2,
+        "KEEP": 512
+      },
+      "leastOldMarginMm": 0.02399,
+      "dualVerified": false,
+      "exit": 3
+    }
+  ]
+}

@@ -8,7 +8,7 @@
 
 | 编号 | 立项目标和验收判据 | 实际观察 | 复核入口 | 结果 |
 | --- | --- | --- | --- | --- |
-| A1 | 读嘉立创 EDA 文件夹工程，核对单位、网络、方向和几何 | 5 份 PCB 共 179 个焊盘，与官方客户端 4.1.140 读回一致。另核对 295 个器件的四层工程及翻面副本 | [原生记录](../examples/PF-Link/evidence/readback.json) · [比对脚本](../tools/eda/compare.mjs) · [四层板](reference.md) · 视频 00:12 | 通过 |
+| A1 | 读嘉立创 EDA 文件夹工程，核对单位、网络、方向和几何 | 5 份 PCB 共 179 个焊盘，与官方客户端 4.1.140 读回一致。另核对 295 个器件的四层工程及翻面副本 | [原生记录](../examples/PF-Link/evidence/readback.json) · [比对脚本](../tools/eda/compare.mjs) · [四层板和 514 个裸板位置](reference.md) · 视频 00:12 | 通过 |
 | A2 | 旧版焊盘建表和导入针表都保留针号、网络与坐标 | 5 份原生测试点 CSV 共 79 点与源板相符。A 版两种建表方式得到相同逐针结果，另支持从板图限定候选 | [CSV 测试](../test/csv.test.mjs) · [针位测试](../test/audit.test.mjs) · 视频 00:23 | 通过 |
 | A3 | 刚体变换不能被误认成改版 | A → B 转 90° 并平移 (60.96, −25.40) mm，4 个基准无可见残差，16 根原位保留 | [示例](https://captain0099.github.io/probefit-eda/ProbeFit.html#frame) · [配准](../test/registration.test.mjs) · 视频 00:42 | 通过 |
 | A4 | 发现原位换网、偏位、换面和余量不足，提供依据 | A → C 的 TP03 预期 3V3，原位为 GND。TP01 偏位，TP02 换面，TP07 太小，TP09 余量不足 | [TP03](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP03) · [逐针测试](../test/audit.test.mjs) · [回到编辑器](native/) · 视频 00:51 | 通过 |
