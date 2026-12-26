@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="generator" content="ProbeFit 0.7.0">
+<meta name="generator" content="ProbeFit 0.8.0">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bKVf2kY3ajRip66x0T/J9/a5dR6FVW5T00HyTY3oiQA='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wSg2uqmh6WVsx0vEN8zEZlSgzhTsKPwvZ+aMJtypCcY='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
 <title>ProbeFit · 针位复核</title>
 <style id="skin">:root{
   color-scheme:light;
@@ -624,7 +624,7 @@ dialog.picking{width:min(1100px,96vw)}
     <section class="notice" id="notice" hidden></section>
     <div class="print-only" id="print-view"></div>
   </div>
-  <footer><span>ProbeFit  v0.7.0 <b>·</b> 嘉立创 EDA 专业版</span><span>仅作设计复核，实际开窗、治具干涉和电气接触仍须实测。</span></footer>
+  <footer><span>ProbeFit  v0.8.0 <b>·</b> 嘉立创 EDA 专业版</span><span>仅作设计复核，实际开窗、治具干涉和电气接触仍须实测。</span></footer>
 </main>
 <dialog id="dialog" aria-labelledby="dialog-title">
   <div class="dialog-head"><h2 id="dialog-title"></h2><button class="icon-btn" data-do="close" title="关闭" aria-label="关闭" data-icon="x"></button></div>
@@ -2159,7 +2159,7 @@ const { shortages }=PF.matching;
 const { gridLanding, stepBudget, stepGap }=PF.grid;
 const { classify, contactIndex, isolated, obstruction, referenceFor, groupKey, indexNets }=PF.contacts;
 
-const VERSION='0.7.0';
+const VERSION='0.8.0';
 
 // Only retry continuous moves whose best point conflicts with a stationary
 // needle. A discrete move already checks pitch inside its lattice search.
