@@ -386,3 +386,35 @@ dialog.picking{width:min(1100px,96vw)}
   .pick-panel .search input{height:29px}.pick-filters{margin:5px 0}
   .pick-row{padding:6px}.pick-filters select{height:28px}
 }
+
+.study-controls{display:grid;grid-template-columns:170px minmax(0,1fr) auto;align-items:end;gap:12px;margin:15px 0}
+#study-values{font-family:var(--mono)}
+.matrix{overflow:auto;max-height:clamp(210px,calc(90dvh - 380px),600px);border:1px solid var(--line);border-radius:9px;overscroll-behavior:contain}
+.matrix table{border-spacing:0;border-collapse:separate;margin:0;min-width:100%;text-align:center}
+.matrix thead{position:sticky;top:0;background:#e6f0ea;z-index:2}
+.matrix th,.matrix td{padding:3px;min-width:53px}
+.matrix th:first-child{position:sticky;left:0;text-align:left;padding:5px 9px;max-width:220px;min-width:154px;background:#f2f5f3;overflow:hidden;text-overflow:ellipsis;z-index:1}
+.matrix th:first-child small{color:#4d655b}
+.matrix thead button{min-width:42px;min-height:31px}.matrix thead button:hover{color:#117454;text-decoration:underline}
+.matrix .cell{width:100%;min-height:27px;border-radius:4px;font:550 12px "Microsoft YaHei",sans-serif}
+.cell.keep{color:#195e4e;background:#c7e4d9}
+.cell.common{color:#435c0f;background:#d7ee9b}
+.cell.new{color:#7e4709;background:#ffe2b2}
+.cell.none{color:#a22f29;background:#ffd0ca}
+.cell:hover,.cell:focus-visible{box-shadow:inset 0 0 0 2px #165a4b}
+.study-summary td{font-weight:bold}
+.study-summary td.muted{font-weight:400}
+.study-caption,.matrix-key{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px}
+.study-caption{justify-content:space-between;font-size:13px}.study-caption span{font-size:12px;color:#5e7169}
+.matrix-key{margin:10px 0;gap:14px}.matrix-key i{margin-right:6px}
+@media(max-width:795px){
+  .study-controls{grid-template-columns:1fr auto}.study-controls .field:nth-child(2){grid-row:2;grid-column:1/-1}
+  .row-actions button .ic{display:none}.row-actions .secondary{font-size:12px;padding-inline:7px}
+  .matrix th:first-child{min-width:77px;max-width:98px}.matrix th:first-child small{display:block;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:500px){
+  .row-actions .secondary{padding-inline:6px;font-size:11px;min-height:30px}
+  .case-select select{font-size:13px;padding-right:17px}
+  .row-actions #revert:not([hidden]){position:absolute;right:0;bottom:2px;background:var(--paper);font-size:11px}
+  .filenames{max-width:calc(100% - 64px)}
+}

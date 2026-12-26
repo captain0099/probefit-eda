@@ -12,6 +12,7 @@ const numberOr=(value,min=0,limit=1000)=>{
 };
 const sideNames={top:'顶面',bottom:'底面',both:'多层'};
 const icons={
+  chart:'<path d="M3 4v17h18M7 16v-5m5 5V6m5 10V9"/>',
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.9 2.9 0 1 1 4.4 2.5c-1.1.7-1.6 1-1.6 2.4m0 3h.01"/>',
   folder:'<path d="M3 19V5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v2M3 19l2.4-8H22l-2.5 8Z"/>',
   download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',

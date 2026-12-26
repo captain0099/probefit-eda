@@ -9,7 +9,7 @@ import { VERSION } from '../src/audit.mjs';
 // with node --test and makes the packaged HTML usable directly on file://.
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root),'utf8').replace(/\r\n/g,'\n');
-const modules=['registration','geometry','eda','csv','matching','pitch','plan','contacts','audit','exports'];
+const modules=['registration','geometry','eda','csv','matching','pitch','plan','contacts','audit','exports','study'];
 function packModule(name){
   const exports=[];
   const code=read('src/'+name+'.mjs')
@@ -28,7 +28,7 @@ export function samples(){
 
 export function render(state=null) {
   const js=["'use strict';","const PF=Object.create(null);",...modules.map(packModule),
-    ...['dom','drawing','picker','editor','app'].map(x=>read('web/'+x+'.js'))].join('\n');
+    ...['dom','drawing','picker','editor','study','app'].map(x=>read('web/'+x+'.js'))].join('\n');
   if(/<\/script/i.test(js))throw Error('Unexpected script terminator');
   const hash=createHash('sha256').update(js).digest('base64');
   const payload={schema:1,example:samples(),state};

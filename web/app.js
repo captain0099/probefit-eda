@@ -57,7 +57,7 @@ function compute(){
   }catch(e){
     report=null;currentError=e;renderError(e);return;
   }
-  $('open-save').disabled=false;$('workspace').hidden=false;$('error-panel').hidden=true;
+  $('open-save').disabled=false;$('study').disabled=false;$('workspace').hidden=false;$('error-panel').hidden=true;
   $('alignment').innerHTML=icon('crosshair')+report.fit.residuals.length+' 点 · 残差 '+fixed(report.fit.max,4)+' mm';
   let warnings=[...new Set([...boardA.warnings,...boardB.warnings])];
   if(report.allocation.truncated)warnings.push('针距冲突搜索达到上限。仅列出已复核的方案，可能还有其他可行分配。');
@@ -69,7 +69,7 @@ function compute(){
   updateSelection();renderVerification();
 }
 function renderError(e){
-  $('workspace').hidden=true;$('open-save').disabled=true;
+  $('workspace').hidden=true;$('open-save').disabled=true;$('study').disabled=true;
   for(const id of ['facts','rows','inspector','plot','verification','print-view'])$(id).replaceChildren();
   rowById=null;oldIndex=null;newIndex=null;selected=null;
   document.body.classList.remove('focus-map');
@@ -184,7 +184,7 @@ function setDialogFocus(){
   resetCamera();
 }
 const actions={
-  close:closeModal,open:openInput,config:openConfig,save:openExport,help:openHelp,
+  close:closeModal,open:openInput,config:openConfig,save:openExport,help:openHelp,study:openStudy,
   evidence:openDetails,alignment:openAlignment,threshold:openThreshold,
   zoomin:()=>zoomAt(1.4),zoomout:()=>zoomAt(1/1.4),fit:resetCamera,focus:setDialogFocus,
   silk:()=>{$('silk').setAttribute('aria-pressed',$('silk').getAttribute('aria-pressed')!=='true');requestMap();},

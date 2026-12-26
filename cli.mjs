@@ -10,6 +10,7 @@ import { guard, InputError } from './src/registration.mjs';
 import { modeNames, statusNames } from './src/contacts.mjs';
 import { datumSuggestions } from './src/plan.mjs';
 import { packageReview, padCSV, reviewCSV } from './src/exports.mjs';
+import { study, studyCSV, parameters } from './src/study.mjs';
 
 const usage=[
   'ProbeFit '+VERSION+'  针位复核  ·  嘉立创 EDA 专业版',
@@ -17,6 +18,9 @@ const usage=[
   '  node cli.mjs check <旧工程或 PCB> [新工程或 PCB] --plan 配置.json',
   '     [--from 旧板名] [--to 新板名] [--csv 实测针表] [--out 新目录]',
   '     [--pin 针号] [--gate unchanged|dual|coverage] [--json]',
+  '  node cli.mjs study <旧工程或 PCB> [新工程或 PCB] --plan 配置.json',
+  '     [--from 旧板名] [--to 新板名] [--csv 实测针表] [--out 新目录] [--json]',
+  '     --parameter toleranceMm|maxMoveMm|radiusMm|minPitchMm --values 0.05,0.10,0.16',
   '  node tools/demo.mjs',
   '',
   '支持 .eprj3 文件夹、工程索引和 .epcb2。未给出第二个工程时，在同一工程中选板。',
@@ -86,6 +90,18 @@ async function check([first,second],v) {
   guard(!v.gate||['unchanged','dual','coverage'].includes(v.gate),'ARGS','--gate 应为 unchanged、dual 或 coverage。');
   const a=loadBoard(first,v.from), b=loadBoard(second??first,v.to);
   const plan=loadJSON(v.plan), measured=v.csv?parseProbes(textFile(v.csv,4*1024*1024)):null;
+  if(v.parameter){
+    const result=study(a,b,plan,measured,v.parameter,v.values);
+    if(v.out)writeNew(v.out,{'study.csv':studyCSV(result),'study.json':pretty(result)});
+    const lines=[parameters[v.parameter]+' (mm)  |  原位  移后共用  仅新版  无建议  整套共针回读'];
+    for(const s of result.samples){
+      const {keep,common,new:only,none}=s.summary.modes;
+      lines.push([s.value,keep,common,only,none,s.verified?'通过':'未通过'].join('  /  ')+(s.truncated?'  搜索受限':''));
+    }
+    if(v.parameter==='radiusMm'&&result.fixedRadii)lines.push('其中 '+result.fixedRadii+' 根针使用 CSV 给定半径，不随默认半径改变。');
+    lines.push('判定、分配或目标有变化的针数  '+result.changes.filter(r=>r.changed).length);
+    return {code:0,data:result,text:lines.join('\n')};
+  }
   const {report,fixture}=packageReview(a,b,audit(a,b,plan,measured));
   const focus=v.pin?report.rows.find(r=>r.id===v.pin):null;
   guard(!v.pin||focus,'PIN_UNKNOWN','找不到针号 '+v.pin+'。');
@@ -107,14 +123,16 @@ export async function execute(args){
   if(!args.length||args.includes('--help')||args.includes('-h'))return {code:0,data:{usage},text:usage};
   if(args.length===1&&args[0]==='--version')return {code:0,data:{version:VERSION},text:VERSION};
   const [cmd,...rest]=args, options={json:{type:'boolean'}};
-  guard(['inspect','check'].includes(cmd),'ARGS','未知子命令。请运行 node cli.mjs --help。');
-  const keys=cmd==='inspect'?['board','out']:['from','to','plan','csv','out','gate','pin'];
+  guard(['inspect','check','study'].includes(cmd),'ARGS','未知子命令。请运行 node cli.mjs --help。');
+  const keys=cmd==='inspect'?['board','out']:['from','to','plan','csv','out',
+    ...(cmd==='study'?['parameter','values']:['gate','pin'])];
   for(const k of keys)options[k]={type:'string'};
   let positionals,values,tokens;
   try { ({positionals,values,tokens}=parseArgs({args:rest,options,allowPositionals:true,tokens:true})); }
   catch(e){ throw new InputError('ARGS',e.message); }
   const names=tokens.filter(t=>t.kind==='option').map(t=>t.name);
   guard(names.length===new Set(names).size&&Object.values(values).every(Boolean),'ARGS','参数不能重复或留空。');
+  if(cmd==='study')guard(values.parameter&&values.values,'ARGS','请指定 --parameter 和 --values。');
   guard(positionals.length>0&&positionals.length<=(cmd==='inspect'?1:2),'ARGS','工程路径数量有误。请运行 node cli.mjs --help。');
   const result=cmd==='inspect'?inspect(positionals[0],values):await check(positionals,values);
   if(values.out)result.text+='\n输出目录  '+resolve(values.out);
