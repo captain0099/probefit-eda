@@ -1,4 +1,4 @@
-# PowerShell 7. Read four CLI envelopes from the *sample project only*.
+# PowerShell 7.4+. Read CLI envelopes from the *sample project only*.
 # No automatic extraction of user-provided paths or zip entry names.
 [CmdletBinding()]
 param(
@@ -6,6 +6,7 @@ param(
   [Parameter(Mandatory)][string]$Minus3,
   [Parameter(Mandatory)][string]$Minus5,
   [Parameter(Mandatory)][string]$Corners,
+  [string]$Rotated=$Original,
   [Parameter(Mandatory)][string]$Destination
 )
 Set-StrictMode -Version Latest
@@ -23,6 +24,7 @@ $files=[ordered]@{}
 $cases=[ordered]@{}
 foreach($spec in @(
   @{id='A_Base';input=$Original;raw='A_Base';offset=2},
+  @{id='B_Frame';input=$Rotated;raw='B_Frame';offset=2},
   @{id='E_Overlap';input=$Original;raw='E_Overlap';offset=2},
   @{id='E_Minus3';input=$Minus3;raw='E_Overlap';offset=-3},
   @{id='E_Minus5';input=$Minus5;raw='E_Overlap';offset=-5},
@@ -31,20 +33,22 @@ foreach($spec in @(
   $name=$spec.id
   $label=$spec.raw
   $isA=$name -ceq 'A_Base'
+  $isB=$name -ceq 'B_Frame'
   $project=if($name -ceq $label){"PF-Link/pcb/$name.epcb2"}else{"mask-check/$name.epcb2"}
-  $uuid=if($isA){'b413972eeab5a6d4'}else{'762631c3ab894b2e'}
-  $px=if($isA){300}else{336}
+  $uuid=if($isA){'b413972eeab5a6d4'}elseif($isB){'851c7b47e7391891'}else{'762631c3ab894b2e'}
+  $px=if($isA){300}elseif($isB){1220}else{336}
+  $py=if($isB){-700}else{1180}
   $source=Get-Item -LiteralPath $spec.input
   if($source.PSIsContainer -or $source.Length -gt 8MB){ throw 'Expected a small CLI result file.' }
   $j=Get-Content -Raw -LiteralPath $source.FullName -Encoding utf8 | ConvertFrom-Json -Depth 40
-  if($j.ok -ne $true -or $j.value.version -cne '4.1.140' -or $j.value.data.Count -ne 2){
+  if($j.ok -ne $true -or $j.value.version -cne '4.1.140' -or $j.value.data.Count -notin @(2,3)){
     throw 'Unexpected CLI result, editor or document count.'
   }
   $matchesByName=@($j.value.data|Where-Object { $_.board -ceq $label -and $_.uuid -ceq $uuid })
   if($matchesByName.Count -ne 1){ throw 'Wrong document.' }
   $b=$matchesByName[0]
   if($b.drc.state -cne 'passed' -or $b.drc.failed -ne 0 -or $b.drc.count -ne 0 -or
-     $b.tp01.net -cne 'UART_TX' -or $b.tp01.x -ne $px -or $b.tp01.y -ne 1180 -or
+     $b.tp01.net -cne 'UART_TX' -or $b.tp01.x -ne $px -or $b.tp01.y -ne $py -or
      $b.tp01.expansion.topSolderMask -ne $spec.offset){ throw "Unexpected state in $name." }
   $csv=[IO.File]::ReadAllText((Join-Path $base "PF-Link/evidence/$label.csv"),$utf8)
   if($csv -cne $b.csv){ throw "Test point CSV changed in $name." }

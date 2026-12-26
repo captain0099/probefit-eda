@@ -9,7 +9,7 @@ if(!project||!await eda.dmt_Project.waitForReady(project.uuid,30000))throw Error
 const boards=await eda.dmt_Pcb.getAllPcbsInfo();
 if(boards.map(b=>b.name).sort().join(',')!=='A_Base,B_Frame,C_ECO,D_Datum,E_Overlap')
   throw Error('Expected the original five PF-Link board documents');
-const wanted=[["A_Base","b413972eeab5a6d4"],["E_Overlap","762631c3ab894b2e"]];
+const wanted=[["A_Base","b413972eeab5a6d4"],["B_Frame","851c7b47e7391891"],["E_Overlap","762631c3ab894b2e"]];
 const data=[];
 for(const [name,id] of wanted){
   const selected=boards.find(b=>b.name===name&&b.uuid===id);
@@ -18,7 +18,7 @@ for(const [name,id] of wanted){
   if(!tab||!await eda.dmt_EditorControl.activateDocument(tab)||!await eda.dmt_EditorControl.waitForDocumentReady(tab,30000))
     throw Error('No active sample PCB');
   const pads=await eda.pcb_PrimitivePad.getAll();
-  if(pads.length!==36||!pads.some(p=>p.getState_PadNumber()==='TP01'&&p.getState_X()===(name==='A_Base'?300:336)))
+  if(pads.length!==36||!pads.some(p=>p.getState_PadNumber()==='TP01'&&p.getState_X()===(name==='A_Base'?300:name==='B_Frame'?1220:336)))
     throw Error('Wrong test coupon');
   const pin=pads.find(p=>p.getState_PadNumber()==='TP01');
   const expansion=pin.getState_SolderMaskAndPasteMaskExpansion();

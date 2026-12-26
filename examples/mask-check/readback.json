@@ -25,6 +25,30 @@
         "FlyingProbeTesting.json": "be2ec457ddf80d5a1f488a99fdbbce52a3dbd67718d007ca865af886af10521a"
       }
     },
+    "B_Frame": {
+      "pcb": "PF-Link/pcb/B_Frame.epcb2",
+      "pcbSha256": "9571c5580cd26056bec85a4212acb9ddb59d7eb35929b8d2f8fa9135f6200b55",
+      "pcbUuid": "851c7b47e7391891",
+      "editor": "4.1.140",
+      "halfOffline": true,
+      "drc": {
+        "state": "passed",
+        "failed": 0,
+        "count": 0
+      },
+      "tp01ExpansionMil": 2,
+      "csv": "PF-Link/evidence/B_Frame.csv",
+      "csvTextSha256": "c363458f8bd0b8aacbad5bfed2c42c09617bd033348f3eaa70097eead4406c17",
+      "archiveBytes": 30274,
+      "archiveSha256": "36a5af1f19a7b8b32b40ca89bc29d54a274bb8d324fe484fec8f7dd4d15561f2",
+      "members": {
+        "Gerber_TopLayer.GTL": "55a94b6e27fb63f2ea8badcb12d55085d8edcd7bbf500263cb56518e4d67dea0",
+        "Gerber_BottomLayer.GBL": "75ca5b555bf8e32c1a3d2c387ec2677ff09a6d69b88792b0d7b8f7789916af28",
+        "Gerber_TopSolderMaskLayer.GTS": "c507f3167d8484c3932125455b29f87265bab820d58e8b4d5bed85dc297090b6",
+        "Gerber_BottomSolderMaskLayer.GBS": "7b4dc38819ade7c26f9eb47f22f8d59bd5a1a41a6137a138be6ffda911867f09",
+        "FlyingProbeTesting.json": "172dc8aa0fff53c6b832a50b46756e9b2a28bb5cdf19e851f62c4fdcfc76bf20"
+      }
+    },
     "E_Overlap": {
       "pcb": "PF-Link/pcb/E_Overlap.epcb2",
       "pcbSha256": "dbd1c1f6f469a8e7289d99d8092a8dbc77e063a2728d1addcee1e17e8a1fb2cb",

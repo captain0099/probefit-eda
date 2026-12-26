@@ -8,6 +8,31 @@ E 版的 TP01 从头到尾都在 (336, 1180) mil，网络始终是 UART_TX，直
 | [只改这一处](E_Minus3.epcb2) · [开窗](E_Minus3/Gerber_TopSolderMaskLayer.GTS) | −3 mil | 1.4732 mm | −0.0206 mm |
 | [再缩 2 mil](E_Minus5.epcb2) · [开窗](E_Minus5/Gerber_TopSolderMaskLayer.GTS) | −5 mil | 1.3716 mm | −0.0714 mm |
 
+## 在命令行核对
+
+在源码根目录运行，不需要编辑器或联网。第一条使用正确的 A、E 资料，输出 16/16，最小余量 0.0556 mm。第二条保留原设计和针表，把实际开窗换成每侧内缩 3 mil，退出 3，只报 TP01。第三条用改过的板图重新求解，16/16，最小余量 0.0175 mm。第四条读内缩 5 mil 的板图，只有 15/16 可以共用，退出 2，无法对整表做制板核对。
+
+```sh
+node tools/check-cam.mjs examples/PF-Link --from A_Base --to E_Overlap --plan examples/plan.json --cam-a examples/mask-check/A_Base --cam-b examples/mask-check/E_Overlap
+node tools/check-cam.mjs examples/PF-Link --from A_Base --to E_Overlap --plan examples/plan.json --cam-a examples/mask-check/A_Base --cam-b examples/mask-check/E_Minus3
+node tools/check-cam.mjs examples/PF-Link/pcb/A_Base.epcb2 examples/mask-check/E_Minus3.epcb2 --plan examples/plan.json --cam-a examples/mask-check/A_Base --cam-b examples/mask-check/E_Minus3
+node tools/check-cam.mjs examples/PF-Link/pcb/A_Base.epcb2 examples/mask-check/E_Minus5.epcb2 --plan examples/plan.json --cam-a examples/mask-check/A_Base --cam-b examples/mask-check/E_Minus5
+```
+
+换成自己的文件时，`--csv` 指向原始针表。省略时从旧板选点建表。`--cam-a` 和 `--cam-b` 指向两份已解压的导出目录，各自应含同一批的四张图层和飞针表。使用 `--json` 看逐针数据，或 `--out 核对.json` 写入新文件。结果含板图、制板文件和原始针表的校验值，可能涉及设计细节，注意保密。
+
+再试一个方向。把第一条命令中的两个 E_Overlap 均改为 B_Frame。B 版整体旋转 90° 并平移，TP01 的 Y 变成 −17.78 mm。在[顶铜](B_Frame/Gerber_TopLayer.GTL)中搜索 `X3098800Y-1778000`。16 根针都应匹配，最小余量 0.462 mm。
+
+## 这项检查能说明什么
+
+[复算器](../../src/artwork.mjs)先用两版设计和原任务重新生成完整针表，读取已序列化的坐标和半径。在旧板直接核对，在新版先做刚体变换，并在半径和位置公差之外加上最大配准残差。它不会根据图层重新找一个较近的点来代替原指定落点。
+
+每处都要求飞针表在同面、同一中心有唯一对应项，核对编号、TP 类型、网络、孔、形状、尺寸和角度。铜层与阻焊层各需一处独立的焊盘闪绘。按实际孔径还原边界，分别算到边缘的有符号距离，再减去所需半径。正数表示仍有余量，负数表示越界。另检查所需圆盘是否碰到其他同面铜焊盘。即使余量为正，整圈轮廓与设计不符也会报差异。中心与轮廓比对允许 0.00001 mm 导出舍入误差，不把它加到接触余量上。
+
+[图层读取器](../../src/gerber.mjs)只识别已验证的嘉立创专业版 4.1.140 一键导出子集。输入须为独立、单面、无孔、有编号和显式阻焊扩展的 TEST 焊盘。铜面采用圆、矩形、旋转矩形、胶囊或圆角矩形的正向闪绘。仅认样本中的三种准确宏定义，不运行宏表达式。直线走线不能扩大允许落针范围。铺铜、任意区域、负片切换、其他宏、额外变换、重复同心闪绘或不完整文件都会停止。每个文件最多 1 MiB、每层最多 8192 个焊盘、飞针表最多 16000 行。
+
+这是对指定焊盘与开窗的局部交叉核对。它不检查钻带、阻焊桥、开短路、完整板框、拼板、周边器件高度和实际工差，也无法证明几份文件确实来自同一批导出。不能替代完整的 CAM 审核或治具实测。[测试](../../test/artwork.test.mjs)包含错网、错面、微小负余量、过时的宽开窗、未使用孔径和未知绘图命令。
+
 ## 手工复算
 
 在上表的 GTS 中找 `G01X853440Y2997200D03*`，沿用上方选中的 D 码，再查相应的 `%ADD`。本组导出为绝对毫米坐标，整数部分四位、小数五位，省略前导零。按[嘉立创导出接口](https://prodocs.lceda.cn/cn/api/reference/pro-api.pcb_manufacturedata.getgerberfile.html)默认的一键制板格式读取。此处 GTS、GBS 图形表示开窗，参见 [Ucamco Gerber 规范 2024.05 `5.6.4](https://www.ucamco.com/files/downloads/file_en/456/gerber-layer-format-specification-revision-2024-05_en.pdf)。这里不按文件后缀推断其他厂商或任意极性的含义。

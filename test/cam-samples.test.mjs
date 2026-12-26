@@ -9,7 +9,7 @@ const {cases}=JSON.parse(mask('readback.json'));
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 
 test('native sample manifest binds every board and test-point CSV to its five raw export members',()=>{
-  assert.deepEqual(Object.keys(cases),['A_Base','E_Overlap','E_Minus3','E_Minus5','E_Corners']);
+  assert.deepEqual(Object.keys(cases),['A_Base','B_Frame','E_Overlap','E_Minus3','E_Minus5','E_Corners']);
   for(const [name,info] of Object.entries(cases)){
     assert.equal(digest(read(info.pcb)),info.pcbSha256);
     assert.equal(digest(read(info.csv)),info.csvTextSha256);
