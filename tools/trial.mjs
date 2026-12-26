@@ -19,7 +19,7 @@ function guide(){
   if(tasks?.length!==10)throw Error('Expected ten exercises');
   // Omit the links to web-only appendices. The entire exercise works
   // on file://, with no HTTP references or executable guide content.
-  const cards=tasks.join('\n').replace(/<a href="@@docs@@[^"]+">[^<]*<\/a>/g,'');
+  const cards=tasks.join('\n').replace(/<a href="(?:@@docs@@[^"]+|#opening)">[^<]*<\/a>/g,'');
   const text=read('site/trial.html').replace('@@version@@',VERSION)
     .replace('@@css@@',()=>read('site/style.css')).replace('@@cards@@',()=>cards);
   if(text.includes('@@')||/<script|(?:href|src)="(?:https?:|\/\/)/i.test(text))throw Error('Offline guide is incomplete');

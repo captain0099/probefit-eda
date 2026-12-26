@@ -1,5 +1,7 @@
 # 针表没变，开窗变了
 
+[看 62 秒普通话演示](https://captain0099.github.io/probefit-eda/#opening)　·　[在浏览器里重算](https://captain0099.github.io/probefit-eda/ProbeFit.html#mask)　·　[下载中文字幕](https://captain0099.github.io/probefit-eda/ProbeFit-mask.zh-CN.srt)
+
 E 版的 TP01 从头到尾都在 (336, 1180) mil，网络始终是 UART_TX，直径 64 mil。取三份独立的工程副本，只改这颗焊盘的顶层阻焊扩展。嘉立创 EDA 专业版 4.1.140 的 DRC 都是零项，原生测试点 CSV 文本与[基准](../PF-Link/evidence/E_Overlap.csv)完全相同，三份 FlyingProbeTesting.json 也逐字节相同。把针落在旧方案的坐标时，结果却有差别。
 
 | 新版输入 | TP01 每边扩展 | 导出开窗直径 | 共针 X 仍为 8.0772 mm 时，新版阻焊余量 |

@@ -9,7 +9,7 @@ import { parseProbes } from '../src/csv.mjs';
 
 test('the offline guide links to ten cases and loads nothing from the network',()=>{
   const files=trialFiles(),guide=files['START.html'];
-  assert.doesNotMatch(guide,/<script|<iframe|<object|<base|src=|@@|https?:\/\//i);
+  assert.doesNotMatch(guide,/<script|<iframe|<object|<base|src=|@@|href="#opening"|https?:\/\//i);
   assert.equal(guide.match(/<article>/g).length,10);
   for(const match of guide.matchAll(/href="([^"]+)"/g)){
     const target=match[1].split('#')[0];

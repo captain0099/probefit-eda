@@ -70,6 +70,35 @@
       <summary>查看视频文字稿</summary>
       <div class="text-track">@@transcript@@</div>
     </details>
+    <details id="opening">
+      <summary><span class="duration">01:02</span> 开窗实验　旧针位还能用吗？</summary>
+      <div class="opening-content">
+        <div>
+          <div class="film">
+            <video id="mask-film" data-poster="mask-poster.webp" controls playsinline preload="none" width="1280" height="720" aria-label="开窗实验，一分零二秒普通话演示，画面带中文字幕">
+              <source src="ProbeFit-mask-web.mp4" type="video/mp4">
+              <a href="ProbeFit-mask.mp4">打开开窗实验 MP4</a>
+            </video>
+            <button id="play-mask" type="button" aria-label="播放开窗实验" hidden><svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 5 27 16 9 27Z"/></svg></button>
+          </div>
+          <div class="film-info">
+            <span>普通话合成旁白　·　中文字幕</span>
+            <div><a href="ProbeFit-mask.zh-CN.srt" download>下载字幕</a><a href="ProbeFit-mask.mp4" download>下载 1080p 视频 ↓</a></div>
+          </div>
+          <p id="mask-error" hidden>播放器未能载入。请<a href="ProbeFit-mask.mp4">打开 MP4</a>，或展开下方文字稿。</p>
+        </div>
+        <div class="opening-notes">
+          <h2>TP01 的开窗小了一圈</h2>
+          <p>三张板图只改了阻焊扩展。设成 −3 mil，算上定位公差，探测范围会超出开窗 20.6 μm。向右挪 38.1 μm 还能共用。改成 −5 mil 后，两版就没有共同落点了。</p>
+          <p>焊盘分层与探针接触是三维示意。数值来自嘉立创 EDA 导出的文件和工具实录，尚未打样。</p>
+          <a class="primary" href="ProbeFit.html#mask">亲手重算 ↗</a>
+          <a class="opening-source" href="@@docs@@/examples/mask-check/README.md">核对制板文件 ↗</a>
+        </div>
+      </div>
+      <details class="mask-script"><summary>查看开窗实验文字稿</summary>
+        <div class="text-track">@@openingTranscript@@</div>
+      </details>
+    </details>
   </div>
 </section>
 <section class="wrap tasks" id="try" aria-labelledby="try-title">
@@ -148,7 +177,7 @@
     <span class="num">10</span>
     <div><h3>针表一字没改，为什么这根针要右移？</h3>
       <p>TP01 的铜面没变。看 −3 mil 时红色的月牙，再点“按新版板图重算”。试试每侧再缩 2 mil。</p>
-      <details><summary>查看预期结果</summary><p>原位置的探测范围越过开窗 20.6 μm。右移 38.1 μm 后，两版各留 17.5 μm。改成 −5 mil，两版可用区间相隔 15.8 μm，缺一根，无法交出完整共针表。<a href="@@docs@@/examples/mask-check/README.md">对照嘉立创原始制板文件</a></p></details>
+      <details><summary>查看预期结果</summary><p>原位置的探测范围越过开窗 20.6 μm。右移 38.1 μm 后，两版各留 17.5 μm。改成 −5 mil，两版可用区间相隔 15.8 μm，缺一根，无法交出完整共针表。<a href="#opening">看 62 秒开窗实验</a>　<a href="@@docs@@/examples/mask-check/README.md">对照嘉立创原始制板文件</a></p></details>
     </div><a class="go" href="ProbeFit.html#mask">打开示例 ↗</a>
   </article>
   <section class="limits" aria-label="使用边界">

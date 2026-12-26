@@ -60,7 +60,7 @@ test('caption times cover the entire talk without gaps or overlaps',()=>{
     cursor=time(b);
   }
   assert.equal(cursor,148);
-  assert.equal(files['index.html'].match(/<p><time>/g).length,cues.length);
+  assert.equal(files['index.html'].split('<details id="opening">')[0].match(/<p><time>/g).length,cues.length);
 });
 
 test('reviewing an item displays the actual selected intent and solver count for every model',()=>{
@@ -104,4 +104,46 @@ test('the phrasing exercise keeps all 32 questions and every before/after answer
   assert.deepEqual(measured.map(m=>m.slice(1)),rows.map(r=>[r.a.answers,r.b.answers,r.model]));
   assert.ok(html.includes('47 次由错变对，7 次由对变错'));
   assert.doesNotMatch(webFiles()['player.js'],/\b(fetch|WebSocket|XMLHttpRequest|localStorage|sessionStorage)\b/);
+});
+
+
+test('the additional CAM walkthrough has separate captions, a direct link and no eager poster request',()=>{
+  const files=webFiles(),html=files['index.html'];
+  assert.match(html,/<details id="opening">/);
+  assert.match(html,/href="#opening"/);
+  assert.match(html,/src="ProbeFit-mask-web\.mp4"/);
+  assert.match(html,/href="ProbeFit-mask\.mp4" download/);
+  const video=html.match(/<video id="mask-film"[^>]+>/)[0];
+  assert.match(video,/preload="none"/);
+  assert.doesNotMatch(video,/\sposter=|\sautoplay/);
+  assert.match(video,/data-poster="mask-poster.webp"/);
+  assert.match(html,/href="ProbeFit-mask\.zh-CN\.srt" download/);
+  const body=files['ProbeFit-mask.zh-CN.vtt'].trim().split('\n\n').slice(1);
+  const text=html.split('<details id="opening">')[1].split('</section>')[0];
+  assert.equal(body.length,18);
+  assert.equal(text.match(/<p><time>/g).length,body.length);
+  const seconds=t=>t.split(':').reduce((r,n)=>r*60+Number(n),0);
+  let end=0;
+  for(const [i,cue] of body.entries()){
+    const [number,range,line]=cue.split('\n');
+    const [a,b]=range.split(' --> ').map(seconds);
+    assert.equal(Number(number),i+1);
+    assert.ok(a>=end && a<b && b<=62);
+    assert.ok(text.includes(line));
+    assert.ok(files['ProbeFit-mask.zh-CN.srt'].includes(range.replaceAll('.',',')));
+    end=b;
+  }
+  assert.ok(end>60);
+});
+
+test('mobile and clickable caption ranges match both exported VTT tracks down to the millisecond',()=>{
+  const files=webFiles();
+  const seconds=t=>t.split(':').reduce((s,v)=>60*s+Number(v),0);
+  const times=[...files['index.html'].matchAll(/data-begin="([0-9.]+)" data-end="([0-9.]+)"/g)]
+    .map(([,a,b])=>[Number(a),Number(b)]);
+  const expected=['ProbeFit','ProbeFit-mask'].flatMap(prefix=>
+    [...files[prefix+'.zh-CN.vtt'].matchAll(/^([0-9:.]+) --> ([0-9:.]+)$/gm)].map(([,a,b])=>[seconds(a),seconds(b)]));
+  assert.deepEqual(times,expected);
+  assert.match(files['player.js'],/video.currentTime=cue.start/);
+  assert.match(files['style.css'],/\.mobile-caption/);
 });

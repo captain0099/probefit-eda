@@ -14,6 +14,9 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const read=name=>readFileSync(join(root,'site',name),'utf8').replace(/\r\n/g,'\n');
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const media={
+  'mask-poster.webp':'4c75bb656787fce33c58b20f86572b0c824f3191ac61e0783e2cfb2ba9a308f6',
+  'ProbeFit-mask-web.mp4':'56b80abbf81a6cd888d3d8824160b8a9f454a50f81e6d47410a83342dfb155f8',
+  'ProbeFit-mask.mp4':'eb145994b6bc13248949d41913b0a9b5ae5890d569ebe676501b1152c7b57766',
   'ProbeFit-demo.mp4':'c61ee21fdc5f94fccc8114de7b5832090374bf346784fd4e7a1aa46558f96c31',
   'ProbeFit-web.mp4':'80df92b5dd58d6d198c84b33d84837475d21f31a72295887853dd1bd60f7f7a4',
   'poster-1024.webp':'59aae78dda9e268d085e9578aef447b3fd9e3fe52497ce5d01f953a0a5bbc628',
@@ -82,17 +85,25 @@ function measuredModels(branch){
     }).join('')+'</tbody></table></div>';
 }
 
-export function webFiles(branch='prototype'){
-  if(!['main','prototype'].includes(branch))throw Error('Unknown source branch');
-  const vtt=read('demo.zh-CN.vtt');
+function subtitles(file){
+  const vtt=read(file);
   const body=vtt.split('\n\n').slice(1).filter(s=>s.trim());
   const transcript=body.map(s=>{
     const [,range,...lines]=s.trim().split('\n');
-    if(!/^00:\d\d:\d\d\.\d{3} --> /.test(range)||!lines.length)throw Error('Invalid VTT cue');
-    return '<p><time>'+range.slice(3,8)+'</time>'+esc(lines.join(' '))+'</p>';
+    if(!/^00:\d\d:\d\d\.\d{3} --> 00:\d\d:\d\d\.\d{3}$/.test(range)||!lines.length)throw Error('Invalid VTT cue');
+    const [start,end]=range.split(' --> ').map(t=>t.split(':').reduce((n,v)=>60*n+Number(v),0));
+    return '<p><time>'+range.slice(3,8)+'</time><span data-begin="'+start+'" data-end="'+end+'">'+esc(lines.join(' '))+'</span></p>';
   }).join('\n');
+  const srt='\ufeff'+body.join('\n\n').replaceAll(/(\d\d:\d\d:\d\d)\./g,'$1,');
+  return {vtt,transcript,srt};
+}
+
+export function webFiles(branch='prototype'){
+  if(!['main','prototype'].includes(branch))throw Error('Unknown source branch');
+  const {vtt,transcript,srt}=subtitles('demo.zh-CN.vtt');
+  const clip=subtitles('mask.zh-CN.vtt');
   const app=render(),zip=trialZip(app);
-  const fields={transcript,phrasing:phrasingCard(),modelTests:measuredModels(branch),trialSize:Math.ceil(zip.length/1024),version:VERSION,stage:branch==='main'?'作品演示':'原型演示',
+  const fields={transcript,openingTranscript:clip.transcript,phrasing:phrasingCard(),modelTests:measuredModels(branch),trialSize:Math.ceil(zip.length/1024),version:VERSION,stage:branch==='main'?'作品演示':'原型演示',
     source:repo+'/tree/'+branch,docs:repo+'/blob/'+branch};
   const html=read('index.html').replace(/@@(\w+)@@/g,(_,key)=>{
     if(!Object.hasOwn(fields,key))throw Error('Unknown field '+key);
@@ -100,7 +111,7 @@ export function webFiles(branch='prototype'){
   });
   return { 'index.html':html,'style.css':read('style.css'),'player.js':read('player.js'),'mark.svg':read('mark.svg'),
     'ProbeFit.html':app,'ProbeFit-trial.zip':zip,'ProbeFit.zh-CN.vtt':vtt,
-    'ProbeFit.zh-CN.srt':'\ufeff'+body.join('\n\n').replaceAll(/(\d\d:\d\d:\d\d)\./g,'$1,'),
+    'ProbeFit.zh-CN.srt':srt,'ProbeFit-mask.zh-CN.vtt':clip.vtt,'ProbeFit-mask.zh-CN.srt':clip.srt,
     '.nojekyll':'','.gitattributes':'* text=auto eol=lf\n*.jpg binary\n*.webp binary\n*.mp4 binary\n*.zip binary\n' };
 }
 
