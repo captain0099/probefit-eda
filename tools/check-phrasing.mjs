@@ -10,24 +10,33 @@ import { VERSION } from '../src/audit.mjs';
 import { classifyQuestion,modelFiles,choices,questionPrompt } from '../src/question.mjs';
 import { digestFile } from './question-trial.mjs';
 
-const suite=readFileSync(new URL('../examples/phrasing.json',import.meta.url));
+const names=Object.freeze({development:'phrasing',operator:'operator-scenarios'});
+function inputs(key){
+  if(!Object.hasOwn(names,key))throw Error('Expected --suite development or --suite operator');
+  const suite=readFileSync(new URL('../examples/'+names[key]+'.json',import.meta.url));
+  const {cases}=JSON.parse(suite);
+  return {suite,cases};
+}
 const digest=value=>createHash('sha256').update(value).digest('hex');
-const {cases}=JSON.parse(suite);
-export function checkPhrasing(answers){
+export function checkPhrasing(answers,key='development'){
+  const {cases}=inputs(key);
   if(typeof answers!=='string'||answers.length!==cases.length||/[^ABCD?]/.test(answers))
     throw Error('Expected one model choice or ? per example');
   const missed=cases.filter((q,i)=>choices[answers[i]]!==q.mode).map(q=>q.id);
   return {correct:cases.length-missed.length,total:cases.length,missed};
 }
-export function inputHashes(){
+export function inputHashes(key='development'){
+  const {cases,suite}=inputs(key);
   return {suiteSha256:digest(suite),promptsSha256:digest(JSON.stringify(cases.map(q=>questionPrompt(q.question))))};
 }
 async function run(){
-  const {values}=parseArgs({options:{runner:{type:'string'},model:{type:'string'},out:{type:'string'}}});
+  const {values}=parseArgs({options:{runner:{type:'string'},model:{type:'string'},out:{type:'string'},
+    suite:{type:'string',default:'development'}}});
+  const {cases}=inputs(values.suite);
   if(!values.out?.endsWith('.json')||existsSync(values.out))
-    throw Error('node tools/check-phrasing.mjs --runner <llama-completion> --model <model.gguf> --out <new.json>');
+    throw Error('node tools/check-phrasing.mjs --runner <llama-completion> --model <model.gguf> --out <new.json> [--suite operator]');
   const {bin,weights}=modelFiles(values.runner,values.model);
-  const result={version:VERSION,started:new Date().toISOString(),node,...inputHashes(),
+  const result={version:VERSION,started:new Date().toISOString(),node,...inputHashes(values.suite),
     engineSha256:await digestFile(bin),modelSha256:await digestFile(weights)};
   let answers='';
   for(const {question} of cases){
@@ -37,7 +46,7 @@ async function run(){
       answers+='?';
     }
   }
-  Object.assign(result,{answers,...checkPhrasing(answers),finished:new Date().toISOString()});
+  Object.assign(result,{answers,...checkPhrasing(answers,values.suite),finished:new Date().toISOString()});
   writeFileSync(values.out,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
   console.log(VERSION,answers,result.correct+'/'+result.total,'missed',result.missed.join(' '));
   if(answers.includes('?'))process.exitCode=3;
