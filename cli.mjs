@@ -19,6 +19,9 @@ const usage=[
   '  node cli.mjs check <旧工程或 PCB> [新工程或 PCB] --plan 配置.json',
   '     [--from 旧板名] [--to 新板名] [--csv 实测针表] [--out 新目录]',
   '     [--pin 针号] [--gate unchanged|dual|coverage] [--json|--brief]',
+  '  node cli.mjs ask <旧工程或 PCB> [新工程或 PCB] --plan 配置.json --question 一行问题',
+  '     --runner 本机llama-completion路径 --model 本机GGUF路径 [--from 旧板名] [--to 新板名] [--csv 针表] [--pin 针号] [--json]',
+  '     ask 只读，模型只选阅读重点。退出 0 表示完成问答。脚本判定请使用 check --gate。',
   '  node cli.mjs study <旧工程或 PCB> [新工程或 PCB] --plan 配置.json',
   '     [--from 旧板名] [--to 新板名] [--csv 实测针表] [--out 新目录] [--json|--brief]',
   '     --parameter toleranceMm|maxMoveMm|radiusMm|minPitchMm|moveStepMm --values 0.05,0.10,0.16',
@@ -119,7 +122,7 @@ function printCheck(r,focus,passed,gate) {
   return lines.join('\n');
 }
 
-async function check([first,second],v) {
+async function check([first,second],v,asking=false,onInference) {
   guard(v.plan,'ARGS','请提供 --plan 配置文件。');
   guard(!v.gate||['unchanged','dual','coverage'].includes(v.gate),'ARGS','--gate 应为 unchanged、dual 或 coverage。');
   const a=loadBoard(first,v.from), b=loadBoard(second??first,v.to);
@@ -141,6 +144,11 @@ async function check([first,second],v) {
   const {report,fixture}=packageReview(a,b,audit(a,b,plan,measured));
   const focus=v.pin?report.rows.find(r=>r.id===v.pin):null;
   guard(!v.pin||focus,'PIN_UNKNOWN','找不到针号 '+v.pin+'。');
+  if(asking){
+    const { classifyQuestion,explainChoice }=await import('./src/question.mjs');
+    const choice=await classifyQuestion(v.question,v.runner,v.model,onInference);
+    return explainChoice(checkBrief(report,focus),choice,report.rows);
+  }
   const {summary:s}=report;
   const passed=!v.gate||{unchanged:s.unchanged,dual:report.verification.ok,coverage:s.covered===s.total}[v.gate];
   if(v.gate)report.gate={name:v.gate,passed};
@@ -155,12 +163,13 @@ async function check([first,second],v) {
   return {code:passed?0:3,data:v.brief?checkBrief(report,focus):report,text:printCheck(report,focus,passed,v.gate)};
 }
 
-export async function execute(args){
+export async function execute(args,{onInference}={}){
   if(!args.length||args.includes('--help')||args.includes('-h'))return {code:0,data:{usage},text:usage};
   if(args.length===1&&args[0]==='--version')return {code:0,data:{version:VERSION},text:VERSION};
   const [cmd,...rest]=args, options={json:{type:'boolean'}};
-  guard(['inspect','check','study','locate'].includes(cmd),'ARGS','未知子命令。请运行 node cli.mjs --help。');
-  const keys=cmd==='locate'?['editor','session','which','pad','pin']:cmd==='inspect'?['board','out']:['from','to','plan','csv','out',
+  guard(['inspect','check','study','locate','ask'].includes(cmd),'ARGS','未知子命令。请运行 node cli.mjs --help。');
+  const keys=cmd==='locate'?['editor','session','which','pad','pin']:cmd==='inspect'?['board','out']:
+    cmd==='ask'?['from','to','plan','csv','pin','question','runner','model']:['from','to','plan','csv','out',
     ...(cmd==='study'?['parameter','values']:['gate','pin'])];
   for(const k of keys)options[k]={type:'string'};
   if(cmd==='locate')options.mark={type:'boolean'};
@@ -176,9 +185,10 @@ export async function execute(args){
     const {locate}=await import('./src/locate.mjs');
     return locate(positionals[0],values);
   }
+  if(cmd==='ask')guard(values.runner&&values.model&&values.question,'ARGS','问答需要 --question、--runner 和 --model。');
   if(cmd==='study')guard(values.parameter&&values.values,'ARGS','请指定 --parameter 和 --values。');
   guard(positionals.length>0&&positionals.length<=(cmd==='inspect'?1:2),'ARGS','工程路径数量有误。请运行 node cli.mjs --help。');
-  const result=cmd==='inspect'?inspect(positionals[0],values):await check(positionals,values);
+  const result=cmd==='inspect'?inspect(positionals[0],values):await check(positionals,values,cmd==='ask',onInference);
   if(values.out)result.text+='\n输出目录  '+resolve(values.out);
   return result;
 }
