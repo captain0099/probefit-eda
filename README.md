@@ -2,7 +2,7 @@
 
 **板子改版后，旧针床还能用吗？如果两版要混测，针该往哪儿移？**
 
-[看 2 分 28 秒普通话演示](https://captain0099.github.io/probefit-eda/)　·　[打开工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)　·　[做七项试用任务](https://captain0099.github.io/probefit-eda/#try)　·　[目标验收表](docs/acceptance.md)　·　[计算原理](docs/engineering.md)　·　[原生板图核对](docs/native/)　·　[Agent 用法](docs/agent.md)　·　[本地模型实测](docs/models/)
+[看 2 分 28 秒普通话演示](https://captain0099.github.io/probefit-eda/)　·　[打开工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)　·　[做八项试用任务](https://captain0099.github.io/probefit-eda/#try)　·　[目标验收表](docs/acceptance.md)　·　[计算原理](docs/engineering.md)　·　[原生板图核对](docs/native/)　·　[Agent 用法](docs/agent.md)　·　[本地模型实测](docs/models/)
 
 同一根旧针，过去接 3V3，现在可能碰到 GND。ProbeFit 读入嘉立创 EDA 专业版的两份 PCB，按定位孔对齐，逐针核对网络、探测面和接触余量。旧针落空时，优先寻找两版都能接触的坐标。只能给新版用的建议单独列出。
 
@@ -12,7 +12,7 @@
 
 > 工具生态赛道 · [立项目标和需求依据](docs/proposal.md)。立项申请已提交。审核期间的工程样板、验证实验和可运行原型保留在 `prototype` 分支。这里列出的结果来自设计文件和编辑器，尚未做治具加工和实物测量。
 
-## 用七个问题试一遍
+## 用八个问题试一遍
 
 1. **[TP03 原位换网](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP03)**　点「核对来源与计算依据」。旧板来源是 TP03 / 3V3，新版原位是 TP03 / GND，新版建议是 TP04 / 3V3。不能把这个建议拿去混测。
 2. **[TP01 双版共针](https://captain0099.github.io/probefit-eda/ProbeFit.html#dual/TP01)**　新板焊盘右移 0.9144 mm。只把针右移 0.4572 mm，两版还能各剩 0.0556 mm。把位置公差从 0.10 调到 0.16 mm，整套共针表停止导出。恢复后再导出，用针表重算。
@@ -21,10 +21,11 @@
 5. **[H2 孔径变化](https://captain0099.github.io/probefit-eda/ProbeFit.html#bore)**　四个基准的残差都显示 0，为什么还要停下来？对照 H2 新旧两版的圆孔直径。
 6. **[TP16 争用](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP16)**　点「查看候选争用」与「对照最短行程」。到 2.0272 mm 时，TP15 和 TP16 同时有了候选，为何只能安排一根？可[手算行程并验证争用缺口](docs/contention.md)。
 7. **[定位孔换号](https://captain0099.github.io/probefit-eda/ProbeFit.html#mounts)**　旧板选 H1，新版选离亮点最近的 MH4，再试对角孔 MH1。定位残差都显示 0，为什么后一组会有 8 根错网、8 根落空？[核对试板和配对命令](examples/mount-check/)。
+8. **[两根针一起调](https://captain0099.github.io/probefit-eda/ProbeFit.html#paired/TP01)**　在 TP01 详情点「双针联调 · 查看组合」。针距设为 4.245 mm，用「下一组」找出 6 种搭配。改为 4.247 mm，为什么连最远的一组也放不下？[用两版原生坐标复算 7,225 种搭配](examples/paired-grid/)。
 
 手机上点板图里的原针，图下会显示针号、判定与建议，点「详情」可跳转到局部对照。「板图」和「清单」可以来回切换。默认视野下可直接上下滑动页面。点加号放大后，在图内拖动查看局部。若建议点恰好覆盖另一根原针，点中心会选择该处的原针。顶面和底面重叠时，请先切换探测面。
 
-**想用原始文件复算**，请解压[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)，打开 `ProbeFit/START.html`。内含工具、五版自制工程、孔径和换号对照板、原生 CSV、参数和两份验算文件。无需 Git、Node.js 或联网。下载后可对照[发布校验值](https://captain0099.github.io/probefit-eda/SHA256SUMS.txt)。
+**想用原始文件复算**，请解压[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)，打开 `ProbeFit/START.html`。内含工具、五版自制工程、孔径、换号和双针对照板、原生 CSV、参数和三份验算文件。无需 Git、Node.js 或联网。下载后可对照[发布校验值](https://captain0099.github.io/probefit-eda/SHA256SUMS.txt)。
 
 想用自己的设计，请在[演示页](https://captain0099.github.io/probefit-eda/)点击「保存离线工具」。用桌面浏览器打开下载的 `ProbeFit.html`，可以断网使用。没有后端或模型密钥。工程、针表和计算都留在本机。导出的 HTML、CSV、JSON 包含设计信息，请按原工程的保密要求保管。
 
@@ -100,7 +101,7 @@ node cli.mjs study examples/PF-Link --from A_Base --to E_Overlap --plan examples
 
 - 第一个命令按 0.05 mm 步距求得 TP01 水平向右 9 步。旧板余量 0.0628 mm，新版余量 0.0484 mm。两版都能回读。
 - 第二个命令依次得到 16、16、16、15、16 根共用针。TP01 要兼顾两版，X 至少移 0.4016 mm，最多 0.5128 mm。0.20 mm 步距跨过这一区间，0.25 mm 却能走两步到达 0.50 mm。
-- 搜索会重新检查离散位置的余量、行程与邻点，再分配目标，详见[步距搜索](src/grid.mjs)和[穷举对照](test/grid.test.mjs)。每对焊盘只提交一个优选落点参加后续分配。单次复核超过 240,000 个搜索节点时停止并报告 `GRID_LIMIT`。CSV 六位小数回读还会检查实际移动量能否按步数复现。
+- 搜索会重新检查离散位置的余量、行程与邻点，再分配目标，详见[步距搜索](src/grid.mjs)和[穷举对照](test/grid.test.mjs)。每对焊盘先提交一个优选落点。若两个可移动的共针点仅互相冲突，且各有唯一、无人争用的目标，程序还可按步距[联合调整两根针](examples/paired-grid/)。单次复核超过 240,000 个搜索节点时停止并报告 `GRID_LIMIT`。CSV 六位小数回读还会检查实际移动量能否按步数复现。
 
 ## 焊盘中点离旁边的针太近
 
@@ -162,7 +163,7 @@ P13,VREF,27.94,6.096,bottom,0.2,TP13
 
 ## 用中文提问（可选）
 
-“能用旧针床吗”可能指一根针都不动，也可能允许调一次后混测。可在命令行用 [`ask` 和本机模型](docs/questions.md)选择要核对的条件。程序会分别列出原位、混测、新版覆盖的结果，再说明哪些原位问题导致了当前缺口。模型不接触板图和计算结果，不改参数。使用问答需要另备 llama.cpp 和本地 GGUF 文件。对固定要求，直接用 `check --gate` 即可。
+“能用旧针床吗”可能指一根针都不动，也可能允许调一次后混测。可在命令行用 [`ask` 和本机模型](docs/questions.md)选择要核对的条件。程序会分别列出原位、混测、新版覆盖的结果，再说明哪些原位问题导致了当前缺口。模型不接触板图和计算结果，不改参数。使用问答需要另备 llama.cpp 和本地 GGUF 文件。模型即使通过固定用例，也可能把“能不能继续用？”误认为明确要求。可核对[32 条模拟提问中的误判](docs/phrasing/)。对固定要求，直接用 `check --gate` 即可。
 
 [同一版本逐题实测](https://captain0099.github.io/probefit-eda/#models)中，IBM Granite 4.0 1B 和 OpenBMB MiniCPM4 0.5B 都通过了 7 道问题和 1 次异常拦截。换用[另外 24 种说法](docs/phrasing/)时，MiniCPM4 有 3 次误判。[使用说明](docs/questions.md)还保留了一次把“允许挪针”理解成“不调整”的实际结果，以及如何用明确条件复核。
 

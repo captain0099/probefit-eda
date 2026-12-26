@@ -33,9 +33,11 @@ node tools/build.mjs
 2. `demo.mjs` 为每次运行新建 `out/demo-…`。查看 `runs.json` 的命令和退出码。第 2、5 组故意不满足指定条件，退出 3。第 6 组定位失配，退出 2。六组断言都满足时演示脚本自身退出 0。
 3. 打开 `02-eco/report.html` 和 `03-dual/report.html`，对照同目录的 `moves.csv`、`report.json`。只有全套双版坐标通过回读，才应出现 `dual-fixture.csv`。
 4. `independent.json` 来自[另一份校验程序](../tools/eda/witness.mjs)。它从编辑器读回值和已知的板图变换出发，针对 86 次接触检查各取 4096 个支撑方向，并扣除方向间隙可能带来的误差。该校验限定于 PF-Link，未调用主程序的接触、配准或分配函数。它只校验所给落点，不证明全局最优。
-5. 可下载[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)，对照 [SHA256SUMS.txt](https://captain0099.github.io/probefit-eda/SHA256SUMS.txt) 校验。解压后在 `ProbeFit/START.html` 做七项任务。按页末步骤从文件复算，比较 `expected/E-dual.csv` 和 `expected/C-moves.csv`，再导入自己导出的针表。要单独保存工具，在[演示页](https://captain0099.github.io/probefit-eda/#try)选择“保存离线工具”。
+5. 可下载[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)，对照 [SHA256SUMS.txt](https://captain0099.github.io/probefit-eda/SHA256SUMS.txt) 校验。解压后在 `ProbeFit/START.html` 做八项任务。按页末步骤从文件复算，比较 `expected/E-dual.csv`、`expected/C-moves.csv` 和 `expected/Inward-dual.csv`，再导入自己导出的针表。要单独保存工具，在[演示页](https://captain0099.github.io/probefit-eda/#try)选择“保存离线工具”。
 
 [同面固定针避让](spacing.md)延续双版共针试板，将最小针距改为 4.66 mm 时，TP01 应右移 0.42 mm。逐针对照两版原生数据和导出坐标。设为 4.69 mm 时，最远间距仍差 0.0116 mm，撤回 TP01 的建议。
+
+在[双针联调](../examples/paired-grid/)中，TP01 和 TP02 分别选点时只隔 4.16 mm。要求 4.24 mm 时，85 × 85 种搭配有 169 种满足两针间距。重读选定的整套针表，16 根均原位可用。改为 4.245 mm 剩 6 种，4.247 mm 无解。用独立的整数计算复核这对焊盘，另对照了 400 组变换与针距设置。此项是 A9 的补充，视频录制后加入。
 
 [定位孔换号](https://captain0099.github.io/probefit-eda/ProbeFit.html#mounts)中，先看两组孔距相符的结果。确认 H1 对应 MH4 后复核 16 根均原位可用。对角孔 MH1 也能对齐，但会得到 8 根错网和 8 根落空。参照孔不确定时不生成配对草稿。见[两次读回、试配命令和独立间距检查](../examples/mount-check/)。
 
@@ -61,6 +63,6 @@ node tools/build.mjs
 
 同日，0.7.0 增加本地问答、纸面复核和按题回看。上述四个 Node.js 版本再次完成 108 项测试和六组演示，四个试用包的 SHA-256 均为 `eb8c9efaa709fba15aa33617243a2bc349e4eba001877e5350c26c1f8cd22ead`。这些测试会核对保存的问答记录与工程数据是否一致。记录中的模型答错题目仍记作该题失败，重跑整套 Node.js 测试不会启动模型。
 
-0.8.0 在 [446337b](https://github.com/captain0099/probefit-eda/tree/446337b) 换用按问题检索示范的方式。四个版本的 Node.js 均通过 113 项测试和六组演示。试用包 SHA-256 同为 `5da326c860ca03afd919339e8a545a323394f6ed932966405317ce8e4b9fee8c`。CLI 的 7 项分类和 1 项拦截详见[本版实测](models/)。控制用例之外的[24 句对照](phrasing/)也有错判，不能由模型替工程师选定放行条件。
+0.8.0 在 [446337b](https://github.com/captain0099/probefit-eda/tree/446337b) 换用按问题检索示范的方式。四个版本的 Node.js 均通过 113 项测试和六组演示。试用包 SHA-256 同为 `5da326c860ca03afd919339e8a545a323394f6ed932966405317ce8e4b9fee8c`。CLI 的 7 项分类和 1 项拦截详见[0.8.0 实测](models-080/)。控制用例之外的[24 句对照](phrasing/)也有错判，不能由模型替工程师选定放行条件。
 
 同一问答程序的 [9ca7953](https://github.com/captain0099/probefit-eda/tree/9ca7953) 增加定位孔换号对照。用未登录的 Git 下载这个提交，按 README 跑 12 条命令，返回值与说明相符。Node.js 20.20.2、22.24.0、24.24.0、26.13.1 各通过 123 项测试和六组演示，生成的 ZIP 与浏览器下载的 [9ad6e72 发布文件](https://github.com/captain0099/probefit-eda/blob/9ad6e72/ProbeFit-trial.zip) 内容一致，SHA-256 为 `4081ea8e2a5a3cb68b73e9dd9af2e4dd7b890fa9e39657bd6f70c4ec0d32f545`。解压后，校验单中的 22 个文件逐项相符。
