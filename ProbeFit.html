@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="generator" content="ProbeFit 0.3.0">
+<meta name="generator" content="ProbeFit 0.4.0">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bRgVHZhI0QMFjhumAL/bbPgsID7hpV85xIkVeYOQOeM='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DEllpPKH7Dx+o4cXh2Gi1Q/hT1dvbf62dDr8G3nQdVk='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
 <title>ProbeFit · 针位复核</title>
 <style id="skin">:root{
   color-scheme:light;
@@ -284,6 +284,8 @@ thead{background:#f0f4f2}
 .save-list b{display:block;margin-bottom:4px;font-size:14px}
 .save-list small{color:#586f64;line-height:1.6}
 .evidence-cards section{border:1px solid var(--line);border-radius:10px;padding:14px;overflow-wrap:anywhere}
+.ref-note{margin:12px 0;background:#f6f8f5;border-radius:10px;padding:8px 14px 3px}
+.ref-note h3{margin:6px 0 9px}
 .native-evidence{list-style:none;padding:0;border-radius:10px;border:1px solid var(--line);overflow:hidden;margin:10px 0}
 .native-evidence li{display:grid;grid-template-columns:82px 1fr 1fr 2fr;align-items:center;gap:8px;padding:10px 14px;overflow-wrap:anywhere}
 .native-evidence li+li{border-top:1px solid var(--line)}
@@ -571,7 +573,7 @@ dialog.picking{width:min(1100px,96vw)}
     <section class="notice" id="notice" hidden></section>
     <div class="print-only" id="print-view"></div>
   </div>
-  <footer><span>ProbeFit  v0.3.0 <b>·</b> 嘉立创 EDA 专业版</span><span>仅作设计复核，实际开窗、治具干涉和电气接触仍须实测。</span></footer>
+  <footer><span>ProbeFit  v0.4.0 <b>·</b> 嘉立创 EDA 专业版</span><span>仅作设计复核，实际开窗、治具干涉和电气接触仍须实测。</span></footer>
 </main>
 <dialog id="dialog" aria-labelledby="dialog-title">
   <div class="dialog-head"><h2 id="dialog-title"></h2><button class="icon-btn" data-do="close" title="关闭" aria-label="关闭" data-icon="x"></button></div>
@@ -1867,6 +1869,8 @@ const statusNames=Object.freeze({
 });
 const marginNames=Object.freeze({source:'旧板原针',original:'新版原位',proposedA:'建议点旧板',proposedB:'建议点新版'});
 const modeNames=Object.freeze({keep:'原位保留',common:'移后共用',new:'仅适用新版',none:'无建议'});
+const referenceNames=Object.freeze({neighbor:'邻网焊盘',opposite:'异面同网',via:'过孔',uncertain:'待核图元'});
+const closest=(pads,point)=>pads.reduce((best,p)=>!best||distance(p,point)<distance(best,point)?p:best,null);
 const groupKey=(side,net)=>JSON.stringify([side,net]);
 const indexNets=pads=>{
   const map=new Map();
@@ -1915,9 +1919,30 @@ function contactIndex(board){
 
 // Check an entire uncertainty disk, not just its center. An unknown pad,
 // an adjacent via or a differently named net can veto a proposed landing.
+function obstruction(index,pad,point,need){
+  let best=null;
+  for(const hit of index(point,pad.side,need)){
+    const {p,d}=hit;
+    if(p===pad||(!p.unknown&&p.net&&p.net===pad.net))continue;
+    const known=d!==null&&!!p.net;
+    const bestKnown=!!best&&best.d!==null&&!!best.p.net;
+    if(!best||known&&(!bestKnown||d>best.d))best=hit;
+  }
+  return best;
+}
 function isolated(index,pad,point,need){
-  if(pad.unknown||contact(pad,point,need)<-EPS)return false;
-  return !index(point,pad.side,need).some(({p})=>p!==pad && (p.unknown||!p.net||p.net!==pad.net));
+  if(!pad||pad.unknown||contact(pad,point,need)<-EPS)return false;
+  return !obstruction(index,pad,point,need);
+}
+
+// Include one decisive object without treating its pad as an eligible
+// landing. Vias have their own identity, even when a pad is named VIA.
+function referenceFor(hit,point,need,board='next',reason=null){
+  const {p,d}=hit;
+  const kind=reason??(p.via?'via':p.unknown||!p.net?'uncertain':'neighbor');
+  const known=kind==='neighbor'&&Number.isFinite(d);
+  return {kind,board,key:p.key,uid:p.uid??null,line:p.line??null,
+    distanceMm:distance(point,p),edgeMm:known?-d:null,overlapMm:known?Math.max(0,need+d):null};
 }
 
 function classify(pin,point,index,allowed,byNet){
@@ -1925,7 +1950,7 @@ function classify(pin,point,index,allowed,byNet){
   const same=byNet.get(groupKey(pin.side,pin.net))||[];
   const otherSide=byNet.get(groupKey(pin.side==='top'?'bottom':'top',pin.net))||[];
   const candidates=hits.filter(h=>allowed.has(h.p.key)&&h.p.net===pin.net&&h.d!==null);
-  const near=same.reduce((best,p)=>!best||distance(p,point)<distance(best,point)?p:best,null);
+  const near=closest(same,point);
   const usable=candidates.filter(({p})=>contact(p,point,need)>=-EPS);
   const foreign=hits.filter(({p,d})=>d!==null&&p.net&&p.net!==pin.net);
   const direct=foreign.find(h=>h.d>=-EPS);
@@ -1936,8 +1961,13 @@ function classify(pin,point,index,allowed,byNet){
     margin:near?contact(near,point,need):null,hit:null};
   function decide(status,detail,extra={}){return {...base,status,detail,...extra};}
   if(direct)return decide('WRONG_NET','针心落在 '+direct.p.key+' 的 '+direct.p.net+' 上，预期为 '+pin.net+'。');
-  if(foreign.length)return decide('BRIDGE','针尖与公差包络触及邻网 '+foreign[0].p.net+'，不能直接复用。');
-  if(unknown)return decide('REVIEW',unknown.p.key+' 附近存在'+(unknown.p.unknown||'未知网络')+'。');
+  if(foreign.length){
+    const witness=foreign.reduce((best,h)=>h.d>best.d?h:best);
+    return decide('BRIDGE','针尖与公差包络触及邻网 '+witness.p.net+' 的焊盘 '+witness.p.key+'，不能直接复用。',
+      {reference:referenceFor(witness,point,need)});
+  }
+  if(unknown)return decide('REVIEW',unknown.p.key+' 附近存在'+(unknown.p.unknown||'未知网络')+'。',
+    {reference:referenceFor(unknown,point,need)});
   if(usable.length>1)return decide('REVIEW','同一位置有多个可用焊盘，无法唯一确定落点。');
   if(usable.length===1){
     const p=usable[0].p;
@@ -1946,13 +1976,18 @@ function classify(pin,point,index,allowed,byNet){
   const touching=candidates.find(h=>h.d>=-EPS);
   if(touching)return decide('MARGIN','针心还在铜面内，但剩余面积不能容纳针尖及公差。',{
     nearest:touching.p.key,margin:contact(touching.p,point,need)});
-  if(near?.unknown)return decide('REVIEW',near.key+' 的几何信息不足。'+near.unknown+'。');
+  if(near?.unknown)return decide('REVIEW',near.key+' 的几何信息不足。'+near.unknown+'。',
+    {reference:referenceFor({p:near},point,need)});
   if(near)return decide('OFF','原针心落在授权的同网测试面之外。最近的同网点是 '+near.key+'。');
-  if(otherSide.length)return decide('SIDE','仅在另一面找到同网测试点，不能沿用当前进针方向。');
+  if(otherSide.length){
+    const p=closest(otherSide,point);
+    return decide('SIDE','所选同网点都在另一面。最近的是 '+p.key+'，不能沿用当前进针方向。',
+      {reference:referenceFor({p},point,need,'next','opposite')});
+  }
   return decide('MISSING','新版所选点中没有同面同网的候选，请检查改名或删点。');
 }
 
-return {statusNames,marginNames,modeNames,groupKey,indexNets,contactIndex,isolated,classify};
+return {statusNames,marginNames,modeNames,referenceNames,groupKey,indexNets,contactIndex,obstruction,isolated,referenceFor,classify};
 })();
 PF.audit=(()=>{
 const { prepare }=PF.plan;
@@ -1960,9 +1995,9 @@ const { guard, distance, transform, inverse }=PF.registration;
 const { contact, movePad, commonPoint, landingWithin, EPS }=PF.geometry;
 const { allocate }=PF.pitch;
 const { gridLanding, stepBudget, stepGap }=PF.grid;
-const { classify, contactIndex, isolated, groupKey, indexNets }=PF.contacts;
+const { classify, contactIndex, isolated, obstruction, referenceFor, groupKey, indexNets }=PF.contacts;
 
-const VERSION='0.3.0';
+const VERSION='0.4.0';
 
 function targetsFor(row,ctx){
   const {byNet,locked,cfg,fit,oldSpace,newSpace,sourceIndex}=ctx;
@@ -2022,8 +2057,13 @@ function audit(a,b,plan,measured=null) {
     const {id,net,x,y,side,radius,needA,needB,src}=pin;
     const at=transform(fit,pin);
     const decision=classify(pin,at,newSpace,allowed,byNet);
-    const problem=pin.problem || (!isolated(oldSpace,src,pin,needA)?'原针包络内有其他网络、过孔或未确认的几何。':'');
-    if(problem){decision.status='REVIEW';decision.detail=problem;decision.hit=null;}
+    const obstacle=!pin.problem&&obstruction(oldSpace,src,pin,needA);
+    const problem=pin.problem||(obstacle?'原针包络内有其他网络、过孔或未确认的几何。':'');
+    if(problem){
+      decision.status='REVIEW';decision.detail=problem;decision.hit=null;
+      if(obstacle)decision.reference=referenceFor(obstacle,pin,needA,'old');
+      else delete decision.reference;
+    }
     const near=B.index.get(decision.nearest);
     const row={id,net,side,radius,needA,needB,x,y,at,source:src?.key??null,sourceLine:src?.line??null,
       sourceMargin:pin.margin,...decision,nearestLine:near?.line??null,action:null,note:'',candidates:0};
@@ -2113,7 +2153,8 @@ function reviewCSV(report) {
     'checked_pad','checked_line','checked_margin_mm','pair_tolerance_ceiling_mm','candidate_count',
     'target_pad','target_line','fixture_x_mm','fixture_y_mm','delta_x_mm','delta_y_mm','move_mm',
     'landing_in_next_x_mm','landing_in_next_y_mm','proposed_old_margin_mm','proposed_next_margin_mm',
-    '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid','within_2um_of_limit','step_mm','delta_x_steps','delta_y_steps','datum_mode','datum_notes'
+    '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid','within_2um_of_limit','step_mm','delta_x_steps','delta_y_steps','datum_mode','datum_notes',
+    'ref_board','ref_kind','ref_key','ref_net','ref_side','ref_uid','ref_line','ref_distance_mm','ref_edge_mm','ref_overlap_mm'
   ];
   const body=report.rows.map(r=>{
     const a=r.action, mode=a?.mode??'none';
@@ -2127,7 +2168,9 @@ function reviewCSV(report) {
       JSON.stringify(r.evidence?.hits.map(p=>p.line)??[]),r.evidence?.target?.uid,r.nearLimit?.join('|'),mm6(report.config.moveStepMm),
       a?.steps?.x??(report.config.moveStepMm&&mode==='keep'?0:''),
       a?.steps?.y??(report.config.moveStepMm&&mode==='keep'?0:''),
-      report.config.requireRoundHoles?'round_holes':'pad_centers',report.fit.datumNotes?.join(' ')];
+      report.config.requireRoundHoles?'round_holes':'pad_centers',report.fit.datumNotes?.join(' '),
+      r.reference?.board,r.reference?.kind,r.reference?.key,r.evidence?.reference?.net,r.evidence?.reference?.side,
+      r.reference?.uid,r.reference?.line,mm6(r.reference?.distanceMm),mm6(r.reference?.edgeMm),mm6(r.reference?.overlapMm)];
   });
   return csv([header,...body]);
 }
@@ -2193,7 +2236,17 @@ function padWitness(p) {
 function packageReview(a,b,report) {
   const {contents,...verification}=verifyFixture(a,b,report);
   const old=new Map(a.pads.map(p=>[p.key,p])),next=new Map(b.pads.map(p=>[p.key,p]));
+  const vias=board=>new Map(board.vias.map(v=>[v.uid,v]));
+  const viaByBoard={old:vias(a),next:vias(b)};
+  function reference(ref){
+    if(ref.kind==='via'){
+      const v=viaByBoard[ref.board].get(ref.uid);
+      return v?{...v,key:'VIA',via:true,side:'both'}:null;
+    }
+    return padWitness((ref.board==='old'?old:next).get(ref.key));
+  }
   const rows=report.rows.map(row=>({...row,evidence:{
+    ...(row.reference?{reference:reference(row.reference)}:{}),
     source:padWitness(old.get(row.source)),
     hits:row.hits.map(key=>padWitness(next.get(key))).filter(Boolean),
     target:padWitness(next.get(row.action?.target))
@@ -2264,6 +2317,62 @@ function studyCSV(result){
 }
 
 return {parameters,studyValues,sampleStudy,combineStudy,study,studyCSV};
+})();
+PF.brief=(()=>{
+const { statusNames }=PF.contacts;
+const { VERSION }=PF.audit;
+
+// Whitelist aggregate fields. Never copy presentation strings, file names,
+// user-controlled object keys, native IDs or arrays of pin data by default.
+const briefSchema='probefit.brief.v1';
+function counts(summary){
+  const {total,dualUse,covered,unchanged,modes,status}=summary;
+  const {keep,common,new:nextOnly,none}=modes;
+  const known=Object.keys(statusNames).filter(k=>Number.isInteger(status[k]));
+  return {total,dualUse,covered,unchanged,modes:{keep,common,new:nextOnly,none},
+    status:Object.fromEntries(known.map(k=>[k,status[k]]))};
+}
+
+// Only the explicitly requested pin can add user-controlled strings.
+// Include scientific data, not assembly coordinates or editor instructions.
+function detail(r){
+  const a=r.action,p=r.evidence?.reference;
+  return {id:r.id,expectedNet:r.net,side:r.side,status:r.status,source:r.source,
+    centerNets:r.nets,centerPads:r.hits,nearest:r.nearest,
+    originalMarginMm:r.margin,sourceMarginMm:r.sourceMargin,
+    pairToleranceCeilingMm:r.commonTolerance,candidates:r.candidates,
+    reference:p?{kind:r.reference.kind,board:r.reference.board,key:p.key,
+      net:p.net,side:p.side,line:p.line,overlapMm:r.reference.overlapMm}:null,
+    action:a?{mode:a.mode,target:a.target,travelMm:a.distance,fixtureDeltaMm:{x:a.delta.x,y:a.delta.y},steps:a.steps??null,
+      marginA:a.marginA,marginB:a.marginB}:null,
+    detail:r.detail,note:r.note};
+}
+
+function checkBrief(report,focus=null){
+  const {fit,verification:v}=report;
+  const result={schema:briefSchema,kind:'check',version:VERSION,unit:'mm',input:report.input,
+    summary:counts(report.summary),verification:{ok:v.ok,code:v.code},
+    cautions:{nearLimit:report.marginWatch.ids.length,allocationCapped:report.allocation.truncated,
+      sameFileContent:!!report.old.sha256&&report.old.sha256===report.next.sha256,
+      boardWarnings:report.old.warnings.length+report.next.warnings.length,
+      maskAssumption:report.config.inheritedMaskInsetMm!==null,
+      roundHolesRequired:fit.requireRoundHoles,datumNotes:fit.datumNotes.length}};
+  if(report.gate)result.gate={name:report.gate.name,passed:report.gate.passed};
+  if(focus)result.pin=detail(focus);
+  return result;
+}
+
+function studyBrief(result){
+  return {schema:briefSchema,kind:'study',version:VERSION,unit:'mm',
+    parameter:result.parameter,fixedRadii:result.fixedRadii,changed:result.changes.filter(r=>r.changed).length,
+    samples:result.samples.map(s=>({value:s.value,verified:s.verified,allocationCapped:s.truncated,
+      summary:counts(s.summary)}))};
+}
+
+function errorBrief(code){
+  return {schema:briefSchema,kind:'error',version:VERSION,error:{code:/^[A-Z][A-Z0-9_]{0,63}$/.test(code)?code:'INTERNAL'}};
+}
+return {briefSchema,checkBrief,studyBrief,errorBrief};
 })();
 const $=id=>document.getElementById(id);
 const all=(query,root=document)=>[...root.querySelectorAll(query)];
@@ -2488,10 +2597,16 @@ function drawBoard() {
   function drawPads(b,previous){
     const also=previous&&view==='overlay';
     const m=previous?old:map;
+    const ref=active?.reference;
+    const focusRef=ref&&(previous?'old':'next')===ref.board?ref:null;
     const activeTargets=new Set([...active?.hits??[],active?.nearest,active?.action?.target].filter(Boolean));
     if(!also)for(const via of b.vias){
       const c=m(via);
-      if(visible(c)&&via.d>0)add(circle(c.x,c.y,Math.max(.8,via.d*scale/2),'fill="#0a2625" stroke="#87b5a7" stroke-width=".7"'));
+      if(visible(c)&&via.d>0){
+        add(circle(c.x,c.y,Math.max(.8,via.d*scale/2),'fill="#0a2625" stroke="#87b5a7" stroke-width=".7"'));
+        if(focusRef?.kind==='via'&&focusRef.uid===via.uid)
+          add(circle(c.x,c.y,Math.max(6,via.d*scale/2+3),'fill="none" stroke="#ff8573" stroke-width="1.9"'));
+      }
     }
     for(const p of b.pads){
       if(!onSide(p.side))continue;
@@ -2506,6 +2621,8 @@ function drawBoard() {
         'fill="'+(tp?(previous?'#e3be74':'#58c3a1'):'#d3b576')+'" fill-opacity="'+(hot?.82:.67)+
         '" stroke="'+(tp?(previous?'#fcd484':'#90eed1'):'#eccb87')+'" stroke-width="'+(hot?2:1)+'"';
       add(padShape(q,map,scale,style));
+      if(focusRef&&focusRef.kind!=='via'&&focusRef.uid===p.uid)add(padShape(q,map,scale,
+        'fill="none" stroke="'+(focusRef.kind==='opposite'?'#93b5ff':'#ff8573')+'" stroke-width="2"'));
       if(!also&&q.hole)add(holeShape(q,map,scale,'#ffd38b','fill="#092221" stroke="#c49e62" stroke-width="1.2"'));
       if(!q.w||!q.h)add(crosshair(c,3,'#b69562',1,0));
     }
@@ -2583,10 +2700,41 @@ function drawBoard() {
   $('map-note').textContent=report.fit.residuals.length+' 点配准  ·  '+concise(report.fit.angle,2)+'°';
 }
 
+function sideLens(row){
+  const right=row.evidence.reference,top=row.side==='top';
+  const from=top?49:123,tip=top?70:102,red='#ff9e8a',light='#def1e9';
+  const items=['<svg role="img" aria-label="两版进针方向与同网焊盘所在板面的示意" viewBox="0 0 320 162">'];
+  const font='font-weight="650"';
+  for(const [x,side,key,isB] of [[78,row.side,row.source,false],[242,right.side,right.key,true]]){
+    const isTop=side==='top',color=isB?'#a7c5ff':'#ffce78';
+    items.push(textAt(x,18,(isB?'B · ':'A · ')+sideNames[side],color,12,'middle',font));
+    items.push(rect({x,y:86},124,22,4,'fill="#34594e" stroke="#638f7f"'));
+    items.push(segment({x:x-56,y:86},{x:x+56,y:86},'stroke="#82b6a2" stroke-width=".8" stroke-dasharray="5 3"'));
+    items.push(rect({x,y:isTop?72:100},58,6,1,'fill="'+color+'"'));
+    if(!isB)items.push(arrowLine({x,y:from},{x,y:tip},light,2));
+    else{
+      const y=top?63:109;
+      items.push(segment({x,y:from},{x,y:top?y-9:y+9},'stroke="'+red+'" stroke-width="2"'));
+      for(const d of [-1,1])items.push(segment({x:x-6,y:y+d*6},{x:x+6,y:y-d*6},
+        'stroke="'+red+'" stroke-width="2.4" stroke-linecap="round"'));
+    }
+    items.push(textAt(x,149,String(key).slice(0,18),color,12,'middle',font));
+  }
+  items.push(textAt(160,38,top?'原针从上方进入':'原针从下方进入',light,11,'middle'));
+  return {graphic:items.join('')+'</svg>',grid:false};
+}
 function drawLens(row) {
+  if(row.reference?.kind==='opposite'&&row.evidence.reference)return sideLens(row);
   const old=oldIndex.get(row.source), next=newIndex.get(row.action?.target??row.nearest);
   const a=old&&movePad(old,report.fit), b=next;
   const actual=row.hits.map(k=>newIndex.get(k)).filter(p=>p&&p!==b);
+  const ref=row.reference,v=row.evidence.reference;
+  if(v&&ref.kind==='neighbor'&&!(ref.board==='next'&&row.hits.includes(v.key)))
+    actual.push(ref.board==='old'?movePad(v,report.fit):v);
+  if(v?.via&&v.d>0){
+    const via={...v,w:v.d,h:v.d,r:v.d/2,angle:0,shape:'ELLIPSE'};
+    actual.push(ref.board==='old'?movePad(via,report.fit):via);
+  }
   const point=row.action?.point, at=row.at;
   const w=320,h=162,pad=18, items=[a,b,at,point,...actual].filter(Boolean);
   const spread=(p,axis)=>{
@@ -2631,7 +2779,10 @@ function drawLens(row) {
   if(q)add(circle(q.x,q.y,3.6,'fill="#c8f677" stroke="#142e24" stroke-width="1.3"'));
   add(textAt(12,17,'A','#f7cd78',11,'start','font-weight="700"'));
   add(textAt(308,17,'B','#64e4bd',11,'end','font-weight="700"'));
-  if(row.status==='WRONG_NET')add(textAt(12,150,(row.nets[0]||'').slice(0,22),'#ff948c',11,'start','font-weight="700"'));
+  if(row.status==='WRONG_NET'||v&&ref.kind!=='uncertain'){
+    const label=v?(v.via?'VIA':v.net):row.nets.find(n=>n!==row.net);
+    add(textAt(12,150,(label||'').slice(0,18),'#ff948c',11,'start','font-weight="700"'));
+  }
   if(b)add(textAt(308,150,b.key.slice(0,20),'#8fe5d1',11,'end','font-weight="700"'));
   return {graphic:parts.join('')+'</svg>',grid};
 }
@@ -2928,15 +3079,16 @@ function openThreshold(){
   $('try-higher').onclick=()=>{closeModal();adjust('toleranceMm',Math.min(1000,Number((t+.001).toFixed(7))));};
 }
 function nativeEvidence(r){
-  const {source,hits,target}=r.evidence;
+  const {source,hits,target,reference}=r.evidence,ref=r.reference;
   const line=(label,p,b,hazard=false)=>{
     const address=p?b.filename+' · '+p.line+' 行':'';
     return '<li'+(hazard?' class="wrong"':'')+'><span>'+label+'</span>'+
       (p?'<b>'+esc(p.key)+'</b><strong>'+esc(p.net||'未知网络')+'</strong><span>'+
-        esc(address)+'<small>ID　'+esc(p.uid)+'</small></span>':'<span class="empty-ref">无可定位的焊盘</span>')+'</li>';
+        esc(sideNames[p.side]+' · '+address)+'<small>ID　'+esc(p.uid)+'</small></span>':'<span class="empty-ref">无可定位的焊盘</span>')+'</li>';
   };
   return '<ul class="native-evidence" aria-label="原生焊盘对照">'+line('旧板来源',source,boardA)+
     (hits.length?hits.map(p=>line('新版原位',p,boardB,p.net!==r.net)).join(''):line('新版原位',null,boardB))+
+    (reference?line(PF.contacts.referenceNames[ref.kind],reference,ref.board==='old'?boardA:boardB,true):'')+
     line('新版建议',target,boardB)+'</ul>';
 }
 function openDetails(){
@@ -2953,11 +3105,23 @@ function openDetails(){
       (p.unknown?'<p class="error-text">'+esc(p.unknown)+'</p>':'')+
       (p.ref?'<p>封装焊盘，需核对器件是否实装、探针是否可达。</p>':'')+'</section>';
   }
-  const q=newIndex.get(a?.target??r.nearest);
+  const ref=r.reference,v=r.evidence.reference;
+  const opposite=ref?.kind==='opposite';
+  const q=newIndex.get(a?.target??r.nearest??(opposite?ref.key:null));
+  const refBlock=ref&&v?'<section class="ref-note"><h3>'+esc(PF.contacts.referenceNames[ref.kind])+'</h3>'+
+      kv('版次与图元',(ref.board==='old'?'旧板 A':'新版 B')+' · '+v.key+' · '+sideNames[v.side])+
+      kv('图元中心',pos(v))+kv('原针心到图元中心',fixed(ref.distanceMm,6))+
+      (ref.overlapMm!==null?kv('到铜面边缘的有向距离（外正）',signed(ref.edgeMm,6))+
+        kv('包络越过边缘',fixed(ref.overlapMm,6)):'')+
+      '<p>'+(opposite?'这是所选异面同网焊盘中离原针心最近的一处。网络相同不能证明它就是原来的物理测试点。':
+      v.via?'按过孔的外接范围保守复核。可按图元 ID 和行号回查。':
+      ref.kind==='neighbor'?'此处显示一处邻网风险。越界量等于所需包络半径减去到铜面边缘的有向距离。':
+        '这处几何或网络需人工核对。')+' 参考图元不作为落点建议。</p></section>':'';
   modal(r.id+' · 计算依据', '<p>长度均为 mm。坐标使用 PCB 数据原点，按顶视图读取，向上为正 Y。行号从 1 开始。</p>'+
     nativeEvidence(r)+'<b class="ink-'+mode(r)+'">'+modeLabel[mode(r)]+'</b>　'+esc(r.detail)+
     '<p>“新版原位”列出旧针中心落到的已知焊盘。“新版建议”是分配后的目标。导出完整 JSON 后，可用 CLI 的 locate 在嘉立创 EDA 里定位对应图元。</p>'+
-    '<div class="two-cols evidence-cards">'+sourceCard('旧板来源',boardA,oldIndex.get(r.source))+sourceCard(a?'新版建议':'新版同网参考',boardB,q)+'</div>'+
+    refBlock+'<div class="two-cols evidence-cards">'+sourceCard('旧板来源',boardA,oldIndex.get(r.source))+
+      sourceCard(a?'新版建议':opposite?'异面同网参考':'新版同网参考',boardB,q)+'</div>'+
     fileProof(boardA,boardB)+'<h3>原位复核</h3>'+kv('原针号 / 网络',r.id+' / '+r.net)+kv('旧治具针心',pos(r))+
     kv('变换到新版的针心',pos(r.at))+kv('针心处的焊盘',r.hits.join('、')||'无')+
     kv('针心处的网络',r.nets.join('、')||'无')+kv('旧板原位余量',signed(r.sourceMargin,6))+
@@ -2999,6 +3163,7 @@ function openExport(){
   const actionList=[
     ['moves','逐针复核清单','CSV · 坐标区分治具与新版，包含判定、余量、建议与记录行号。',()=>download(basename+'-moves.csv',PF.exports.reviewCSV(report),'text/csv')],
     ['fixture','整套双版共针表',fixture?'CSV · 已将实际导出坐标回读两版。可重新导入，仍需实物验证。':report.verification.message,()=>download(basename+'-dual.csv',fixture,'text/csv')],
+    ['brief','试用统计摘要','JSON · 仅含统计和状态，不含文件名、坐标、网络或针号。数量也可能敏感，分享前请检查。',()=>download('ProbeFit-brief.json',prettyJSON(PF.brief.checkBrief(report)),'application/json')],
     ['json','完整结果','JSON · 包含设置、基准残差、逐针证据和回读结论。',()=>download(basename+'.json',prettyJSON(report),'application/json')],
     ['html','交互式离线报告','HTML · 含板图、网络与针表。文件保存在本机，请注意保密。',()=>download(basename+'.html',savedHTML(),'text/html')],
     ['plan','复核配置','JSON · 供 CLI 或下次导入使用，不含针表。',()=>download('plan.json',prettyJSON(plan),'application/json')],
@@ -3408,7 +3573,10 @@ function renderDetail(){
   const notes=(r.note?'<p class="note">'+esc(r.note)+'</p>':'')+
     (r.nearLimit.length?'<p class="note">临界余量 · '+r.nearLimit.map(k=>PF.contacts.marginNames[k]).join('、')+'。请核对输入精度。</p>':'');
   const figures=r.nearLimit.length||a?.steps?6:4;
-  const lensCopy=r.status==='WRONG_NET'?'红色为错网焊盘，箭头指向同网候选':!a?'十字为原针心，虚线圆为所需范围':
+  const sideRef=r.reference?.kind==='opposite';
+  const lensCopy=sideRef?'层面示意 · 沿原方向无法接触另一面的焊盘':
+    r.reference?.kind==='neighbor'||r.reference?.kind==='via'?'红色为需复核的邻近图元，十字为原针心':
+    r.status==='WRONG_NET'?'红色为错网焊盘，箭头指向同网候选':!a?'十字为原针心，虚线圆为所需范围':
     a.mode==='new'?'圆环为针尖，虚线圆含公差和配准残差':'亮绿为两版扣除针尖和公差后的交集';
   const showLens=!oldIndex.get(r.source)?.unknown&&!(newIndex.get(a?.target??r.nearest)?.unknown);
   const stepTrial=scenario==='steps'?'<div class="step-trial" role="group" aria-label="试换移针步距"><span>步距 mm</span>'+
@@ -3421,12 +3589,14 @@ function renderDetail(){
     stepTrial+'<div class="lens'+(plan.moveStepMm?' stepped':'')+'">'+(lensView?.graphic??'<p>几何证据不足，需核对焊盘开窗与外形。</p>')+'</div>'+
     '<div class="lens-label">'+(!showLens?'未绘制未经确认的有效区域':lensView.grid?
       '白点按旧治具步距排列，圆环表示针尖和公差':'')+
-      (showLens&&!lensView.grid?lensCopy+(plan.moveStepMm?'。步距点过密，已隐藏':''):'')+'</div>'+
+      (showLens&&!lensView.grid?lensCopy+(plan.moveStepMm&&!sideRef?'。步距点过密，已隐藏':''):'')+'</div>'+
     '<p class="explain">'+esc(r.detail)+'</p>'+notes+
     '<div class="recommend '+k+'"><div class="recommend-head"><b>'+modeName+'</b>'+delta+'</div>'+
     '<div class="route">'+esc(r.source??r.id)+' '+icon('arrow')+' '+destination+'</div>'+
     (a?'<div class="margin-pair"><div><span>旧板余量 mm</span><b>'+signed(a.marginA,figures)+'</b></div><div><span>新版余量 mm</span><b>'+signed(a.marginB,figures)+'</b></div></div>':'')+
-    '</div><div class="readouts">'+shift+kv('原位对 ' + (r.nearest||'同网点')+' 余量',signed(r.margin,figures))+threshold+'</div>'+
+    '</div><div class="readouts">'+shift+
+      (sideRef?kv('异面同网参考',r.evidence.reference.key+' · '+sideNames[r.evidence.reference.side]):
+        kv('原位对 ' + (r.nearest||'同网点')+' 余量',signed(r.margin,figures)))+threshold+'</div>'+
     '<button class="evidence" data-do="evidence">'+icon('file')+'核对来源与计算依据'+icon('next')+'</button>';
   const [prev,next]=all('.pair button',box);
   prev.ariaLabel='上一针';next.ariaLabel='下一针';prev.title='上一针';next.title='下一针';
