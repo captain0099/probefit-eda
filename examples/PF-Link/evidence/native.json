@@ -1,0 +1,67 @@
+[
+  {
+    "name": "A_Base",
+    "pads": 36,
+    "tests": 16,
+    "drc": {
+      "state": "passed",
+      "failed": 0,
+      "count": 0,
+      "violations": []
+    },
+    "recordsIn": 269,
+    "recordsOut": 216
+  },
+  {
+    "name": "B_Frame",
+    "pads": 36,
+    "tests": 16,
+    "drc": {
+      "state": "passed",
+      "failed": 0,
+      "count": 0,
+      "violations": []
+    },
+    "recordsIn": 269,
+    "recordsOut": 216
+  },
+  {
+    "name": "C_ECO",
+    "pads": 35,
+    "tests": 15,
+    "drc": {
+      "state": "passed",
+      "failed": 0,
+      "count": 0,
+      "violations": []
+    },
+    "recordsIn": 264,
+    "recordsOut": 211
+  },
+  {
+    "name": "D_Datum",
+    "pads": 36,
+    "tests": 16,
+    "drc": {
+      "state": "passed",
+      "failed": 0,
+      "count": 0,
+      "violations": []
+    },
+    "recordsIn": 269,
+    "recordsOut": 216
+  },
+  {
+    "name": "E_Overlap",
+    "pads": 36,
+    "tests": 16,
+    "drc": {
+      "state": "passed",
+      "failed": 0,
+      "count": 0,
+      "violations": []
+    },
+    "recordsIn": 269,
+    "recordsOut": 216
+  }
+]

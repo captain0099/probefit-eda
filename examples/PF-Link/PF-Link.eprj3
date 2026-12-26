@@ -1,0 +1,69 @@
+{
+  "name": "PF-Link",
+  "content": "PCB-only test coupons for revision studies",
+  "format": "folder",
+  "ticket": 1,
+  "g_ticket": 1,
+  "profile": {
+    "boards": {
+      "adc965e51396aa03": {
+        "uuid": "adc965e51396aa03",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "pcbs": {
+      "b413972eeab5a6d4": {
+        "uuid": "b413972eeab5a6d4",
+        "title": "A_Base",
+        "board": "adc965e51396aa03",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798272683329",
+        "updateTime": 1798272683329
+      },
+      "851c7b47e7391891": {
+        "uuid": "851c7b47e7391891",
+        "title": "B_Frame",
+        "board": "",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798272686398",
+        "updateTime": 1798272686398
+      },
+      "bb25f35e8b2b5c12": {
+        "uuid": "bb25f35e8b2b5c12",
+        "title": "C_ECO",
+        "board": "",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798272690112",
+        "updateTime": 1798272690112
+      },
+      "f71cf5ff1c0189bf": {
+        "uuid": "f71cf5ff1c0189bf",
+        "title": "D_Datum",
+        "board": "",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798272693691",
+        "updateTime": 1798272693691
+      },
+      "762631c3ab894b2e": {
+        "uuid": "762631c3ab894b2e",
+        "title": "E_Overlap",
+        "board": "",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798272697607",
+        "updateTime": 1798272697607
+      }
+    },
+    "schematics": {},
+    "sheets": {},
+    "panels": {},
+    "blockSymbols": {},
+    "simSchematics": {},
+    "simulations": {}
+  }
+}
