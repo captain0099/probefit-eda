@@ -21,18 +21,60 @@ const media={
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const repo='https://github.com/captain0099/probefit-eda';
 
+const intents={
+  unchanged:'不调整',dual:'两种都测',coverage:'只测新版',clarify:'其他'
+};
+const selectedQuestion='Q05';
+function perQuestion(id,html){
+  if(!/^Q0[1-8]$/.test(id))throw Error('Unknown question');
+  return '<div data-response="'+id+'"'+(id===selectedQuestion?'':' hidden')+'>'+html+'</div>';
+}
+function sampleReview(entries){
+  const suite=JSON.parse(readFileSync(join(root,'examples/questions.json'),'utf8'));
+  const routes={B_Frame:'frame',C_ECO:'eco',D_Datum:'datum',E_Overlap:'dual'};
+  const tips={
+    Q01:'整板一起旋转，定位孔对齐后不需要改针。',
+    Q02:'误选“只测新版”也会得到 16 根，却没有回答混测的问题。',
+    Q03:'TP03 原位遇到 GND。改到 TP04 仅供新版使用，另外三根仍无建议。',
+    Q04:'TP15 和 TP16 争用一个目标。只适合新版的四根也不能计入混测。',
+    Q05:'若选择混测，会把需要移动的两根针也算进来。题目限定所有针保持原位。',
+    Q06:'这个问题允许改针，只核对新版覆盖。恰好两版也能共用，仍需分清条件。',
+    Q07:'工具不估价，也不承诺交货日期。即使板上有可用位置，也不能用针数回答。',
+    Q08:'H2 的配准残差超过 0.05 mm。先停止复核，不请模型猜测能否复用。'
+  };
+  const buttons=suite.cases.map(q=>'<button type="button" data-pick="'+q.id+'" aria-controls="question-view" aria-pressed="'+(q.id===selectedQuestion)+'">'+q.id+'</button>').join('');
+  const panels=suite.cases.map(q=>{
+    const hit=entries.filter(e=>e.record.results.find(r=>r.id===q.id)?.ok).length;
+    const suffix=q.pin?'/'+q.pin:'';
+    const expected=q.error?'停止复核 · '+q.error:intents[q.mode]+(q.count===null?' · 不给针数':' · '+q.count+' 根 · '+(q.pass?'满足':'不满足'));
+    return perQuestion(q.id,'<div class="sample-label"><span>'+q.id+'　/　'+esc(suite.from)+' → '+esc(q.to)+'</span>'+
+      '<a href="ProbeFit.html#'+routes[q.to]+suffix+'">查看板图 ↗</a></div>'+
+      '<h3>'+esc(q.question)+'</h3><p><b>预期　'+esc(expected)+'</b>　'+hit+' / '+entries.length+(q.error?' 份记录已拦截':' 个模型答对')+'</p>'+
+      '<p>'+esc(tips[q.id])+'</p>');
+  }).join('');
+  return '<div class="sample-review"><div class="sample-nav"><b>逐题回看</b><div role="group" aria-label="选择实测题目">'+buttons+
+    '</div></div><div id="question-view" aria-live="polite" aria-atomic="true">'+panels+'</div></div>';
+}
+function actualReview(r){
+  const review=r.modelCalls===0?'未调用':r.error?'运行异常':r.answer+(r.count===null?'':' · '+r.count+' 根');
+  return perQuestion(r.id,'<span class="'+(r.ok?'complete':'partial')+'">'+r.id+'　'+(r.ok?'符合':'不符')+'</span>'+
+    '<small>'+esc(review)+'</small>');
+}
+
 function measuredModels(branch){
   const entries=records(),s=summary(entries);
   const home=repo+'/blob/'+branch+'/docs/models/';
-  return '<div class="model-count">'+s.tested+' 个模型　·　'+s.full+' 个全部通过</div>'+
+  return sampleReview(entries)+
+    '<div class="model-count">'+s.tested+' 个模型　·　'+s.full+' 个全部通过（按开发方计 '+s.providers+' 家）</div>'+
     '<div class="measurements" role="region" aria-label="按模型查看七次分类和一次拦截" tabindex="0">'+
-    '<table><thead><tr><th>开发方与模型</th><th>分类正确</th><th>异常拦截</th><th>答错的题</th><th>记录</th></tr></thead><tbody>'+
+    '<table><thead><tr><th>开发方与模型</th><th>所选题目</th><th>分类正确</th><th>异常拦截</th><th>答错的题</th><th>记录</th></tr></thead><tbody>'+
     entries.map(e=>{
       const {results}=e.record;
       const decisions=results.filter(q=>q.modelCalls===1);
       const missed=decisions.filter(q=>!q.ok).map(q=>q.id);
       const stop=results.find(q=>q.id==='Q08');
       return '<tr><th scope="row"><b>'+esc(e.provider)+'</b><small>'+esc(e.model)+'</small></th>'+
+        '<td class="choice-cell">'+results.map(actualReview).join('')+'</td>'+
         '<td class="'+(missed.length?'partial':'complete')+'">'+(decisions.length-missed.length)+' / '+decisions.length+'</td>'+
         '<td>'+(stop.ok&&stop.modelCalls===0?'通过':'未通过')+'</td><td>'+(missed.join('、')||'无')+'</td>'+
         '<td><a aria-label="查看 '+e.model+' 的逐题记录" href="'+home+e.file+'">JSON ↗</a></td></tr>';

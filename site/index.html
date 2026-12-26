@@ -127,14 +127,14 @@
     <h3>带自己的工程来试</h3>
     <p>用桌面浏览器打开离线文件，导入两个 .epcb2 或完整的 .eprj3 工程目录。工程保留在本机，导出的报告包含坐标、网络和针位。请勿公开客户设计。</p>
     <p>本工具只做设计复核。实际阻焊开窗、探针可达性、治具干涉和电气接触都需要实物确认。</p>
-    <div class="links"><a href="@@docs@@/docs/acceptance.md">目标验收表 ↗</a><a href="@@docs@@/docs/native/README.md">编辑器定位 ↗</a><a href="@@docs@@/docs/reference.md">四层板核对 ↗</a><a href="@@docs@@/docs/agent.md">Agent 用法 ↗</a><a href="#models">模型实测 ↓</a><a href="https://github.com/captain0099/probefit-eda/issues/new?template=trial.md">反馈试用结果 ↗</a></div>
+    <div class="links"><a href="@@docs@@/docs/acceptance.md">目标验收表 ↗</a><a href="@@docs@@/docs/native/README.md">编辑器定位 ↗</a><a href="@@docs@@/docs/reference.md">四层板核对 ↗</a><a href="@@docs@@/docs/agent.md">Agent 用法 ↗</a><a href="@@docs@@/docs/print/README.md">打印样张 ↗</a><a href="#models">模型实测 ↓</a><a href="https://github.com/captain0099/probefit-eda/issues/new?template=trial.md">反馈试用结果 ↗</a></div>
   </section>
 </section>
 <section class="wrap tasks models" id="models" aria-labelledby="model-title">
   <div class="minor">可选功能　/　本地命令行</div>
   <h2 id="model-title">“旧针床能用吗”有三种问法</h2>
   <p>同一套针床，从 A 版换到 C 版。针位不能动，7 根能沿用。允许先调整再混测，两版能共用 9 根。只考虑新版，能给 13 根找到落点。</p>
-  <p>模型只读提问，选择先解释哪种条件。程序独立计算，并列给出三种结果。各模型都回答同一组 7 道中文题。理解错了，即使数字碰巧正确也算错。第八题是基准异常，程序必须在调用模型前拦住。网页工具无需模型。</p>
+  <p>模型只读提问，选择先解释哪种条件。程序独立计算，并列给出三种结果。各模型都回答同一组 7 道中文题。理解错了，即使数字碰巧正确也算错。第八题是基准异常，程序必须在调用模型前拦住。点题号回看本机实测记录。表中短语来自模型，针数由程序计算。网页不运行模型。</p>
   @@modelTests@@
   <div class="links"><a href="@@docs@@/examples/questions.json">题目与预期 ↗</a><a href="@@docs@@/docs/questions.md">本机复现命令 ↗</a><a href="@@docs@@/docs/models/README.md">模型版本与失败说明 ↗</a></div>
 </section>

@@ -4,6 +4,8 @@ import { Script } from 'node:vm';
 import { createHash } from 'node:crypto';
 import { webFiles,firstPaint } from '../tools/site.mjs';
 import { render } from '../tools/render.mjs';
+import { readFileSync } from 'node:fs';
+import { records } from '../tools/model-table.mjs';
 
 test('the manual video page uses local artifacts, working chapters, and the standalone tool',()=>{
   for(const branch of ['prototype','main']){
@@ -19,7 +21,7 @@ test('the manual video page uses local artifacts, working chapters, and the stan
     assert.ok(html.includes('ProbeFit.html#bore')&&html.includes('/examples/bore-check/README.md'));
     assert.equal(html.match(/<article>/g).length,6);
     assert.ok(html.includes('href="#models"')&&html.includes('/docs/questions.md'));
-    assert.ok(html.includes('5 / 7')&&html.includes('Q02、Q05')&&html.includes('/docs/models/ernie45-03.json'));
+    assert.ok(html.includes('/docs/models/ernie45-03.json')&&html.includes('/docs/print/README.md'));
     assert.ok(html.includes('ProbeFit.html#eco/TP16')&&html.includes('/docs/contention.md'));
     assert.doesNotThrow(()=>new Script(files['player.js']));
     const times=[...html.matchAll(/data-seconds="([\d.]+)"/g)].map(m=>Number(m[1]));
@@ -53,4 +55,30 @@ test('caption times cover the entire talk without gaps or overlaps',()=>{
   }
   assert.equal(cursor,148);
   assert.equal(files['index.html'].match(/<p><time>/g).length,cues.length);
+});
+
+test('reviewing an item displays the actual selected intent and solver count for every model',()=>{
+  const entries=records(),html=webFiles()['index.html'];
+  const cases=JSON.parse(readFileSync(new URL('../examples/questions.json',import.meta.url),'utf8')).cases;
+  const rows=[...html.matchAll(/<tr><th scope="row">([\s\S]*?)<\/tr>/g)].map(r=>r[1]);
+  assert.equal(rows.length,entries.length);
+  assert.match(html,/data-pick="Q05"[^>]*aria-pressed="true"/);
+  for(const q of cases){
+    assert.ok(html.includes('data-pick="'+q.id+'"'));
+    assert.ok(html.includes(q.question));
+    assert.ok(html.includes(q.error??(q.count===null?'不给针数':' · '+q.count+' 根')));
+    for(const [index,e] of entries.entries()){
+      const r=e.record.results.find(item=>item.id===q.id);
+      const row=rows[index];
+      assert.ok(row.includes('/docs/models/'+e.file));
+      const key='data-response="'+q.id+'"';
+      assert.equal(row.split(key).length,2);
+      const recorded=row.split(key)[1].split('</div>')[0];
+      assert.equal(recorded.startsWith(' hidden'),q.id!=='Q05');
+      assert.ok(recorded.includes(r.ok?'符合':'不符'));
+      assert.ok(recorded.includes(r.modelCalls===0?'未调用':r.error?'运行异常':r.answer));
+      if(Number.isInteger(r.count))assert.ok(recorded.includes(' · '+r.count+' 根'));
+      else assert.doesNotMatch(recorded,/\d+ 根/);
+    }
+  }
 });
