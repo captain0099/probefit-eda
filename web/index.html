@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="ProbeFit @@version@@">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@hash@@'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<title>ProbeFit · 针位复核</title>
+<style id="skin">@@css@@</style>
+</head>
+<body>
+<header class="top">
+  <div class="bound top-in">
+    <div class="wordmark">
+      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+        <rect width="40" height="40" rx="11" fill="#c8f677"/>
+        <g fill="none" stroke="#102e29" stroke-width="2.6" stroke-linecap="round">
+          <circle cx="20" cy="20" r="11"/><path d="M20 5v7m0 16v7M5 20h7m16 0h7"/>
+          <path d="M13 27l7-7"/><circle cx="20" cy="20" r="3.1" fill="#102e29"/>
+        </g>
+      </svg>
+      <span>ProbeFit</span><b>针位复核</b>
+    </div>
+    <div class="right tools">
+      <span class="privacy"><i></i>本机计算</span>
+      <button class="icon-btn plain" data-do="help" title="帮助和判断边界" aria-label="帮助" data-icon="help"></button>
+      <button class="dark-btn" data-do="open"><i data-icon="folder"></i>导入<span class="long">工程</span></button>
+      <button class="lime" data-do="save" id="open-save"><i data-icon="download"></i>导出<span class="long">结果</span></button>
+    </div>
+  </div>
+</header>
+<main class="bound">
+  <div class="project-row">
+    <div class="project">
+      <label class="case-select"><i data-icon="boards"></i><select id="scenario" aria-label="切换复核案例"></select><i data-icon="chevron"></i></label>
+      <div class="filenames" id="filename"></div>
+    </div>
+    <div class="row-actions">
+      <button class="ghost" data-do="revert" id="revert" hidden><i data-icon="reset"></i>还原针表</button>
+      <button class="secondary" data-do="config"><i data-icon="sliders"></i>基准与选点</button>
+    </div>
+  </div>
+  <section id="error-panel" hidden aria-live="polite"></section>
+  <div id="workspace" hidden>
+    <div class="facts" id="facts" aria-label="点击分类筛选针位"></div>
+    <div class="layout">
+      <section class="surface left" aria-label="逐针清单">
+        <div class="section-head">
+          <h2>逐针清单 <small id="shown-count"></small></h2>
+          <button class="text-btn" data-do="filter" id="filter">仅异常</button>
+        </div>
+        <div class="search"><i data-icon="search"></i><input id="query" type="search" autocomplete="off" spellcheck="false" placeholder="查针号、网络或焊盘" aria-label="搜索针号、网络或焊盘"></div>
+        <div class="table-header"><span>针号</span><span>预期网络</span><span>原位判定</span></div>
+        <div class="pin-rows" id="rows" tabindex="0" aria-label="针位列表，方向键上下选择"></div>
+      </section>
+      <div class="middle">
+        <section class="map-panel" aria-label="板图">
+          <div class="map-heading">
+            <div class="seg" id="view-switch">
+              <button data-view="overlay" aria-pressed="true">叠图</button>
+              <button data-view="old" aria-pressed="false">旧板</button>
+              <button data-view="next" aria-pressed="false">新版</button>
+            </div>
+            <div class="map-tools">
+              <label class="face"><select id="face" aria-label="探测面"><option value="all">双面</option><option value="top">顶面</option><option value="bottom">底面</option></select><i data-icon="chevron"></i></label>
+              <button class="icon-btn" data-do="focus" title="放大查看板图" aria-label="放大查看板图" data-icon="expand"></button>
+            </div>
+          </div>
+          <div class="viewport" id="viewport">
+            <svg xmlns="http://www.w3.org/2000/svg" id="plot" role="group" aria-label="新旧板配准叠图，选择针位查看证据" tabindex="0"></svg>
+            <div class="map-note" id="map-note"></div>
+            <div class="zoom">
+              <button data-do="zoomout" title="缩小" aria-label="缩小" data-icon="minus"></button>
+              <button class="percent" data-do="fit" title="复位视野" id="zoomlevel">100%</button>
+              <button data-do="zoomin" title="放大" aria-label="放大" data-icon="plus"></button>
+            </div>
+          </div>
+          <div class="legend"><span><i class="old-circle"></i>旧焊盘</span><span><i class="fresh-circle"></i>新焊盘</span><span><i data-icon="crosshair"></i>原针心</span><span><i class="point"></i>建议点</span><span class="unit">顶视 · mm</span></div>
+        </section>
+        <section class="surface adjustment">
+          <div class="set-line">
+            <label for="tol">位置公差 <span class="muted">mm</span></label>
+            <div class="range"><input id="tol" type="range" min="0" max="0.4" step="0.001" value="0.10" aria-label="位置公差毫米"></div>
+            <input class="number" id="tol-value" type="number" min="0" max="1000" step="0.01" aria-label="手动输入位置公差">
+          </div>
+          <div class="set-line bottom-line">
+            <div class="needle-size"><label for="radius">针尖半径 <span class="muted">mm</span></label><input class="number" id="radius" type="number" min="0.001" max="1000" step="0.01"></div>
+            <button class="text-btn" data-do="alignment" id="alignment"></button>
+            <button data-do="defaults" class="icon-btn" title="恢复本次输入" aria-label="恢复本次输入" data-icon="reset"></button>
+          </div>
+        </section>
+      </div>
+      <section class="surface inspector" id="inspector" aria-label="针位详情"></section>
+    </div>
+    <section class="verification" id="verification"></section>
+    <section class="notice" id="notice" hidden></section>
+    <div class="print-only" id="print-view"></div>
+  </div>
+  <footer><span>ProbeFit  v@@version@@ <b>·</b> 嘉立创 EDA 专业版</span><span>仅作设计复核，实际开窗、治具干涉和电气接触仍须实测。</span></footer>
+</main>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <div class="dialog-head"><h2 id="dialog-title"></h2><button class="icon-btn" data-do="close" title="关闭" aria-label="关闭" data-icon="x"></button></div>
+  <div id="dialog-body"></div>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<noscript>请在支持 JavaScript 的现代浏览器中离线打开此文件。</noscript>
+<script type="application/json" id="payload">@@payload@@</script>
+<script id="boot">@@script@@</script>
+</body>
+</html>

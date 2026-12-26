@@ -1,0 +1,40 @@
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { loadBoard, loadJSON } from '../src/files.mjs';
+import { fileURLToPath } from 'node:url';
+import { VERSION } from '../src/audit.mjs';
+
+// Tiny, deterministic packer for this project's flat named-import modules.
+// A deliberately narrow syntax keeps the source modules runnable as-is
+// with node --test and makes the packaged HTML usable directly on file://.
+const root=new URL('../',import.meta.url);
+const read=p=>readFileSync(new URL(p,root),'utf8').replace(/\r\n/g,'\n');
+const modules=['registration','geometry','eda','csv','matching','plan','contacts','audit','exports'];
+function packModule(name){
+  const exports=[];
+  const code=read('src/'+name+'.mjs')
+    .replace(/^import \{([^}]+)\} from '\.\/(\w+)\.mjs';$/gm,(_,names,mod)=>'const {'+names+'}=PF.'+mod+';')
+    .replace(/^export (const|function|class) (\w+)/gm,(_,kind,n)=>{exports.push(n);return kind+' '+n;});
+  if(!exports.length||/^(import|export)\s/m.test(code))throw Error('Unsupported module syntax in '+name);
+  return 'PF.'+name+'=(()=>{\n'+code+'\nreturn {'+exports.join(',')+'};\n})();';
+}
+const safe=v=>JSON.stringify(v).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
+export function samples(){
+  const folder=fileURLToPath(new URL('examples/PF-Link/',root));
+  const plan=loadJSON(fileURLToPath(new URL('examples/plan.json',root)));
+  const boards=['A_Base','C_ECO','E_Overlap','B_Frame','D_Datum'].map(n=>loadBoard(folder,n));
+  return {plan,boards};
+}
+
+export function render(state=null) {
+  const js=["'use strict';","const PF=Object.create(null);",...modules.map(packModule),
+    ...['dom','drawing','editor','app'].map(x=>read('web/'+x+'.js'))].join('\n');
+  if(/<\/script/i.test(js))throw Error('Unexpected script terminator');
+  const hash=createHash('sha256').update(js).digest('base64');
+  const payload={schema:1,example:samples(),state};
+  const env={version:VERSION,hash,css:read('web/style.css'),payload:safe(payload),script:js};
+  return read('web/index.html').replace(/@@(\w+)@@/g,(_,k)=>{
+    if(!Object.hasOwn(env,k))throw Error('Unknown template field '+k);
+    return env[k];
+  });
+}

@@ -5,7 +5,7 @@ export const statusNames=Object.freeze({
   KEEP:'原位可用', WRONG_NET:'原位错网', BRIDGE:'邻网风险', OFF:'偏位', MARGIN:'余量不足',
   SIDE:'探测面改变', MISSING:'缺少同网点', REVIEW:'人工复核', CONFLICT:'重叠针位'
 });
-export const modeNames=Object.freeze({keep:'原位保留',common:'两版共用',new:'仅适用新版',none:'暂不移针'});
+export const modeNames=Object.freeze({keep:'原位保留',common:'移后共用',new:'仅适用新版',none:'无建议'});
 export const groupKey=(side,net)=>JSON.stringify([side,net]);
 export const indexNets=pads=>{
   const map=new Map();

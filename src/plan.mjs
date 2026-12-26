@@ -25,7 +25,7 @@ export function datumSuggestions(a,b){
   const names=new Set(b.pads.filter(p=>p.drill>0||p.type==='MARKER').map(p=>p.key));
   return a.pads.filter(p=>(p.type==='MARKER'||p.drill>0&&/^H\d+$/i.test(p.key))&&names.has(p.key)).map(p=>p.key);
 }
-function masked(p,cfg) {
+export function masked(p,cfg) {
   if(p.maskExplicit||p.unknown)return p;
   if(cfg.inheritedMaskInsetMm===null)return {...p,unknown:'未解析继承的阻焊规则'};
   return {...p,inset:cfg.inheritedMaskInsetMm,assumedMask:true};

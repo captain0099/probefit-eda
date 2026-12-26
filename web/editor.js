@@ -1,0 +1,236 @@
+function residualsTable(fit){
+  const rows=fit.residuals.map(r=>'<tr><th>'+esc(r.id)+'</th><td>'+pos(r.from)+'</td><td>'+pos(r.to)+
+    '</td><td class="'+(r.error>fit.limit+1e-9?'ink-none':'')+'">'+fixed(r.error,6)+'</td></tr>').join('');
+  return '<div class="table-wrap"><table><thead><tr><th>基准</th><th>A 坐标</th><th>B 坐标</th><th>残差 mm</th></tr></thead><tbody>'+rows+
+    '</tbody></table></div><div class="summary-line">旋转 '+fixed(fit.angle,4)+'°　平移 ('+fixed(fit.tx)+', '+fixed(fit.ty)+
+    ') mm　最大残差 '+fixed(fit.max,6)+' mm　上限 '+concise(fit.limit)+' mm</div>';
+}
+function openAlignment(){
+  modal('定位基准',residualsTable(report.fit)+
+    '<p>所有基准共同拟合平移和旋转。最大残差计入新版所需余量。若存在翻面、配错定位点、近共线或残差超限，复核会停下。</p>'+
+    '<p>定位残差只反映输入点的一致性。机械装配偏差和实际针位误差还须按治具条件设定。</p>'+
+    '<div class="actions">'+act('config','修改基准','primary','sliders')+'</div>',true);
+}
+function openThreshold(){
+  const r=current(),t=r.commonTolerance;
+  if(t===null)return;
+  modal('怎样理解共针公差上限', '<h3>'+esc(r.source)+' → '+esc(r.nearest)+'</h3>'+
+    kv('当前径向位置公差',fixed(plan.toleranceMm,6)+' mm')+
+    kv('这对焊盘的几何上限',fixed(t,6)+' mm')+
+    '<p>固定针尖半径、阻焊内缩与配准残差，逐步缩小两版可落针区域。两片区域刚好还有公共点时，得到这个上限。</p>'+
+    '<p>上限只针对列出的这对焊盘。针距、邻网、原针可靠性、移针行程与其他针的占用仍可能排除这个落点。页面显示值有四舍五入。</p>'+
+    '<div class="actions"><button class="primary" id="try-higher">试算上限再加 0.001 mm</button>'+act('close','返回')+'</div>');
+  $('try-higher').onclick=()=>{closeModal();adjust('toleranceMm',Math.min(1000,Number((t+.001).toFixed(7))));};
+}
+function openDetails(){
+  const r=current(),a=r?.action;
+  if(!r)return;
+  function sourceCard(title,b,p,index) {
+    if(!p)return '<section><h3>'+title+'</h3><p>未找到可以核对的同面焊盘。</p></section>';
+    return '<section><h3>'+title+' · '+esc(p.key)+'</h3>'+kv('PCB 文件',b.filename)+kv('焊盘记录',p.line+' 行')+
+      (p.componentLine?kv('器件 / 网络行',p.componentLine+' / '+p.netLine):'')+
+      kv('探测面与网络',sideNames[p.side]+'  '+(p.net||'未知'))+kv('中心坐标',pos(p))+
+      kv('外形',p.shape+' '+concise(p.w)+' × '+concise(p.h))+
+      kv('角度 / 圆角半径',concise(p.angle,2)+'° / '+concise(p.r))+
+      kv('阻焊内缩',p.unknown?'待确认':concise(p.inset)+(p.assumedMask?'（手动指定）':''))+
+      (p.unknown?'<p class="error-text">'+esc(p.unknown)+'</p>':'')+
+      (p.ref?'<p>封装焊盘，需核对器件是否实装、探针是否可达。</p>':'')+'</section>';
+  }
+  const q=newIndex.get(a?.target??r.nearest);
+  modal(r.id+' · 计算依据', '<p>长度均为 mm。坐标使用 PCB 数据原点，按顶视图读取，向上为正 Y。行号从 1 开始。</p>'+
+    '<div class="two-cols evidence-cards">'+sourceCard('旧板 A',boardA,oldIndex.get(r.source))+sourceCard('新版 B',boardB,q)+'</div>'+
+    '<h3>原位复核</h3>'+kv('原针号 / 网络',r.id+' / '+r.net)+kv('旧治具针心',pos(r))+
+    kv('变换到新版的针心',pos(r.at))+kv('针心处的焊盘',r.hits.join('、')||'无')+
+    kv('针心处的网络',r.nets.join('、')||'无')+kv('旧板原位余量',signed(r.sourceMargin,6))+
+    kv('新版核对焊盘',r.nearest||'无')+kv('原位对核对焊盘的余量',signed(r.margin,6))+
+    kv('所需半径 A / B',fixed(r.needA,6)+' / '+fixed(r.needB,6))+
+    '<p>余量 = 针心到铜面边缘的带符号距离 − 阻焊内缩 − 针尖半径 − 位置公差。新版再减去基准最大残差。铜面外的距离记负。过孔及邻网另行否决。</p>'+
+    '<h3>分配结果 · '+modeLabel[mode(r)]+'</h3>'+
+    (a?kv('目标焊盘',a.target)+kv('治具坐标 A',pos(a.fixture))+kv('实际落点 B',pos(a.point))+
+      kv('治具移动 ΔX / ΔY',signed(a.delta.x,6)+' / '+signed(a.delta.y,6))+
+      kv('两版余量 A / B',signed(a.marginA,6)+' / '+signed(a.marginB,6)):'')+
+    (r.status!=='KEEP'?kv('移针候选个数',r.candidates):'')+kv('最大移针 / 最小针距',concise(plan.maxMoveMm)+' / '+concise(plan.minPitchMm))+
+    '<p>'+esc(r.detail)+' '+esc(r.note)+'</p><div class="actions">'+act('alignment','配准明细')+act('save','导出结果','primary','download')+'</div>',true);
+}
+function openHelp(){
+  modal('用 ProbeFit 做一次复核',
+    '<h3>先看三处关键变化</h3>'+
+    '<p>在「综合改版」点 TP03。针没有动，焊盘却从 3V3 变成了 GND。点 TP01，看旧板与新版的重叠区域。换到「双版共针」，把位置公差由 0.10 调到 0.16 mm，看共针建议怎样变化。</p>'+
+    '<h3>换入自己的设计</h3><p>在嘉立创 EDA 专业版保存两版工程，导入两个 .epcb2 文件，或选择含 .eprj3 索引与 pcb 子目录的文件夹。可同时导入英文原生测试点 CSV 或实测表。坐标一律使用顶视图 PCB 数据原点，底面针表请先换算，工具不会静默镜像。</p>'+
+    '<p>至少配对三个不共线的可靠基准。核对 TEST 标记或手动指定未装件且可接触的焊盘，按实际针具设置半径、公差、行程与针距。导出菜单提供复核清单、JSON 与可重新打开的离线报告。</p>'+
+    '<h3>看懂叠图</h3><p>琥珀虚线为旧板，青绿实线为新版，十字是原针心。清单左侧圆点表示最终建议，文字说明原针不动时的结论。局部图的实线圆为针尖，虚线圆包含公差和新版配准残差。针位标签采用原针号。</p>'+
+    '<h3>操作</h3><p>在板图滚轮缩放，放大后拖动平移，双击复位。↑ ↓ 切换针号，/ 搜索，0 复位。点击页首统计可按建议筛选。关闭页面后不会保存导入记录。</p>'+
+    '<h3>适用边界</h3><p>只核对明确授权的单面规则平面焊盘、网络名、过孔及邻近焊盘。暂不验证铜皮、走线裸露、板边、元件高度、机械干涉、板翘、磨损、压力、接触电阻与工艺能力。图中的走线仅供定位。基准孔径、公差与实际装夹须另行核对。结果不能直接作为加工文件。</p>'+
+    '<p>文件只在本机内存处理。离线报告内含设计几何、网络与所用针表，分享前请检查保密要求。</p>'+
+    '<div class="actions">'+act('close','知道了','primary')+'</div>');
+}
+const prettyJSON=x=>JSON.stringify(x,null,2)+'\n';
+function savedHTML(){
+  const copy=template.cloneNode(true);
+  const data={schema:1,example:payload.example,state:bundle()};
+  copy.querySelector('#payload').textContent=JSON.stringify(data).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
+  return '<!DOCTYPE html>\n'+copy.outerHTML;
+}
+function openExport(){
+  if(!report)return;
+  const basename='ProbeFit-'+slug(boardA.title)+'-'+slug(boardB.title);
+  const actionList=[
+    ['moves','逐针复核清单','CSV · 坐标区分治具与新版，包含判定、余量、建议与记录行号。',()=>download(basename+'-moves.csv',PF.exports.reviewCSV(report),'text/csv')],
+    ['fixture','整套双版共针表',fixture?'CSV · 已将实际导出坐标回读两版。可重新导入，仍需实物验证。':report.verification.message,()=>download(basename+'-dual.csv',fixture,'text/csv')],
+    ['json','完整结果','JSON · 包含设置、基准残差、逐针证据和回读结论。',()=>download(basename+'.json',prettyJSON(report),'application/json')],
+    ['html','交互式离线报告','HTML · 含板图、网络与针表。文件保存在本机，请注意保密。',()=>download(basename+'.html',savedHTML(),'text/html')],
+    ['plan','复核配置','JSON · 供 CLI 或下次导入使用，不含针表。',()=>download('plan.json',prettyJSON(plan),'application/json')],
+    ['print','打印或另存为 PDF','按当前条件汇总全部针位及建议。',()=>{closeModal();window.print();}]
+  ];
+  modal('导出结果', '<div class="save-list">'+actionList.map(([key,name,note])=>
+    '<button data-file="'+key+'" '+(key==='fixture'&&!fixture?'disabled':'')+'>'+icon(key==='print'?'print':'download')+'<span><b>'+name+
+      '</b><small>'+esc(note)+'</small></span>'+icon('next')+'</button>').join('')+'</div>');
+  for(const [key,,,fn] of actionList)$('dialog-body').querySelector('[data-file="'+key+'"]').onclick=fn;
+}
+function printView(){
+  if(!report)return;
+  $('print-view').innerHTML='<h2>全部针位 · mm</h2>'+residualsTable(report.fit)+
+    '<p>针尖默认半径 '+esc(plan.radiusMm)+'　位置公差 '+esc(plan.toleranceMm)+'　最大行程 '+esc(plan.maxMoveMm)+'　最小针距 '+esc(plan.minPitchMm)+'</p>'+
+    '<table><thead><tr><th>针号</th><th>网络</th><th>面</th><th>原位</th><th>建议</th><th>目标</th><th>治具坐标</th><th>A / B 余量</th></tr></thead><tbody>'+
+    report.rows.map(r=>'<tr>'+[r.id,r.net,sideNames[r.side],PF.contacts.statusNames[r.status],modeLabel[mode(r)],r.action?.target||'—',
+      pos(r.action?.fixture),signed(r.action?.marginA)+' / '+signed(r.action?.marginB)].map(s=>'<td>'+esc(s)+'</td>').join('')+'</tr>').join('')+
+    '</tbody></table><p>顶视图，PCB 数据原点，治具坐标使用旧板坐标系。仅供设计复核。</p>';
+}
+
+function openInput(){
+  const buffer=[];
+  let pending=0;
+  modal('导入设计', '<p>选择两份 .epcb2，或把完整的 .eprj3 文件夹工程逐个加入。可从同一工程选出两个版本。文件不会上传。</p>'+
+    '<div class="dropzone" id="dropzone">'+icon('folder')+'<b>拖入 PCB 文件，或从本机选择</b><div class="actions">'+
+    '<label class="primary file-btn">选择 PCB 文件<input id="pick-files" type="file" accept=".epcb2" multiple></label>'+
+    '<label class="secondary file-btn">选择工程目录<input id="pick-folder" type="file" webkitdirectory multiple></label></div></div>'+
+    '<div class="muted" id="incoming" aria-live="polite">尚未加入文件</div>'+
+    '<div class="two-cols"><label class="field">旧板 A<select id="load-a"></select></label><label class="field">新版 B<select id="load-b"></select></label></div>'+
+    '<div class="two-cols"><label class="field">针表 CSV（可选）<input type="file" id="measure" accept=".csv,.tsv,.txt"></label>'+
+    '<label class="field">复核配置（可选）<input type="file" id="pick-plan" accept=".json"></label></div>'+
+    '<p>未导入 CSV 时，按旧板选中焊盘的中心建表。导入实测针表时，请先确认坐标系和单位。支持嘉立创英文原生测试点表，或下列表头。</p>'+
+    '<code>id,net,x_mm,y_mm,side,radius_mm,pad</code><p>side 使用 top 或 bottom。最后两列可选。示例按毫米处理。</p>'+
+    '<div class="actions">'+act('close','取消')+'<button id="to-plan" class="primary" disabled>核对基准与参数 '+icon('arrow')+'</button></div>',true);
+  const status=$('incoming'),next=$('to-plan');
+  async function add(files,folder=false){
+    pending++;next.disabled=true;
+    try {
+      const list=[...files];
+      if(folder){
+        const manifests=list.filter(f=>/^[^/]+\/[^/]+\.eprj3$/i.test(f.webkitRelativePath));
+        if(manifests.length!==1)throw Error('请选择直接含一个 .eprj3 索引与 pcb 子目录的工程根目录。');
+        const manifest=JSON.parse(await readLocal(manifests[0],4194304));
+        if(manifest?.format!=='folder'&&!manifest?.profile?.pcbs)throw Error('工程索引不完整。');
+      }
+      const valid=list.filter(f=>folder?/^[^/]+\/pcb\/[^/]+\.epcb2$/i.test(f.webkitRelativePath):/\.epcb2$/i.test(f.name));
+      if(!valid.length)throw Error('没有读到 PCB，请选择 .epcb2 文件或完整的工程根目录。');
+      const total=[...valid,...buffer.map(i=>i.file)].reduce((n,f)=>n+f.size,0);
+      if(total>192*1024*1024)throw Error('本次所选文件合计超过 192 MiB，可分别选两份 PCB 或使用 CLI。');
+      const options=valid.map(f=>({file:f,label:(f.webkitRelativePath||f.name),project:folder?list.find(i=>i.name.toLowerCase().endsWith('.eprj3')).name:null}));
+      const prev=buffer.length;
+      buffer.push(...options);
+      for(const id of ['load-a','load-b']){
+        const select=$(id),value=select.value;
+        select.innerHTML=buffer.map((entry,i)=>option(i,(i+1)+' · '+entry.label)).join('');
+        select.value=id==='load-a'?(value||'0'):String(Math.min(prev||1,buffer.length-1));
+      }
+      status.textContent='已选入 '+buffer.length+' 份 PCB。文件名相同时请按前方序号区分。';
+      $('form-error').textContent='';
+    }catch(e){failDialog(e);}
+    finally{pending--;next.disabled=!!pending||buffer.length===0;}
+  }
+  $('pick-files').onchange=e=>add(e.target.files);
+  $('pick-folder').onchange=e=>add(e.target.files,true);
+  $('dropzone').ondragover=e=>e.preventDefault();
+  $('dropzone').ondrop=e=>{e.preventDefault();add(e.dataTransfer.files);};
+  next.onclick=async()=>{
+    next.disabled=true;
+    try {
+      async function parse(entry){
+        const b=PF.eda.parseBoard(await readLocal(entry.file),entry.file.name);
+        b.project=entry.project;
+        return b;
+      }
+      const i=Number($('load-a').value),j=Number($('load-b').value);
+      const a=await parse(buffer[i]),b=i===j?a:await parse(buffer[j]);
+      const pinFile=$('measure').files[0],json=$('pick-plan').files[0];
+      const probes=pinFile?PF.csv.parseProbes(await readLocal(pinFile,4194304)):null;
+      const imported=json?JSON.parse(await readLocal(json,4194304)):{datums:PF.plan.datumSuggestions(a,b)};
+      if(!imported||typeof imported!=='object'||Array.isArray(imported))throw Error('配置必须是 JSON 对象。');
+      const known=['datums','sources','targets',...Object.keys(PF.plan.defaults)];
+      for(const k of Object.keys(imported))if(!known.includes(k))throw Error('配置中有未知字段 '+k);
+      if(imported.datums!==undefined&&(!Array.isArray(imported.datums)||imported.datums.length>128))throw Error('datums 应为最多 128 对基准。');
+      if(!$('dialog').open||!next.isConnected)return;
+      openConfig({a,b,plan:{...PF.plan.defaults,...imported},measured:probes,measurementName:pinFile?.name||''},true);
+    }catch(e){failDialog(e);}
+    finally{next.disabled=false;}
+  };
+}
+function openConfig(draft=bundle(),isImport=false){
+  const {a,b,plan:p}=draft;
+  const keys=(id,bb)=>'<datalist id="'+id+'">'+bb.pads.map(x=>option(x.key,x.net+' · '+sideNames[x.side])).join('')+'</datalist>';
+  const selection=(name,title,list)=>'<label class="field">'+esc(title)+'<textarea id="'+name+'" rows="3" spellcheck="false">'+
+    esc(Array.isArray(list)?list.join('\n'):list??'TEST')+'</textarea></label>';
+  const desc=bb=>esc(bb.title)+' · '+bb.stats.pads+' 焊盘 · '+bb.stats.tests+' TEST';
+  modal('基准与选点', '<div class="project-info"><span>A　'+desc(a)+'</span><span>B　'+desc(b)+'</span></div>'+
+    '<p>请确认至少三对分散且不共线的可靠基准。可输入不同的焊盘键。自动推荐的 H 孔和 MARKER 仍须人工确认。</p>'+
+    keys('old-keys',a)+keys('new-keys',b)+'<div id="datum-list"></div><div class="actions mini"><button class="text-btn" id="add-pair">'+icon('plus')+
+    '添加一对</button><button class="text-btn" id="suggest">重新推荐</button></div>'+
+    '<h3>治具参数 · mm</h3><div class="three-cols">'+inputNumber('cfg-radius','针尖半径',p.radiusMm)+inputNumber('cfg-tol','位置公差',p.toleranceMm)+
+    inputNumber('cfg-limit','配准残差上限',p.datumLimitMm)+inputNumber('cfg-move','最大移针距离',p.maxMoveMm)+
+    inputNumber('cfg-pitch','同面最小针距',p.minPitchMm)+inputNumber('cfg-mask','继承阻焊内缩量',p.inheritedMaskInsetMm??'','未知时留空')+'</div>'+
+    '<p>阻焊继承值留空时，涉及它的针位需人工复核。填写 0 表示已经确认开窗覆盖整个铜面。针表内逐针半径优先。</p>'+
+    '<h3>允许接触的焊盘</h3><p>TEST 代表该版所有已标记的测试点。也可逐行填写精确的焊盘键。选普通焊盘前请确认该处没有实装件遮挡，且允许探针接触。</p>'+
+    '<div class="two-cols">'+selection('src-pads','A · 原针来源',p.sources)+selection('dst-pads','B · 允许的落点',p.targets)+'</div>'+
+    '<div class="actions mini"><button class="text-btn" id="old-pads">下载 A 焊盘清单</button><button class="text-btn" id="new-pads">下载 B 焊盘清单</button></div>'+
+    '<div class="two-cols"><label class="field">更换针表（CSV，可选）<input type="file" id="replace-measured" accept=".csv,.tsv,.txt"></label>'+
+    '<label class="checkwrap"><input id="use-centers" type="checkbox" '+(!draft.measured?'checked':'')+'>用 A 选点中心建表</label></div>'+
+    '<p id="probe-info">'+(draft.measured?'已导入 '+esc(draft.measurementName)+' · '+draft.measured.length+' 根针。':'尚未导入针表。')+'</p>'+
+    '<div class="actions">'+act('close','取消')+'<button id="apply" class="primary">开始复核 '+icon('arrow')+'</button></div>',true);
+  function pair(v=''){
+    const row=document.createElement('div');row.className='datum';
+    const [x,y]=Array.isArray(v)?v:[v,v];
+    row.innerHTML='<input list="old-keys" aria-label="旧板基准" value="'+esc(x)+'" placeholder="旧板焊盘键">'+icon('arrow')+
+      '<input list="new-keys" aria-label="新版基准" value="'+esc(y)+'" placeholder="新版焊盘键"><button class="icon-btn" aria-label="删除基准对">'+icon('x')+'</button>';
+    row.querySelector('button').onclick=()=>row.remove();$('datum-list').append(row);
+  }
+  function loadPairs(d){
+    $('datum-list').replaceChildren();for(const v of d)pair(v);
+    for(let i=d.length;i<3;i++)pair();
+  }
+  loadPairs(p.datums??[]);
+  $('add-pair').onclick=()=>pair();
+  $('suggest').onclick=()=>loadPairs(PF.plan.datumSuggestions(a,b));
+  $('old-pads').onclick=()=>download('A-pads.csv',PF.exports.padCSV(a),'text/csv');
+  $('new-pads').onclick=()=>download('B-pads.csv',PF.exports.padCSV(b),'text/csv');
+  $('replace-measured').onchange=e=>{$('use-centers').checked=!e.target.files[0]&&!draft.measured;};
+  const submit=$('apply');
+  submit.onclick=async()=>{
+    submit.disabled=true;
+    try {
+      const datums=all('.datum',$('datum-list')).map(row=>{
+        const [x,y]=all('input',row).map(e=>e.value.trim());
+        if(!x||!y)throw Error('请填全每对定位基准，或删除空行。');
+        return x===y?x:[x,y];
+      });
+      if(datums.length<3||datums.length>128)throw Error('请提供 3 至 128 对定位基准。');
+      const cfgNum=(k,min=0)=>numberOr($('cfg-'+k).value,min);
+      function pads(id){
+        const v=$(id).value.trim();
+        if(v==='TEST')return 'TEST';
+        if(!v)throw Error('选点清单为空，请填写 TEST 或逐行列出焊盘键。');
+        return v.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+      }
+      const cfg={datums,sources:pads('src-pads'),targets:pads('dst-pads'),radiusMm:cfgNum('radius',.000001),
+        toleranceMm:cfgNum('tol'),datumLimitMm:cfgNum('limit'),maxMoveMm:cfgNum('move'),minPitchMm:cfgNum('pitch'),
+        inheritedMaskInsetMm:$('cfg-mask').value===''?null:cfgNum('mask')};
+      const replacement=$('replace-measured').files[0],centers=$('use-centers').checked;
+      const pins=centers?null:replacement?PF.csv.parseProbes(await readLocal(replacement,4194304)):draft.measured;
+      if(!centers&&!pins)throw Error('请导入一份针表，或勾选按旧板选点中心建表。');
+      if(!$('dialog').open||!submit.isConnected)return;
+      const state={a,b,plan:cfg,measured:pins,measurementName:centers?'':replacement?.name||draft.measurementName,selected:draft.selected};
+      closeModal();custom=state;setCase('custom');
+    }catch(e){failDialog(e);}
+    finally{submit.disabled=false;}
+  };
+}

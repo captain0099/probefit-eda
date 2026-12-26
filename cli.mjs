@@ -94,6 +94,8 @@ async function check([first,second],v) {
   if(v.out){
     const files={'moves.csv':reviewCSV(report)};
     if(fixture)files['dual-fixture.csv']=fixture;
+    const {render}=await import('./tools/render.mjs');
+    files['report.html']=render({a,b,plan:report.config,measured,measurementName:v.csv?'CSV 针表':'',selected:v.pin??null});
     files['report.json']=pretty(report);
     writeNew(v.out,files);
   }
