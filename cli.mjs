@@ -1,0 +1,134 @@
+#!/usr/bin/env node
+import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { resolve, join, dirname } from 'node:path';
+import { parseArgs } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import { audit, VERSION } from './src/audit.mjs';
+import { loadBoard, loadJSON, textFile } from './src/files.mjs';
+import { parseProbes, mm6 } from './src/csv.mjs';
+import { guard, InputError } from './src/registration.mjs';
+import { modeNames, statusNames } from './src/contacts.mjs';
+import { datumSuggestions } from './src/plan.mjs';
+import { packageReview, padCSV, reviewCSV } from './src/exports.mjs';
+
+const usage=[
+  'ProbeFit '+VERSION+'  针位复核  ·  嘉立创 EDA 专业版',
+  '  node cli.mjs inspect <工程或 PCB> [--board 名称] [--out 新目录] [--json]',
+  '  node cli.mjs check <旧工程或 PCB> [新工程或 PCB] --plan 配置.json',
+  '     [--from 旧板名] [--to 新板名] [--csv 实测针表] [--out 新目录]',
+  '     [--pin 针号] [--gate unchanged|dual|coverage] [--json]',
+  '  node tools/demo.mjs',
+  '',
+  '支持 .eprj3 文件夹、工程索引和 .epcb2。未给出第二个工程时，在同一工程中选板。',
+  '不带 --out 只向终端打印。输出目录必须尚不存在，以免混用两次结果。',
+  '退出码 0 计算完成并满足指定条件，2 输入或输出错误，3 未通过 --gate，1 内部错误。',
+  '例  node cli.mjs check examples/PF-Link --from A_Base --to C_ECO --plan examples/plan.json --pin TP03'
+].join('\n');
+
+const pretty=data=>JSON.stringify(data,null,2)+'\n';
+function writeNew(dir,files) {
+  if(dir===undefined)return;
+  const dest=resolve(dir);
+  // Reserve a new directory atomically. Never clean or merge previous runs.
+  guard(!existsSync(dest),'OUT_EXISTS','输出目录已存在，未替换任何文件。换一个新目录再运行。');
+  mkdirSync(dirname(dest),{recursive:true});
+  mkdirSync(dest);
+  for(const [name,contents] of Object.entries(files))writeFileSync(join(dest,name),contents,{flag:'wx'});
+}
+
+function inspect(path,v){
+  let boards;
+  try { boards=[loadBoard(path,v.board)]; }
+  catch(e){
+    if(!v.board&&e.code==='PCB_CHOICE'&&e.details?.files?.length)
+      boards=e.details.files.map(f=>loadBoard(path,f));
+    else throw e;
+  }
+  const info=boards.map((b,i)=>({file:b.filename,title:b.title,stats:b.stats,origin:b.origin,
+    datumHints:datumSuggestions(b,b),warnings:b.warnings,
+    ...(v.out?{inventory:(i+1)+'.pads.csv'}:{})}));
+  if(v.out)writeNew(v.out,{...Object.fromEntries(boards.map((b,i)=>[info[i].inventory,padCSV(b)])),
+    'boards.json':pretty(info)});
+  return {code:0,data:{boards:info},text:info.map(b=>[
+    b.file+'  ·  '+b.title+'  ·  '+b.stats.pads+' 个焊盘，'+b.stats.tests+' 个 TEST，'+b.stats.nets+' 个焊盘网络',
+    '  备选定位点  '+(b.datumHints.join(', ')||'请人工选取')+(b.inventory?'  ·  '+b.inventory:''),
+    ...b.warnings.map(w=>'  提示  '+w)
+  ].join('\n')).join('\n')};
+}
+
+function printCheck(r,focus,passed,gate) {
+  const {summary:s,fit:f}=r,m=s.modes;
+  const lines=[
+    'ProbeFit  '+r.old.title+' → '+r.next.title+'  ·  '+s.total+' 根针  ·  '+(r.input==='csv'?'导入针表':'旧板建表'),
+    '配准  '+mm6(f.angle)+'°  ·  '+f.residuals.length+' 个基准  ·  最大残差 '+mm6(f.max)+' mm',
+    '原位 '+m.keep+'  ·  移后共用 '+m.common+'  ·  仅新版 '+m.new+'  ·  无建议 '+m.none,
+    '两版共用 '+s.dualUse+'/'+s.total+'  ·  新版覆盖 '+s.covered+'/'+s.total+'  ·  建议总行程 '+mm6(s.travelMm)+' mm'
+  ];
+  if(!focus)lines.push(...Object.entries(s.status).map(([k,v])=>'  '+statusNames[k]+'  '+v));
+  else {
+    const {id,net,side,status,detail,note,action:a,commonTolerance:t}=focus;
+    lines.push(id+'  '+net+'  '+side+'  '+statusNames[status]+'  '+modeNames[a?.mode??'none'],detail);
+    if(note)lines.push(note);
+    if(a)lines.push('  目标 '+a.target+'  ·  治具坐标 ('+mm6(a.fixture.x)+', '+mm6(a.fixture.y)+') mm',
+      '  旧板余量 '+(a.marginA===null?'不适用':mm6(a.marginA)+' mm')+'  ·  新板余量 '+mm6(a.marginB)+' mm');
+    if(t!==null)lines.push('  与 '+focus.nearest+' 共用的几何公差上限 '+mm6(t)+' mm');
+  }
+  lines.push(r.verification.message);
+  if(gate)lines.push('条件 '+gate+'  '+(passed?'通过':'未通过'));
+  for(const w of new Set([...r.old.warnings,...r.next.warnings]))lines.push('提示  '+w);
+  lines.push('仅作设计复核，实际开窗、治具干涉及电气接触仍须检查。');
+  return lines.join('\n');
+}
+
+async function check([first,second],v) {
+  guard(v.plan,'ARGS','请提供 --plan 配置文件。');
+  guard(!v.gate||['unchanged','dual','coverage'].includes(v.gate),'ARGS','--gate 应为 unchanged、dual 或 coverage。');
+  const a=loadBoard(first,v.from), b=loadBoard(second??first,v.to);
+  const plan=loadJSON(v.plan), measured=v.csv?parseProbes(textFile(v.csv,4*1024*1024)):null;
+  const {report,fixture}=packageReview(a,b,audit(a,b,plan,measured));
+  const focus=v.pin?report.rows.find(r=>r.id===v.pin):null;
+  guard(!v.pin||focus,'PIN_UNKNOWN','找不到针号 '+v.pin+'。');
+  const {summary:s}=report;
+  const passed=!v.gate||{unchanged:s.unchanged,dual:report.verification.ok,coverage:s.covered===s.total}[v.gate];
+  if(v.gate)report.gate={name:v.gate,passed};
+  if(v.out){
+    const files={'moves.csv':reviewCSV(report)};
+    if(fixture)files['dual-fixture.csv']=fixture;
+    files['report.json']=pretty(report);
+    writeNew(v.out,files);
+  }
+  return {code:passed?0:3,data:report,text:printCheck(report,focus,passed,v.gate)};
+}
+
+export async function execute(args){
+  if(!args.length||args.includes('--help')||args.includes('-h'))return {code:0,data:{usage},text:usage};
+  if(args.length===1&&args[0]==='--version')return {code:0,data:{version:VERSION},text:VERSION};
+  const [cmd,...rest]=args, options={json:{type:'boolean'}};
+  guard(['inspect','check'].includes(cmd),'ARGS','未知子命令。请运行 node cli.mjs --help。');
+  const keys=cmd==='inspect'?['board','out']:['from','to','plan','csv','out','gate','pin'];
+  for(const k of keys)options[k]={type:'string'};
+  let positionals,values,tokens;
+  try { ({positionals,values,tokens}=parseArgs({args:rest,options,allowPositionals:true,tokens:true})); }
+  catch(e){ throw new InputError('ARGS',e.message); }
+  const names=tokens.filter(t=>t.kind==='option').map(t=>t.name);
+  guard(names.length===new Set(names).size&&Object.values(values).every(Boolean),'ARGS','参数不能重复或留空。');
+  guard(positionals.length>0&&positionals.length<=(cmd==='inspect'?1:2),'ARGS','工程路径数量有误。请运行 node cli.mjs --help。');
+  const result=cmd==='inspect'?inspect(positionals[0],values):await check(positionals,values);
+  if(values.out)result.text+='\n输出目录  '+resolve(values.out);
+  return result;
+}
+
+async function main(args){
+  const json=args.includes('--json');
+  try {
+    const r=await execute(args);
+    console.log(json?JSON.stringify(r.data):r.text);
+    process.exitCode=r.code;
+  } catch(error) {
+    const details={code:error.code||'INTERNAL',message:error.message,details:error.details??{}};
+    if(json)console.error(JSON.stringify({error:details}));
+    else console.error('['+details.code+'] '+details.message);
+    process.exitCode=error instanceof InputError||error.syscall?2:1;
+  }
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))await main(process.argv.slice(2));
