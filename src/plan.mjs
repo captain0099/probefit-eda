@@ -8,7 +8,36 @@ export const defaults = Object.freeze({
 const options=new Set([...Object.keys(defaults),'datums','sources','targets']);
 const nonempty=s=>typeof s==='string'&&s.trim().length>0;
 
-function checkOptions(raw) {
+// A key may contain punctuation (including '[' and quotes). Keep literal
+// selections distinct from the TEST selector through edit, pick and export.
+const padKey=s=>nonempty(s)&&!(/[\u0000-\u001f\u007f]/u.test(s));
+function validateSelection(list,label){
+  guard(list==='TEST'||(Array.isArray(list)&&list.every(padKey)&&list.length===new Set(list).size),
+    'PLAN_SELECTION',label+'须为 TEST 或不重复的焊盘键数组。键名不能为空或含控制字符。');
+  return list;
+}
+export function selectionText(list='TEST'){
+  validateSelection(list,'选点');
+  if(list==='TEST')return list;
+  return !list.length||list.some(k=>k==='TEST'||k.startsWith('[')||k.trim()!==k)?
+    JSON.stringify(list):list.join('\n');
+}
+export function parseSelection(text){
+  const value=text.trim();
+  if(value==='TEST')return value;
+  guard(value,'PLAN_SELECTION','选点清单为空。请填 TEST、逐行填写焊盘键，或以 [] 明确清空。');
+  let list;
+  if(value.startsWith('[')){
+    try{list=JSON.parse(value);}catch{
+      guard(false,'PLAN_SELECTION','选点数组格式有误。键名以 [ 开头时，请写成 JSON 字符串数组。');
+    }
+  }else list=value.split(/\r?\n/).map(k=>k.trim()).filter(Boolean);
+  return validateSelection(list,'选点');
+}
+
+// Validate before rendering an imported JSON plan. HTML inputs stringify
+// numeric strings, nulls and malformed tuples, losing the original intent.
+export function validatePlan(raw,{draft=false}={}) {
   guard(raw && typeof raw==='object' && !Array.isArray(raw),'PLAN','缺少有效的针位配置。');
   for(const k of Object.keys(raw))guard(options.has(k),'PLAN_FIELD','未知配置项 '+k+'，请核对拼写。');
   const cfg={...defaults,...raw};
@@ -20,7 +49,14 @@ function checkOptions(raw) {
   guard(cfg.moveStepMm===0||cfg.moveStepMm>=.000001&&
     Math.abs(cfg.moveStepMm*1e6-Math.round(cfg.moveStepMm*1e6))<.000001,
     'PLAN_STEP','移针步距为 0 表示连续移动。非零步距至少 0.000001 mm，最多六位小数。');
-  guard(Array.isArray(cfg.datums)&&cfg.datums.length>=3,'DATUM_COUNT','至少需要三对不共线定位基准。');
+  if(draft&&cfg.datums===undefined)cfg.datums=[];
+  guard(Array.isArray(cfg.datums)&&(draft||cfg.datums.length>=3)&&cfg.datums.length<=128,
+    'DATUM_COUNT','请提供 3 至 128 对不共线定位基准。');
+  for(const key of cfg.datums)
+    guard(padKey(key)||(Array.isArray(key)&&key.length===2&&key.every(padKey)),
+      'DATUM_ID','基准须为同名焊盘键或 [旧键,新键]，键名不能为空或含控制字符。');
+  if(cfg.sources!==undefined)validateSelection(cfg.sources,'旧板选点');
+  if(cfg.targets!==undefined)validateSelection(cfg.targets,'新版选点');
   return cfg;
 }
 
@@ -35,8 +71,6 @@ export function masked(p,cfg) {
 }
 function choose(board,list,label) {
   if(list===undefined||list==='TEST')return board.pads.filter(p=>p.type==='TEST');
-  guard(Array.isArray(list)&&list.every(nonempty)&&list.length===new Set(list).size,
-    'PLAN_SELECTION',label+' 选择应为 TEST 或不重复的焊盘键数组。');
   return list.map(id=>{
     const p=board.index.get(id);
     guard(p,'PAD_UNKNOWN',label+' 没有焊盘 '+id+'，请先查看焊盘清单。');
@@ -45,7 +79,7 @@ function choose(board,list,label) {
 }
 
 export function prepare(a,b,raw,measured){
-  const cfg=checkOptions(raw);
+  const cfg=validatePlan(raw);
   const normalize=board=>{
     guard(!board.missing?.length,'FOOTPRINT_MISSING','工程缺少内嵌封装，停止自动复用判定。',{components:board.missing?.slice(0,12)});
     const pads=board.pads.map(p=>masked(p,cfg));
@@ -53,8 +87,7 @@ export function prepare(a,b,raw,measured){
   };
   const A=normalize(a), B=normalize(b);
   const pairs=cfg.datums.map(key=>{
-    const [i,j]=typeof key==='string'?[key,key]:Array.isArray(key)&&key.length===2?key:[];
-    guard(nonempty(i)&&nonempty(j),'DATUM_ID','基准须为同名焊盘键，或 [旧键,新键]。');
+    const [i,j]=typeof key==='string'?[key,key]:key;
     const u=A.index.get(i),v=B.index.get(j);
     guard(u&&v,'DATUM_MISSING','缺少定位基准 '+(!u?'旧板 '+i:'新版 '+j)+'，请核对基准名称。',{from:i,to:j});
     return {id:i===j?i:i+' → '+j,from:{x:u.x,y:u.y},to:{x:v.x,y:v.y}};

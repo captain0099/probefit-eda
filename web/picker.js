@@ -5,8 +5,7 @@ function startPicker(letter,a,b,pairs,list,commit){
   const pads=board.pads, index=new Map(pads.map((p,n)=>[p.key,n]));
   const otherKeys=new Set(other.pads.map(p=>p.key));
   const tests=()=>new Set(pads.filter(p=>p.type==='TEST').map(p=>p.key));
-  const readList=()=>new Set(list.split(/\r?\n/).map(k=>k.trim()).filter(Boolean));
-  let testKeys=list==='TEST'?tests():readList(),testEdited=false;
+  let testKeys=list==='TEST'?tests():new Set(list),testEdited=false;
   let mode='align',selected=-1,scale=1,offset={x:0,y:0},mapUnit=1,drag;
   const edit=p=>p.side!=='both'&&!p.unknown&&!!p.net;
   const ref=letter.toUpperCase();
@@ -137,8 +136,10 @@ function startPicker(letter,a,b,pairs,list,commit){
   function dismiss(save){
     if(save){
       const valid=pairs.filter(q=>q[0]||q[1]);
-      const next=testEdited?[...testKeys].join('\n'):null;
-      commit(valid,next);
+      try{
+        const next=testEdited?PF.plan.selectionText([...testKeys]):null;
+        commit(valid,next);
+      }catch(e){failDialog(e);return;}
     }
     ro.disconnect();root.hidden=true;root.replaceChildren();
     $('config-pane').hidden=false;$('dialog').classList.remove('picking');$('dialog-title').textContent='基准与选点';

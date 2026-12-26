@@ -178,12 +178,9 @@ function openInput(){
       const pinFile=$('measure').files[0],json=$('pick-plan').files[0];
       const probes=pinFile?PF.csv.parseProbes(await readLocal(pinFile,4194304)):null;
       const imported=json?JSON.parse(await readLocal(json,4194304)):{datums:PF.plan.datumSuggestions(a,b)};
-      if(!imported||typeof imported!=='object'||Array.isArray(imported))throw Error('配置必须是 JSON 对象。');
-      const known=['datums','sources','targets',...Object.keys(PF.plan.defaults)];
-      for(const k of Object.keys(imported))if(!known.includes(k))throw Error('配置中有未知字段 '+k);
-      if(imported.datums!==undefined&&(!Array.isArray(imported.datums)||imported.datums.length>128))throw Error('datums 应为最多 128 对基准。');
+      const validated=PF.plan.validatePlan(imported,{draft:true});
       if(!$('dialog').open||!next.isConnected)return;
-      openConfig({a,b,plan:{...PF.plan.defaults,...imported},measured:probes,measurementName:pinFile?.name||''},true);
+      openConfig({a,b,plan:validated,measured:probes,measurementName:pinFile?.name||''},true);
     }catch(e){failDialog(e);}
     finally{next.disabled=false;}
   };
@@ -192,7 +189,7 @@ function openConfig(draft=bundle(),isImport=false){
   const {a,b,plan:p}=draft;
   const keys=(id,bb)=>'<datalist id="'+id+'">'+bb.pads.map(x=>option(x.key,x.net+' · '+sideNames[x.side])).join('')+'</datalist>';
   const selection=(name,title,list)=>'<label class="field">'+esc(title)+'<textarea id="'+name+'" rows="3" spellcheck="false">'+
-    esc(Array.isArray(list)?list.join('\n'):list??'TEST')+'</textarea></label>';
+    esc(PF.plan.selectionText(list))+'</textarea></label>';
   const desc=bb=>esc(boardLabel(bb,bb===a?b:a))+' · '+bb.stats.pads+' 焊盘 · '+bb.stats.tests+' TEST';
   modal('基准与选点', '<section id="config-pane"><div class="project-info"><span>A　'+desc(a)+'</span><span>B　'+desc(b)+'</span></div>'+
     (a.sha256&&a.sha256===b.sha256?'<p class="note">两份 PCB 的内容完全相同，请确认是否要做同版复核。</p>':'')+
@@ -207,7 +204,7 @@ function openConfig(draft=bundle(),isImport=false){
     '<div class="increment">'+inputNumber('cfg-step','移针步距（0 为连续）',p.moveStepMm)+
     '<p>可选。非零时，只允许相对原针沿旧治具 X、Y 轴移动整数步。例如 0.0254 mm 为 1 mil。</p></div>'+
     '<p>阻焊继承值留空时，涉及它的针位需人工复核。填写 0 表示已经确认开窗覆盖整个铜面。针表内逐针半径优先。</p>'+
-    '<h3>允许接触的焊盘</h3><p>TEST 代表该版所有已标记的测试点。也可逐行填写精确的焊盘键。选普通焊盘前请确认该处没有实装件遮挡，且允许探针接触。</p>'+
+    '<h3>允许接触的焊盘</h3><p>TEST 代表该版所有已标记的测试点。也可逐行填写焊盘键，或填 JSON 数组。[] 表示不选，["TEST"] 仅选名为 TEST 的焊盘。选普通焊盘前请确认该处没有实装件遮挡，且允许探针接触。</p>'+
     '<div class="two-cols">'+selection('src-pads','A · 原针来源',p.sources)+selection('dst-pads','B · 允许的落点',p.targets)+'</div>'+
     '<div class="actions mini"><button class="text-btn" id="old-pads">下载 A 焊盘清单</button><button class="text-btn" id="new-pads">下载 B 焊盘清单</button></div>'+
     '<div class="two-cols"><label class="field">更换针表（CSV，可选）<input type="file" id="replace-measured" accept=".csv,.tsv,.txt"></label>'+
@@ -227,13 +224,15 @@ function openConfig(draft=bundle(),isImport=false){
   }
   loadPairs(p.datums??[]);
   for(const letter of ['a','b'])$('pick-'+letter).onclick=()=>{
-    const datums=all('.datum',$('datum-list')).map(r=>all('input',r).map(el=>el.value.trim()));
-    const element=$(letter==='a'?'src-pads':'dst-pads');
-    const list=element.value.trim();
-    startPicker(letter,a,b,datums,list,(pairs,keep)=>{
-      loadPairs(pairs);
-      if(keep!==null)element.value=keep;
-    });
+    try{
+      const datums=all('.datum',$('datum-list')).map(r=>all('input',r).map(el=>el.value));
+      const element=$(letter==='a'?'src-pads':'dst-pads');
+      const list=PF.plan.parseSelection(element.value);
+      startPicker(letter,a,b,datums,list,(pairs,keep)=>{
+        loadPairs(pairs);
+        if(keep!==null)element.value=keep;
+      });
+    }catch(e){failDialog(e);}
   };
   $('add-pair').onclick=()=>pair();
   $('suggest').onclick=()=>loadPairs(PF.plan.datumSuggestions(a,b));
@@ -245,21 +244,17 @@ function openConfig(draft=bundle(),isImport=false){
     submit.disabled=true;
     try {
       const datums=all('.datum',$('datum-list')).map(row=>{
-        const [x,y]=all('input',row).map(e=>e.value.trim());
+        const [x,y]=all('input',row).map(e=>e.value);
         if(!x||!y)throw Error('请填全每对定位基准，或删除空行。');
         return x===y?x:[x,y];
       });
       if(datums.length<3||datums.length>128)throw Error('请提供 3 至 128 对定位基准。');
       const cfgNum=(k,min=0)=>numberOr($('cfg-'+k).value,min);
-      function pads(id){
-        const v=$(id).value.trim();
-        if(v==='TEST')return 'TEST';
-        if(!v)throw Error('选点清单为空，请填写 TEST 或逐行列出焊盘键。');
-        return v.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-      }
-      const cfg={datums,sources:pads('src-pads'),targets:pads('dst-pads'),radiusMm:cfgNum('radius',.000001),
+      const pads=id=>PF.plan.parseSelection($(id).value);
+      const cfg={datums,sources:pads('src-pads'),targets:pads('dst-pads'),radiusMm:cfgNum('radius'),
         toleranceMm:cfgNum('tol'),datumLimitMm:cfgNum('limit'),maxMoveMm:cfgNum('move'),minPitchMm:cfgNum('pitch'),
         moveStepMm:cfgNum('step'),inheritedMaskInsetMm:$('cfg-mask').value===''?null:cfgNum('mask')};
+      PF.plan.validatePlan(cfg);
       const replacement=$('replace-measured').files[0],centers=$('use-centers').checked;
       const pins=centers?null:replacement?PF.csv.parseProbes(await readLocal(replacement,4194304)):draft.measured;
       if(!centers&&!pins)throw Error('请导入一份针表，或勾选按旧板选点中心建表。');
