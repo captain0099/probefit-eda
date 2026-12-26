@@ -10,7 +10,7 @@ import { artworkFiles } from '../src/gerber.mjs';
 // with node --test and makes the packaged HTML usable directly on file://.
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root),'utf8').replace(/\r\n/g,'\n');
-const modules=['registration','geometry','grid','holes','correspondence','eda','csv','matching','pitch','plan','contacts','paired','audit','exports','delivery','gerber','artwork','study','brief'];
+const modules=['registration','geometry','grid','holes','correspondence','eda','csv','matching','pitch','plan','contacts','paired','audit','exports','delivery','gerber','artwork','seating','study','brief'];
 function packModule(name){
   const exports=[];
   const code=read('src/'+name+'.mjs')
@@ -51,7 +51,7 @@ export function render(state=null) {
   const license=read('LICENSE').trim();
   if(license.includes('*/'))throw Error('Invalid license block');
   const js=['/*!\n'+license+'\n*/',"'use strict';","const PF=Object.create(null);",...modules.map(packModule),
-    ...['dom','drawing','picker','mounts','joint','delivery','artwork','editor','study','print','app'].map(x=>read('web/'+x+'.js'))].join('\n');
+    ...['dom','drawing','picker','mounts','joint','delivery','artwork','seating','editor','study','print','app'].map(x=>read('web/'+x+'.js'))].join('\n');
   if(/<\/script/i.test(js))throw Error('Unexpected script terminator');
   const hash=createHash('sha256').update(js).digest('base64');
   const payload={schema:1,example:samples(),state};

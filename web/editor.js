@@ -156,6 +156,7 @@ function openExport(){
     ['fixture','整套双版共针表',fixture?'CSV · 已将实际导出坐标回读两版。可重新导入，仍需实物验证。':report.verification.message,()=>download(basename+'-dual.csv',fixture,'text/csv')],
     ['delivery','核对回传针表',!fixture?'先取得完整双版共针表。':replaySource?'先恢复原针表，再核对回传。':'CSV · 对照原始任务找出少针、多针、坐标改动和两版接触风险。',()=>openDelivery(false)],
     ['cam','核对制板开窗',!fixture?'先取得完整双版共针表。':replaySource?'先恢复原针表，再核对制板文件。':'Gerber · 对照两版铜焊盘、阻焊开窗和飞针表，找出针表中看不到的差异。',()=>openArtwork(false)],
+    ['seat','试算两销装夹',!fixture?'先取得完整双版共针表。':replaySource?'先恢复原针表，再试算装夹。':'按两个孔和圆销的尺寸，检查同一套针表可能偏出哪些焊盘。',()=>openSeating(false)],
     ['brief','试用统计摘要','JSON · 仅含统计和状态，不含文件名、坐标、网络或针号。数量也可能敏感，分享前请检查。',()=>download('ProbeFit-brief.json',prettyJSON(PF.brief.checkBrief(report)),'application/json')],
     ['json','完整结果','JSON · 包含设置、基准残差、逐针证据和回读结论。',()=>download(basename+'.json',prettyJSON(report),'application/json')],
     ['html','交互式离线报告','HTML · 含板图、网络与针表。文件保存在本机，请注意保密。',()=>download(basename+'.html',savedHTML(),'text/html')],
@@ -163,7 +164,7 @@ function openExport(){
     ['print','打印或另存为 PDF','完整复核单 · 包含原位网络、逐针半径、移针量和核对栏。',()=>{closeModal();window.print();}]
   ];
   modal('导出结果', '<div class="save-list">'+actionList.map(([key,name,note])=>
-    '<button data-file="'+key+'" '+(key==='fixture'&&!fixture||(key==='delivery'||key==='cam')&&(!fixture||replaySource)?'disabled':'')+'>'+icon(key==='print'?'print':(key==='delivery'||key==='cam')?'search':'download')+'<span><b>'+name+
+    '<button data-file="'+key+'" '+(key==='fixture'&&!fixture||(key==='delivery'||key==='cam'||key==='seat')&&(!fixture||replaySource)?'disabled':'')+'>'+icon(key==='print'?'print':(key==='delivery'||key==='cam'||key==='seat')?'search':'download')+'<span><b>'+name+
       '</b><small>'+esc(note)+'</small></span>'+icon('next')+'</button>').join('')+'</div>');
   for(const [key,,,fn] of actionList)$('dialog-body').querySelector('[data-file="'+key+'"]').onclick=fn;
 }
