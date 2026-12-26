@@ -340,10 +340,10 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
 </section>
 <section class="wrap tasks" id="try" aria-labelledby="try-title">
   <div class="subhead">
-    <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">用同一套样板试九次</h2></div>
+    <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">用同一套样板试十次</h2></div>
     <div class="downloads">
       <a class="file" download="ProbeFit.html" href="ProbeFit.html">保存离线工具 ↓</a>
-      <a class="bundle" download="ProbeFit-trial.zip" href="ProbeFit-trial.zip">离线试用包 · 1063 KiB ↓</a>
+      <a class="bundle" download="ProbeFit-trial.zip" href="ProbeFit-trial.zip">离线试用包 · 1517 KiB ↓</a>
     </div>
   </div>
   <p class="lead">选一个问题，点“打开示例”。浏览器会在本机重算整块板。展开“查看预期结果”可对照。要从原始工程复算，下载试用包并解压，打开 START.html。</p>
@@ -409,6 +409,13 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
       <p>对照 16 根针的原任务。先找缺的针，再点“改针号”和“倒序”。最后对比 TP01 的“取两位”和“移过头”。</p>
       <details><summary>查看预期结果</summary><p>漏了 TP03。把它写成 TP30，会同时报缺针和多针。倒序不影响结果。X 取到 8.08 mm，两版仍接触，坐标需复核。改成 8.14 mm，旧板余量为 −0.0072 mm。<a href="https://github.com/captain0099/probefit-eda/blob/prototype/examples/delivery/README.md">下载五张模拟针表复核</a></p></details>
     </div><a class="go" href="ProbeFit.html#delivery">打开示例 ↗</a>
+  </article>
+  <article>
+    <span class="num">10</span>
+    <div><h3>针表一字没改，为什么这根针要右移？</h3>
+      <p>TP01 的铜面没变。看 −3 mil 时红色的月牙，再点“按新版板图重算”。试试每侧再缩 2 mil。</p>
+      <details><summary>查看预期结果</summary><p>原位置的探测范围越过开窗 20.6 μm。右移 38.1 μm 后，两版各留 17.5 μm。改成 −5 mil，两版可用区间相隔 15.8 μm，缺一根，无法交出完整共针表。<a href="https://github.com/captain0099/probefit-eda/blob/prototype/examples/mask-check/README.md">对照嘉立创原始制板文件</a></p></details>
+    </div><a class="go" href="ProbeFit.html#mask">打开示例 ↗</a>
   </article>
   <section class="limits" aria-label="使用边界">
     <h3>带自己的工程来试</h3>
