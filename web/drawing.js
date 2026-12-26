@@ -150,10 +150,22 @@ function drawBoard() {
         'opacity=".79" font-weight="600" transform="rotate('+sf(-angle)+' '+sf(p.x)+' '+sf(p.y)+')"'));
     }
   }
-  for(const p of report.fit.residuals){
+  const occupied=[];
+  for(const [i,p] of report.fit.residuals.entries()){
     const c=map(view==='old'?p.predicted:p.to);
     const r=Math.max(5,Math.min(23,scale*1.36));
-    if(visible(c,r))add(crosshair(c,r+3,'#99b7af',1,.5)+textAt(c.x,c.y+(c.y<h/2?1:-1)*(r+13)+3,p.id,'#a9c7be',10));
+    if(!visible(c,r))continue;
+    const label=datumLabel(p,i),width=label.length*6.5+6,dy=(c.y<h/2?1:-1)*(r+13);
+    const dx=width/2+r+6;
+    const place=[[0,dy],[dx,0],[-dx,0],[0,-dy]].map(([u,v])=>({x:c.x+u,y:c.y+v,width}))
+      .find(q=>q.x>width/2&&q.x<w-width/2&&q.y>7&&q.y<h-7&&
+        !occupied.some(a=>Math.abs(q.y-a.y)<14&&Math.abs(q.x-a.x)<(q.width+a.width)/2));
+    add('<g class="datum-marker"><title>'+esc(p.id)+'</title>'+crosshair(c,r+3,'#99b7af',1,.5));
+    if(place){
+      occupied.push(place);
+      add(textAt(place.x,place.y+3,label,'#bedbd2',10,'middle','stroke="#0f302c" stroke-width="2.5" paint-order="stroke"'));
+    }
+    add('</g>');
   }
   const shown=new Set(filteredRows().map(r=>r.id));
   const small=report.rows.length>64||scale<4.7;

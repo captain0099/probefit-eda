@@ -1,15 +1,19 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, realpathSync, statSync, existsSync, lstatSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
 import { parseBoard, MAX_FILE, projectMembers, checkMembership } from './eda.mjs';
 import { guard } from './registration.mjs';
 
-export function textFile(input,limit=MAX_FILE) {
+export function textFile(input,limit=MAX_FILE,identity=null) {
   const s=statSync(input);
   guard(s.isFile()&&s.size<=limit,'FILE_SIZE','输入不是常规文件或超过大小限制。');
   const data=readFileSync(input);
   const after=statSync(input);
   guard(s.mtimeMs===after.mtimeMs && s.size===data.length && s.size===after.size,
     'FILE_BUSY','工程在读取期间发生了变化，请等待保存完成后重试。');
+  // Hash the very bytes parsed, including a BOM or any CRLFs. Do not
+  // reopen the file: the editor might have saved it in the meantime.
+  if(identity)identity.sha256=createHash('sha256').update(data).digest('hex');
   const encoding=data[0]===255&&data[1]===254?'utf-16le':'utf-8';
   try {return new TextDecoder(encoding,{fatal:true}).decode(data);}
   catch {guard(false,'FILE_ENCODING','文件编码错误，请使用 UTF-8 或 UTF-16LE（带 BOM）。');}
@@ -53,6 +57,8 @@ export function findPCB(input, selection) {
 
 export function loadBoard(input, selection){
   const {path,project,members}=findPCB(input,selection);
-  const pcb=parseBoard(textFile(path),basename(path));
+  const identity={};
+  const pcb=parseBoard(textFile(path,MAX_FILE,identity),basename(path));
+  pcb.sha256=identity.sha256;
   return checkMembership(pcb,members,project);
 }

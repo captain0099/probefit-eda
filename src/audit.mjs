@@ -4,7 +4,7 @@ import { contact, movePad, commonPoint, landingWithin, EPS } from './geometry.mj
 import { allocate } from './pitch.mjs';
 import { classify, contactIndex, isolated, groupKey, indexNets } from './contacts.mjs';
 
-export const VERSION='0.1.0';
+export const VERSION='0.2.0';
 
 function targetsFor(row,ctx){
   const {byNet,locked,cfg,fit,oldSpace,newSpace,sourceIndex}=ctx;
@@ -39,9 +39,19 @@ function keepAction(row,pad){
 }
 
 function boardMeta(b){
-  return {file:b.filename,project:b.project||null,title:b.title,pcb:b.uuid,origin:b.origin,stats:b.stats,warnings:b.warnings};
+  return {file:b.filename,project:b.project||null,title:b.title,pcb:b.uuid,sha256:b.sha256??null,origin:b.origin,stats:b.stats,warnings:b.warnings};
 }
 
+// Presentation-only warning. The native/file comparison tolerance is
+// not a universal manufacturing allowance and must never relax a gate.
+export const watchBandMm=.002;
+function marginalSlots(row){
+  const m={source:row.sourceMargin,original:row.margin};
+  if(row.action&&row.action.mode!=='keep'){
+    m.proposedA=row.action.marginA;m.proposedB=row.action.marginB;
+  }
+  return Object.keys(m).filter(slot=>Number.isFinite(m[slot])&&Math.abs(m[slot])<=watchBandMm+EPS);
+}
 export function audit(a,b,plan,measured=null) {
   const {A,B,cfg,fit,pins,targets}=prepare(a,b,plan,measured);
   const oldSpace=contactIndex(A),newSpace=contactIndex(B);
@@ -96,7 +106,10 @@ export function audit(a,b,plan,measured=null) {
       row.note='指定探测面、移针上限和尺寸条件下没有可用建议。';
   }
   const status={},modes={keep:0,common:0,new:0,none:0};
+  const marginWatch={bandMm:watchBandMm,ids:[]};
   for(const row of rows){
+    row.nearLimit=marginalSlots(row);
+    if(row.nearLimit.length)marginWatch.ids.push(row.id);
     const mode=row.action?.mode??'none';
     modes[mode]++;status[row.status]=(status[row.status]||0)+1;
   }
@@ -104,5 +117,5 @@ export function audit(a,b,plan,measured=null) {
   const summary={total,status,modes,unchanged:modes.keep===total,dualUse:modes.keep+modes.common,
     covered:total-modes.none,travelMm:rows.reduce((sum,r)=>sum+(r.action?.distance||0),0)};
   return {version:VERSION,unit:'mm',frame:'PCB data origin, top view, +Y up',input:measured?'csv':'pcb',
-    old:boardMeta(A),next:boardMeta(B),config:cfg,fit,allocation,summary,rows};
+    old:boardMeta(A),next:boardMeta(B),config:cfg,fit,allocation,summary,marginWatch,rows};
 }

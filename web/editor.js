@@ -1,12 +1,13 @@
+const datumLabel=(p,i)=>p.id.length>9?'D'+(i+1):p.id;
 function residualsTable(fit){
-  const rows=fit.residuals.map(r=>'<tr><th>'+esc(r.id)+'</th><td>'+pos(r.from)+'</td><td>'+pos(r.to)+
+  const rows=fit.residuals.map((r,i)=>'<tr><th>'+esc(datumLabel(r,i)===r.id?r.id:datumLabel(r,i)+' · '+r.id)+'</th><td>'+pos(r.from)+'</td><td>'+pos(r.to)+
     '</td><td class="'+(r.error>fit.limit+1e-9?'ink-none':'')+'">'+fixed(r.error,6)+'</td></tr>').join('');
   return '<div class="table-wrap"><table><thead><tr><th>基准</th><th>A 坐标</th><th>B 坐标</th><th>残差 mm</th></tr></thead><tbody>'+rows+
     '</tbody></table></div><div class="summary-line">旋转 '+fixed(fit.angle,4)+'°　平移 ('+fixed(fit.tx)+', '+fixed(fit.ty)+
     ') mm　最大残差 '+fixed(fit.max,6)+' mm　上限 '+concise(fit.limit)+' mm</div>';
 }
 function openAlignment(){
-  modal('定位基准',residualsTable(report.fit)+
+  modal('定位基准',residualsTable(report.fit)+fileProof(boardA,boardB)+
     '<p>所有基准共同拟合平移和旋转。最大残差计入新版所需余量。若存在翻面、配错定位点、近共线或残差超限，复核会停下。</p>'+
     '<p>定位残差只反映输入点的一致性。机械装配偏差和实际针位误差还须按治具条件设定。</p>'+
     '<div class="actions">'+act('config','修改基准','primary','sliders')+'</div>',true);
@@ -53,7 +54,7 @@ function openDetails(){
     nativeEvidence(r)+'<b class="ink-'+mode(r)+'">'+modeLabel[mode(r)]+'</b>　'+esc(r.detail)+
     '<p>“新版原位”列出旧针中心落到的已知焊盘。“新版建议”是分配后的目标。导出完整 JSON 后，可用 CLI 的 locate 在嘉立创 EDA 里定位对应图元。</p>'+
     '<div class="two-cols evidence-cards">'+sourceCard('旧板来源',boardA,oldIndex.get(r.source))+sourceCard(a?'新版建议':'新版同网参考',boardB,q)+'</div>'+
-    '<h3>原位复核</h3>'+kv('原针号 / 网络',r.id+' / '+r.net)+kv('旧治具针心',pos(r))+
+    fileProof(boardA,boardB)+'<h3>原位复核</h3>'+kv('原针号 / 网络',r.id+' / '+r.net)+kv('旧治具针心',pos(r))+
     kv('变换到新版的针心',pos(r.at))+kv('针心处的焊盘',r.hits.join('、')||'无')+
     kv('针心处的网络',r.nets.join('、')||'无')+kv('旧板原位余量',signed(r.sourceMargin,6))+
     kv('新版核对焊盘',r.nearest||'无')+kv('原位对核对焊盘的余量',signed(r.margin,6))+
@@ -87,7 +88,7 @@ function savedHTML(){
 }
 function openExport(){
   if(!report)return;
-  const basename='ProbeFit-'+slug(boardA.title)+'-'+slug(boardB.title);
+  const basename='ProbeFit-'+slug(boardLabel(boardA,boardB))+'-'+slug(boardLabel(boardB,boardA));
   const actionList=[
     ['moves','逐针复核清单','CSV · 坐标区分治具与新版，包含判定、余量、建议与记录行号。',()=>download(basename+'-moves.csv',PF.exports.reviewCSV(report),'text/csv')],
     ['fixture','整套双版共针表',fixture?'CSV · 已将实际导出坐标回读两版。可重新导入，仍需实物验证。':report.verification.message,()=>download(basename+'-dual.csv',fixture,'text/csv')],
@@ -103,11 +104,13 @@ function openExport(){
 }
 function printView(){
   if(!report)return;
-  $('print-view').innerHTML='<h2>全部针位 · mm</h2>'+residualsTable(report.fit)+
+  $('print-view').innerHTML='<h2>全部针位 · mm</h2>'+
+    [boardA,boardB].map((b,i)=>'<p>'+(i?'B':'A')+' · '+esc(b.filename)+'　SHA-256　'+esc(b.sha256||'—')+'</p>').join('')+
+    (report.marginWatch.ids.length?'<p>'+report.marginWatch.ids.length+' 根针接近边界，请核对输入精度和公差预算。</p>':'')+residualsTable(report.fit)+
     '<p>针尖默认半径 '+esc(plan.radiusMm)+'　位置公差 '+esc(plan.toleranceMm)+'　最大行程 '+esc(plan.maxMoveMm)+'　最小针距 '+esc(plan.minPitchMm)+'</p>'+
     '<table><thead><tr><th>针号</th><th>网络</th><th>面</th><th>原位</th><th>建议</th><th>目标</th><th>治具坐标</th><th>A / B 余量</th></tr></thead><tbody>'+
     report.rows.map(r=>'<tr>'+[r.id,r.net,sideNames[r.side],PF.contacts.statusNames[r.status],modeLabel[mode(r)],r.action?.target||'—',
-      pos(r.action?.fixture),signed(r.action?.marginA)+' / '+signed(r.action?.marginB)].map(s=>'<td>'+esc(s)+'</td>').join('')+'</tr>').join('')+
+      pos(r.action?.fixture),signed(r.action?.marginA,6)+' / '+signed(r.action?.marginB,6)].map(s=>'<td>'+esc(s)+'</td>').join('')+'</tr>').join('')+
     '</tbody></table><p>顶视图，PCB 数据原点，治具坐标使用旧板坐标系。仅供设计复核。</p>';
 }
 
@@ -163,7 +166,9 @@ function openInput(){
     next.disabled=true;
     try {
       async function parse(entry){
-        const b=PF.eda.parseBoard(await readLocal(entry.file),entry.file.name);
+        const identity={};
+        const b=PF.eda.parseBoard(await readLocal(entry.file,PF.eda.MAX_FILE,identity),entry.file.name);
+        b.sha256=identity.sha256??null;
         return PF.eda.checkMembership(b,entry.members,entry.project);
       }
       const i=Number($('load-a').value),j=Number($('load-b').value);
@@ -186,9 +191,10 @@ function openConfig(draft=bundle(),isImport=false){
   const keys=(id,bb)=>'<datalist id="'+id+'">'+bb.pads.map(x=>option(x.key,x.net+' · '+sideNames[x.side])).join('')+'</datalist>';
   const selection=(name,title,list)=>'<label class="field">'+esc(title)+'<textarea id="'+name+'" rows="3" spellcheck="false">'+
     esc(Array.isArray(list)?list.join('\n'):list??'TEST')+'</textarea></label>';
-  const desc=bb=>esc(bb.title)+' · '+bb.stats.pads+' 焊盘 · '+bb.stats.tests+' TEST';
+  const desc=bb=>esc(boardLabel(bb,bb===a?b:a))+' · '+bb.stats.pads+' 焊盘 · '+bb.stats.tests+' TEST';
   modal('基准与选点', '<section id="config-pane"><div class="project-info"><span>A　'+desc(a)+'</span><span>B　'+desc(b)+'</span></div>'+
-    '<div class="actions pick-actions"><button class="secondary" id="pick-a">'+icon('crosshair')+'在 A 板上选点</button>'+
+    (a.sha256&&a.sha256===b.sha256?'<p class="note">两份 PCB 的内容完全相同，请确认是否要做同版复核。</p>':'')+
+    fileProof(a,b)+'<div class="actions pick-actions"><button class="secondary" id="pick-a">'+icon('crosshair')+'在 A 板上选点</button>'+
     '<button class="secondary" id="pick-b">'+icon('crosshair')+'在 B 板上选点</button></div>'+
     '<p>请确认至少三对分散且不共线的可靠基准。可输入不同的焊盘键。自动推荐的 H 孔和 MARKER 仍须人工确认。</p>'+
     keys('old-keys',a)+keys('new-keys',b)+'<div id="datum-list"></div><div class="actions mini"><button class="text-btn" id="add-pair">'+icon('plus')+

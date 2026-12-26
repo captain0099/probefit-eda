@@ -71,9 +71,23 @@ function download(name,data,type='text/plain'){
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 const slug=name=>String(name).replace(/[^\p{L}\p{N}_-]/gu,'-').slice(0,42);
-async function readLocal(file,limit=PF.eda.MAX_FILE) {
+function boardLabel(b,other){
+  if(!b.sha256||!other||b.title!==other.title&&b.uuid!==other.uuid)return b.title;
+  return String(b.title).slice(0,10)+' · '+b.sha256.slice(0,8);
+}
+function fileProof(a,b){
+  return '<details class="file-proof"><summary>核对两份 PCB 源文件</summary>'+
+    [a,b].map((board,i)=>'<h3>'+(i?'B':'A')+' · '+esc(board.filename)+'</h3>'+
+      kv('PCB 标识',board.uuid)+kv('SHA-256',board.sha256||'当前浏览器无法计算')).join('')+
+    '<p>按读取的原始字节计算，重新保存和换行符变化也可能改变校验值。未比较整份工程的其他文件。</p></details>';
+}
+async function readLocal(file,limit=PF.eda.MAX_FILE,identity=null) {
   if(!file||file.size>limit)throw new Error('文件缺失或超过 '+limit/1048576+' MiB 上限。');
   const bytes=new Uint8Array(await file.arrayBuffer());
+  if(identity&&globalThis.crypto?.subtle){
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    identity.sha256=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+  }
   const type=bytes[0]===255&&bytes[1]===254?'utf-16le':'utf-8';
   return new TextDecoder(type,{fatal:true}).decode(bytes);
 }

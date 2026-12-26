@@ -37,8 +37,8 @@ function syncControls(){
   $('tol-value').value=String(plan.toleranceMm);
   $('radius').value=String(plan.radiusMm);
   $('revert').hidden=!replaySource;
-  $('filename').innerHTML='<span>A</span><b title="'+esc(boardA.filename)+'">'+esc(boardA.title)+'</b>'+icon('arrow')+
-    '<span>B</span><b title="'+esc(boardB.filename)+'">'+esc(boardB.title)+'</b>'+
+  $('filename').innerHTML='<span>A</span><b title="'+esc(boardA.filename+' '+(boardA.sha256||''))+'">'+esc(boardLabel(boardA,boardB))+'</b>'+icon('arrow')+
+    '<span>B</span><b title="'+esc(boardB.filename+' '+(boardB.sha256||''))+'">'+esc(boardLabel(boardB,boardA))+'</b>'+
     '<small title="'+esc(measured?measurementName:'旧板选中焊盘中心')+'">'+esc(measured?measurementName:'旧板建表')+'</small>';
   $('tol').style.setProperty('--filled',(100*Number($('tol').value)/Number($('tol').max))+'%');
   for(const button of all('[data-view]'))button.setAttribute('aria-pressed',button.dataset.view===view);
@@ -60,6 +60,8 @@ function compute(){
   $('open-save').disabled=false;$('study').disabled=false;$('workspace').hidden=false;$('error-panel').hidden=true;
   $('alignment').innerHTML=icon('crosshair')+report.fit.residuals.length+' 点 · 残差 '+fixed(report.fit.max,4)+' mm';
   let warnings=[...new Set([...boardA.warnings,...boardB.warnings])];
+  if(boardA.sha256&&boardA.sha256===boardB.sha256)warnings.push('两份 PCB 内容相同。若要核对改版，请先检查文件选择。');
+  if(filter==='edge'&&!report.marginWatch.ids.length)filter='all';
   if(report.allocation.truncated)warnings.push('针距冲突搜索达到上限。仅列出已复核的方案，可能还有其他可行分配。');
   if(plan.inheritedMaskInsetMm!==null)warnings.push('继承阻焊的焊盘统一使用已填内缩量 '+plan.inheritedMaskInsetMm+' mm。');
   if(measured?.some(p=>Number.isFinite(p.radius)))warnings.push('CSV 中的逐针半径优先于面板默认半径。');
@@ -70,7 +72,7 @@ function compute(){
 }
 function renderError(e){
   $('workspace').hidden=true;$('open-save').disabled=true;$('study').disabled=true;
-  for(const id of ['facts','rows','inspector','plot','verification','print-view'])$(id).replaceChildren();
+  for(const id of ['facts','margin-watch','rows','inspector','plot','verification','print-view'])$(id).replaceChildren();
   rowById=null;oldIndex=null;newIndex=null;selected=null;
   document.body.classList.remove('focus-map');
   const out=$('error-panel'),d=e.details??{};
@@ -83,6 +85,11 @@ function renderError(e){
 }
 function renderFacts(){
   const {total,dualUse,modes}=report.summary;
+  const watch=$('margin-watch'),count=report.marginWatch.ids.length;
+  watch.hidden=!count;
+  watch.innerHTML=count?icon('alert')+'<span><b>'+count+' 根针接近边界</b>　有余量绝对值 ≤ '+
+    report.marginWatch.bandMm+' mm，请检查坐标精度和公差预算。提醒不改变判定。</span>'+
+    act('edge',filter==='edge'?'查看全部':'查看临界针','text-btn','arrow'):'';
   const progress=Object.keys(modes).map(k=>'<i class="bg-'+k+'" style="width:'+(modes[k]/total*100)+'%"></i>').join('');
   const btn=(k,markup)=>'<button class="metric '+k+'" aria-pressed="'+(filter===k)+'" data-filter="'+k+'">'+markup+'</button>';
   $('facts').innerHTML=btn('all','<div><span>两版可共用</span><strong>'+dualUse+'<small> / '+total+'</small></strong></div><div class="meter">'+progress+'</div>')+
@@ -92,7 +99,7 @@ function filteredRows(){
   if(!report)return [];
   const q=$('query').value.trim().toLowerCase();
   return report.rows.filter(r=>(face==='all'||r.side===face)&&
-    (filter==='all'||(filter==='bad'?r.status!=='KEEP':mode(r)===filter))&&
+    (filter==='all'||(filter==='bad'?r.status!=='KEEP':filter==='edge'?r.nearLimit.length>0:mode(r)===filter))&&
     (!q||[r.id,r.net,r.source,r.nearest,r.action?.target,...r.nets,...r.hits,statusNames[r.status],modeLabel[mode(r)]]
       .some(x=>x&&x.toLowerCase().includes(q))));
 }
@@ -138,7 +145,9 @@ function renderDetail(){
   const threshold=r.commonTolerance!==null?
     '<button class="threshold" data-do="threshold" title="查看几何上限的适用范围">'+
     '<span>共针公差上限 '+icon('circle')+'</span><b>'+fixed(r.commonTolerance)+' mm</b></button>':'';
-  const notes=r.note?'<p class="note">'+esc(r.note)+'</p>':'';
+  const notes=(r.note?'<p class="note">'+esc(r.note)+'</p>':'')+
+    (r.nearLimit.length?'<p class="note">临界余量 · '+r.nearLimit.map(k=>PF.contacts.marginNames[k]).join('、')+'。请核对输入精度。</p>':'');
+  const figures=r.nearLimit.length?6:4;
   const lensCopy=r.status==='WRONG_NET'?'红色为错网焊盘，箭头指向同网候选':!a?'十字为原针心，虚线圆为所需范围':
     a.mode==='new'?'圆环为针尖，虚线圆含公差和配准残差':'亮绿为两版扣除针尖和公差后的交集';
   const showLens=!oldIndex.get(r.source)?.unknown&&!(newIndex.get(a?.target??r.nearest)?.unknown);
@@ -151,8 +160,8 @@ function renderDetail(){
     '<p class="explain">'+esc(r.detail)+'</p>'+notes+
     '<div class="recommend '+k+'"><div class="recommend-head"><b>'+modeName+'</b>'+delta+'</div>'+
     '<div class="route">'+esc(r.source??r.id)+' '+icon('arrow')+' '+destination+'</div>'+
-    (a?'<div class="margin-pair"><div><span>旧板余量 mm</span><b>'+signed(a.marginA)+'</b></div><div><span>新版余量 mm</span><b>'+signed(a.marginB)+'</b></div></div>':'')+
-    '</div><div class="readouts">'+shift+kv('原位对 ' + (r.nearest||'同网点')+' 余量',signed(r.margin))+threshold+'</div>'+
+    (a?'<div class="margin-pair"><div><span>旧板余量 mm</span><b>'+signed(a.marginA,figures)+'</b></div><div><span>新版余量 mm</span><b>'+signed(a.marginB,figures)+'</b></div></div>':'')+
+    '</div><div class="readouts">'+shift+kv('原位对 ' + (r.nearest||'同网点')+' 余量',signed(r.margin,figures))+threshold+'</div>'+
     '<button class="evidence" data-do="evidence">'+icon('file')+'核对来源与计算依据'+icon('next')+'</button>';
   const [prev,next]=all('.pair button',box);
   prev.ariaLabel='上一针';next.ariaLabel='下一针';prev.title='上一针';next.title='下一针';
@@ -195,6 +204,11 @@ const actions={
     if(filter!=='all'||$('query').value||face!=='all')return clearFilters();
     filter='bad';updateSelection();
   },
+  edge:()=>{
+    if(!report)return;
+    const clicked=filter==='edge';face='all';$('face').value=face;$('query').value='';
+    filter=clicked?'all':'edge';updateSelection();$('rows').scrollTop=0;
+  },
   blocked:()=>{
     if(!report)return;
     clearFilters();const last=report.verification;
@@ -210,7 +224,15 @@ function boot(){
   $('scenario').onchange=e=>setCase(e.target.value);
   $('face').onchange=e=>{face=e.target.value;updateSelection();};
   $('query').oninput=()=>{updateSelection();$('rows').scrollTop=0;};
-  $('tol').oninput=e=>adjust('toleranceMm',Number(e.target.value));
+  $('tol').oninput=e=>adjust('toleranceMm',Number(Number(e.target.value).toFixed(3)));
+  for(const [id,inc] of [['tol',.001],['tol-value',.01],['radius',.01]])$(id).addEventListener('keydown',e=>{
+    const sign=['ArrowUp','ArrowRight'].includes(e.key)?1:['ArrowDown','ArrowLeft'].includes(e.key)?-1:0;
+    if(!sign||id!=='tol'&&['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    const raw=e.target.valueAsNumber;
+    const v=Number((raw+sign*inc).toFixed(9));
+    if(Number.isFinite(v))adjust(id==='radius'?'radiusMm':'toleranceMm',Math.max(Number(e.target.min),Math.min(Number(e.target.max),v)));
+  });
   for(const [id,k,min] of [['tol-value','toleranceMm',0],['radius','radiusMm',.000001]]){
     $(id).onchange=e=>{
       try{adjust(k,numberOr(e.target.value,min));}

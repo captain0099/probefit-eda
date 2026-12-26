@@ -159,7 +159,8 @@ small{font-size:12px;font-weight:450}
 .set-line .muted{font-size:11px;margin-left:3px}
 .bottom-line{margin-top:9px;gap:12px}
 .needle-size{gap:12px}
-.number{font:14px var(--mono);width:79px;height:31px;text-align:center;padding:3px 3px 3px 5px;border-radius:6px}
+.number::-webkit-inner-spin-button,.number::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.number{appearance:textfield;font:14px var(--mono);width:79px;height:31px;text-align:center;padding:3px 3px 3px 5px;border-radius:6px}
 .range{flex:1;display:flex}
 #tol{-webkit-appearance:none;appearance:none;cursor:pointer;height:6px;width:100%;border:none;padding:0;border-radius:4px;background:linear-gradient(to right,#268970 0 var(--filled),#dfebe5 var(--filled) 100%);accent-color:#19755f}
 #tol::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #19715b;box-shadow:0 1px 4px #092e2240}
@@ -215,6 +216,13 @@ small{font-size:12px;font-weight:450}
 .verification .verified{color:var(--green)}
 .verification .pending{color:#546b62}
 .verification .text-btn{flex:none}
+.margin-watch{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:#fff6e4;color:#754808;border:1px solid #edd3a2;border-radius:10px;margin-top:10px;font-size:13px}
+.margin-watch span{flex:1;min-width:min(100%,210px)}
+.margin-watch .text-btn{flex:none;color:#774805;padding:3px 0}
+.file-proof{font-size:12px;padding:6px 0;color:var(--muted);overflow-wrap:anywhere}
+.file-proof summary{color:var(--primary);font-weight:600;cursor:pointer}
+.file-proof h3{font-size:13px}
+#dialog-body .file-proof .kv b{font-size:12px}
 .notice{color:#825b25;font-size:12px;padding:9px 4px 0}
 footer{min-height:42px;font-size:11px;color:#677d72;display:flex;justify-content:space-between;align-items:center;gap:12px}
 footer b{margin:0 4px}
@@ -348,7 +356,7 @@ thead{background:#f0f4f2}
   .silk{display:none}
   .bound{width:calc(100% - 16px)}.tools .ic:not(.plain .ic),.row-actions .ic{display:none}
   .row-actions .secondary{padding-inline:7px}.meter{min-width:25%}.filenames small{display:none}
-  .wordmark svg{width:27px;height:27px}.needle-size{gap:4px}.number{width:58px}
+  .wordmark svg{width:27px;height:27px}.needle-size{gap:4px}.number{width:66px}
   #alignment .ic{display:none}
 }
 @media print{

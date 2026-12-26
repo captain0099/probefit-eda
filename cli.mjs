@@ -7,7 +7,7 @@ import { audit, VERSION } from './src/audit.mjs';
 import { loadBoard, loadJSON, textFile } from './src/files.mjs';
 import { parseProbes, mm6 } from './src/csv.mjs';
 import { guard, InputError } from './src/registration.mjs';
-import { modeNames, statusNames } from './src/contacts.mjs';
+import { modeNames, statusNames, marginNames } from './src/contacts.mjs';
 import { datumSuggestions } from './src/plan.mjs';
 import { packageReview, padCSV, reviewCSV } from './src/exports.mjs';
 import { study, studyCSV, parameters } from './src/study.mjs';
@@ -51,7 +51,7 @@ function inspect(path,v){
       boards=e.details.files.map(f=>loadBoard(path,f));
     else throw e;
   }
-  const info=boards.map((b,i)=>({file:b.filename,title:b.title,stats:b.stats,origin:b.origin,
+  const info=boards.map((b,i)=>({file:b.filename,title:b.title,sha256:b.sha256,stats:b.stats,origin:b.origin,
     datumHints:datumSuggestions(b,b),warnings:b.warnings,
     ...(v.out?{inventory:(i+1)+'.pads.csv'}:{})}));
   if(v.out)writeNew(v.out,{...Object.fromEntries(boards.map((b,i)=>[info[i].inventory,padCSV(b)])),
@@ -80,6 +80,13 @@ function printCheck(r,focus,passed,gate) {
       '  旧板余量 '+(a.marginA===null?'不适用':mm6(a.marginA)+' mm')+'  ·  新板余量 '+mm6(a.marginB)+' mm');
     if(t!==null)lines.push('  与 '+focus.nearest+' 共用的几何公差上限 '+mm6(t)+' mm');
   }
+  if(r.old.title===r.next.title||r.old.pcb===r.next.pcb){
+    lines.push('PCB 文件 SHA-256 前 12 位  A '+r.old.sha256.slice(0,12)+'  B '+r.next.sha256.slice(0,12));
+  }
+  if(r.old.sha256===r.next.sha256)lines.push('提示  两份 PCB 内容相同，当前是同版复核。');
+  if(r.marginWatch.ids.length)lines.push('临界余量  '+r.marginWatch.ids.length+' 根针有余量绝对值 ≤ '+
+    r.marginWatch.bandMm+' mm。请复查输入精度和公差预算。');
+  if(focus?.nearLimit.length)lines.push('  临界项  '+focus.nearLimit.map(k=>marginNames[k]).join(' / ')+'（提醒不改变判定）');
   lines.push(r.verification.message);
   if(r.allocation.truncated)lines.push('提示  针距冲突搜索达到上限，可能还有其他可行分配。');
   if(gate)lines.push('条件 '+gate+'  '+(passed?'通过':'未通过'));
