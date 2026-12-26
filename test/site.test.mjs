@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Script } from 'node:vm';
+import { webFiles } from '../tools/site.mjs';
+import { render } from '../tools/render.mjs';
+
+test('the manual video page uses local artifacts, working chapters, and the standalone tool',()=>{
+  for(const branch of ['prototype','main']){
+    const files=webFiles(branch),html=files['index.html'];
+    assert.equal(files['ProbeFit.html'],render());
+    assert.equal(html.includes('@@'),false);
+    assert.ok(html.includes('#嘉立创EDA AI生态热身赛'));
+    assert.ok(html.includes('/tree/'+branch+'"'));
+    assert.ok(html.includes('/blob/'+branch+'/docs/acceptance.md'));
+    assert.doesNotThrow(()=>new Script(files['player.js']));
+    const times=[...html.matchAll(/data-seconds="([\d.]+)"/g)].map(m=>Number(m[1]));
+    assert.deepEqual(times,[0,12,23.5,42,51,77.5,92,120.5,130]);
+    assert.ok(html.includes('ProbeFit.html#eco/TP03')&&html.includes('ProbeFit.html#dual/TP01')&&html.includes('ProbeFit.html#datum'));
+    assert.doesNotMatch(html,/<(?:img|script|video|source)\b[^>]+src="https?:/i);
+    assert.match(files['ProbeFit.zh-CN.srt'],/00:02:28,000/);
+  }
+});
+test('caption times cover the entire talk without gaps or overlaps',()=>{
+  const files=webFiles();
+  const time=s=>s.split(':').reduce((r,n)=>r*60+Number(n),0);
+  const cues=[...files['ProbeFit.zh-CN.vtt'].matchAll(/^([\d:.]+) --> ([\d:.]+)$/gm)];
+  let cursor=0;
+  for(const [,a,b] of cues){
+    assert.equal(time(a),cursor);assert.ok(time(b)>cursor);
+    cursor=time(b);
+  }
+  assert.equal(cursor,148);
+  assert.equal(files['index.html'].match(/<p><time>/g).length,cues.length);
+});
