@@ -15,7 +15,7 @@ const read=f=>raw(f).toString('utf8').replace(/\r\n/g,'\n');
 
 function guide(){
   const tasks=read('site/index.html').match(/<article>[\s\S]*?<\/article>/g);
-  if(tasks?.length!==7)throw Error('Expected seven exercises');
+  if(tasks?.length!==8)throw Error('Expected eight exercises');
   // Omit the links to web-only appendices. The entire exercise works
   // on file://, with no HTTP references or executable guide content.
   const cards=tasks.join('\n').replace(/<a href="@@docs@@[^"]+">[^<]*<\/a>/g,'');
@@ -26,10 +26,11 @@ function guide(){
 }
 
 export function trialFiles(app=render()){
-  const {boards:[a,c,e],plan}=samples();
+  const {boards:[a,c,e],plan,inward,jointPlan}=samples();
   const files={'START.html':guide(),'ProbeFit.html':app,'LICENSE.txt':read('LICENSE')};
   const names=['plan.json','plan-grid.json','plan-pitch.json','bore-check/B_H2_100.epcb2',
-    'mount-check/B_Renamed.epcb2','mount-check/plan.json','PF-Link/PF-Link.eprj3'];
+    'mount-check/B_Renamed.epcb2','mount-check/plan.json','paired-grid/E_Inward.epcb2',
+    'paired-grid/E_Inward.csv','paired-grid/plan.json','PF-Link/PF-Link.eprj3'];
   for(const n of ['A_Base','B_Frame','C_ECO','D_Datum','E_Overlap']){
     names.push('PF-Link/pcb/'+n+'.epcb2','PF-Link/evidence/'+n+'.csv');
   }
@@ -40,6 +41,9 @@ export function trialFiles(app=render()){
   if(!dual.fixture||eco.fixture||eco.report.summary.covered!==13)throw Error('Unexpected trial results');
   files['expected/C-moves.csv']=reviewCSV(eco.report);
   files['expected/E-dual.csv']=dual.fixture;
+  const joint=packageReview(a,inward,audit(a,inward,jointPlan,pins));
+  if(!joint.fixture||joint.report.allocation.pairs?.[0].eligible!==169)throw Error('Unexpected pair results');
+  files['expected/Inward-dual.csv']=joint.fixture;
   files['SHA256SUMS.txt']=Object.keys(files).sort().map(k=>
     createHash('sha256').update(files[k]).digest('hex')+'  '+k+'\n').join('');
   return files;

@@ -74,7 +74,7 @@
 </section>
 <section class="wrap tasks" id="try" aria-labelledby="try-title">
   <div class="subhead">
-    <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">用同一套样板试七次</h2></div>
+    <div><span class="minor">PF-LINK　/　16 根针</span><h2 id="try-title">用同一套样板试八次</h2></div>
     <div class="downloads">
       <a class="file" download="ProbeFit.html" href="ProbeFit.html">保存离线工具 ↓</a>
       <a class="bundle" download="ProbeFit-trial.zip" href="ProbeFit-trial.zip">离线试用包 · @@trialSize@@ KiB ↓</a>
@@ -129,6 +129,13 @@
       <p>旧版和新版都标出了 TP09。点两张图里离亮点最近的孔，填入配对，开始复核。再选一次这道题，把新版的参照孔换成对角孔。</p>
       <details><summary>查看预期结果</summary><p>H1 对应 MH4，原位保留 16 根。改成 MH1，仍能对齐四个孔，但 8 根错网、8 根落空。<a href="@@docs@@/examples/mount-check/README.md">查看两次读回和试配方法</a></p></details>
     </div><a class="go" href="ProbeFit.html#mounts">打开示例 ↗</a>
+  </article>
+  <article>
+    <span class="num">08</span>
+    <div><h3>两根针挤在一起，上下错开几步行吗？</h3>
+      <p>在 TP01 的详情里点“双针联调 · 查看组合”，把最小针距调到 4.245 mm。先点“各自单独选点”，再点“下一组”。注意两根针的 Y 坐标。</p>
+      <details><summary>查看预期结果</summary><p>单独选点，两针相距 4.16 mm。联调后有 6 种搭配合格，都要上下错开。改成 4.247 mm，7,225 种搭配里连最远的一组也不够。这个算例用来检验判断边界，实际加工还要留足余量。<a href="@@docs@@/examples/paired-grid/README.md">用整数复算针距</a></p></details>
+    </div><a class="go" href="ProbeFit.html#paired/TP01">打开示例 ↗</a>
   </article>
   <section class="limits" aria-label="使用边界">
     <h3>带自己的工程来试</h3>
