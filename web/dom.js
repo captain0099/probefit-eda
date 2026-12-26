@@ -72,13 +72,16 @@ function download(name,data,type='text/plain'){
 }
 const slug=name=>String(name).replace(/[^\p{L}\p{N}_-]/gu,'-').slice(0,42);
 function boardLabel(b,other){
-  if(!b.sha256||!other||b.title!==other.title&&b.uuid!==other.uuid)return b.title;
-  return String(b.title).slice(0,10)+' · '+b.sha256.slice(0,8);
+  // Standalone PCB copies can keep their source title and UUID after a rename.
+  const stem=String(b.filename||'').split(/[\\/]/).at(-1).replace(/\.epcb2$/i,'');
+  const name=stem&&!/^[a-f0-9-]{16,}$/i.test(stem)?stem:b.title;
+  if(!b.sha256||!other||b.title!==other.title&&b.uuid!==other.uuid&&b.filename!==other.filename)return name;
+  return String(name).slice(0,10)+' · '+b.sha256.slice(0,8);
 }
 function fileProof(a,b){
   return '<details class="file-proof"><summary>核对两份 PCB 源文件</summary>'+
     [a,b].map((board,i)=>'<h3>'+(i?'B':'A')+' · '+esc(board.filename)+'</h3>'+
-      kv('PCB 标识',board.uuid)+kv('SHA-256',board.sha256||'当前浏览器无法计算')).join('')+
+      kv('板图标题',board.title)+kv('PCB 标识',board.uuid)+kv('SHA-256',board.sha256||'当前浏览器无法计算')).join('')+
     '<p>按读取的原始字节计算，重新保存和换行符变化也可能改变校验值。未比较整份工程的其他文件。</p></details>';
 }
 async function readLocal(file,limit=PF.eda.MAX_FILE,identity=null) {

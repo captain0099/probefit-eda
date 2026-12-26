@@ -117,3 +117,15 @@ test('offline pair explorer reproduces every legal combination and exposes an in
     assert.equal(show({...pair,counts:[301,85]}),null);
   }
 });
+
+test('renamed project copies show the file stem even when the internal board title is stale',()=>{
+  const {boards:[a,,e,,,bore],inward,renamed}=samples();
+  const code=boot(render()).split("const payload=JSON.parse($('payload').textContent);")[0];
+  const script=new Script(code+'\nboardLabel(b,other)');
+  const label=(b,other=a)=>script.runInNewContext({b,other},{timeout:2000});
+  assert.equal(label(inward),'E_Inward');
+  assert.equal(label(bore),'B_H2_100');
+  assert.equal(label(renamed),'B_Renamed');
+  assert.equal(label(inward,e),'E_Inward · '+inward.sha256.slice(0,8));
+  assert.equal(label({...e,filename:e.uuid+'.epcb2'}),e.title);
+});
