@@ -187,6 +187,7 @@ const actions={
   close:closeModal,open:openInput,config:openConfig,save:openExport,help:openHelp,
   evidence:openDetails,alignment:openAlignment,threshold:openThreshold,
   zoomin:()=>zoomAt(1.4),zoomout:()=>zoomAt(1/1.4),fit:resetCamera,focus:setDialogFocus,
+  silk:()=>{$('silk').setAttribute('aria-pressed',$('silk').getAttribute('aria-pressed')!=='true');requestMap();},
   next:()=>stepPin(1),prev:()=>stepPin(-1),clear:clearFilters,replay:doReplay,
   defaults:()=>setCase(scenario),
   revert:()=>{if(!replaySource)return;({measured,measurementName}=replaySource);replaySource=null;syncControls();compute();},

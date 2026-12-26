@@ -172,7 +172,9 @@ function openConfig(draft=bundle(),isImport=false){
   const selection=(name,title,list)=>'<label class="field">'+esc(title)+'<textarea id="'+name+'" rows="3" spellcheck="false">'+
     esc(Array.isArray(list)?list.join('\n'):list??'TEST')+'</textarea></label>';
   const desc=bb=>esc(bb.title)+' · '+bb.stats.pads+' 焊盘 · '+bb.stats.tests+' TEST';
-  modal('基准与选点', '<div class="project-info"><span>A　'+desc(a)+'</span><span>B　'+desc(b)+'</span></div>'+
+  modal('基准与选点', '<section id="config-pane"><div class="project-info"><span>A　'+desc(a)+'</span><span>B　'+desc(b)+'</span></div>'+
+    '<div class="actions pick-actions"><button class="secondary" id="pick-a">'+icon('crosshair')+'在 A 板上选点</button>'+
+    '<button class="secondary" id="pick-b">'+icon('crosshair')+'在 B 板上选点</button></div>'+
     '<p>请确认至少三对分散且不共线的可靠基准。可输入不同的焊盘键。自动推荐的 H 孔和 MARKER 仍须人工确认。</p>'+
     keys('old-keys',a)+keys('new-keys',b)+'<div id="datum-list"></div><div class="actions mini"><button class="text-btn" id="add-pair">'+icon('plus')+
     '添加一对</button><button class="text-btn" id="suggest">重新推荐</button></div>'+
@@ -186,7 +188,7 @@ function openConfig(draft=bundle(),isImport=false){
     '<div class="two-cols"><label class="field">更换针表（CSV，可选）<input type="file" id="replace-measured" accept=".csv,.tsv,.txt"></label>'+
     '<label class="checkwrap"><input id="use-centers" type="checkbox" '+(!draft.measured?'checked':'')+'>用 A 选点中心建表</label></div>'+
     '<p id="probe-info">'+(draft.measured?'已导入 '+esc(draft.measurementName)+' · '+draft.measured.length+' 根针。':'尚未导入针表。')+'</p>'+
-    '<div class="actions">'+act('close','取消')+'<button id="apply" class="primary">开始复核 '+icon('arrow')+'</button></div>',true);
+    '<div class="actions">'+act('close','取消')+'<button id="apply" class="primary">开始复核 '+icon('arrow')+'</button></div></section><div id="picker" hidden></div>',true);
   function pair(v=''){
     const row=document.createElement('div');row.className='datum';
     const [x,y]=Array.isArray(v)?v:[v,v];
@@ -199,6 +201,15 @@ function openConfig(draft=bundle(),isImport=false){
     for(let i=d.length;i<3;i++)pair();
   }
   loadPairs(p.datums??[]);
+  for(const letter of ['a','b'])$('pick-'+letter).onclick=()=>{
+    const datums=all('.datum',$('datum-list')).map(r=>all('input',r).map(el=>el.value.trim()));
+    const element=$(letter==='a'?'src-pads':'dst-pads');
+    const list=element.value.trim();
+    startPicker(letter,a,b,datums,list,(pairs,keep)=>{
+      loadPairs(pairs);
+      if(keep!==null)element.value=keep;
+    });
+  };
   $('add-pair').onclick=()=>pair();
   $('suggest').onclick=()=>loadPairs(PF.plan.datumSuggestions(a,b));
   $('old-pads').onclick=()=>download('A-pads.csv',PF.exports.padCSV(a),'text/csv');

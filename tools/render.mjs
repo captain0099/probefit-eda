@@ -28,7 +28,7 @@ export function samples(){
 
 export function render(state=null) {
   const js=["'use strict';","const PF=Object.create(null);",...modules.map(packModule),
-    ...['dom','drawing','editor','app'].map(x=>read('web/'+x+'.js'))].join('\n');
+    ...['dom','drawing','picker','editor','app'].map(x=>read('web/'+x+'.js'))].join('\n');
   if(/<\/script/i.test(js))throw Error('Unexpected script terminator');
   const hash=createHash('sha256').update(js).digest('base64');
   const payload={schema:1,example:samples(),state};

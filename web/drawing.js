@@ -138,6 +138,18 @@ function drawBoard() {
   }
   if(view!=='old')drawPads(boardB,false);
   if(view!=='next')drawPads(boardA,true);
+  if($('silk').getAttribute('aria-pressed')==='true'&&face!=='bottom'){
+    const suppress=new Set(report.rows.flatMap(r=>[r.id,r.source,r.nearest]));
+    for(const label of body.labels??[]){
+      const size=label.height*scale;
+      if(size<7||suppress.has(label.text))continue;
+      const p=(body===boardA?old:map)(label);
+      if(!visible(p,size*5))continue;
+      const angle=label.angle+(body===boardA?report.fit.angle:0);
+      add(textAt(p.x,p.y+size*.3,label.text,'#c3ddce',sf(size),'middle',
+        'opacity=".79" font-weight="600" transform="rotate('+sf(-angle)+' '+sf(p.x)+' '+sf(p.y)+')"'));
+    }
+  }
   for(const p of report.fit.residuals){
     const c=map(view==='old'?p.predicted:p.to);
     const r=Math.max(5,Math.min(23,scale*1.36));

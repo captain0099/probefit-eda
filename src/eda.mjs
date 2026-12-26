@@ -205,6 +205,10 @@ export function parseBoard(text,filename='PCB.epcb2'){
     else warnings.add('曲线板框只显示受支持的线段，板边不参与判定。');
   }
   if(!outlines.length)warnings.add('未读到直线板框，叠图范围按图元估计。');
+  const labels=rows('STRING').filter(({data:d})=>d.layerId===3&&d.origin==='CENTER_MIDDLE'&&
+    !d.mirror&&!d.reverse&&typeof d.text==='string'&&d.text.length<=120&&
+    validCoord(d.angle)&&validCoord(d.fontSize)&&d.fontSize>0&&validCoord(d.x)&&validCoord(d.y))
+    .map(({data:d,no})=>({...point(d.x,d.y,no),text:d.text,angle:d.angle,height:mm(d.fontSize)}));
   const copperLayers=rows('LAYER').filter(({data:l})=>l.use && ['TOP','BOTTOM','SIGNAL','PLANE'].includes(l.layerType)).map(r=>r.data.layerId);
   const canvas=rows('CANVAS')[0]?.data;
   const origin=point(canvas?.originX??0,canvas?.originY??0,0);
@@ -213,5 +217,5 @@ export function parseBoard(text,filename='PCB.epcb2'){
     pads:pads.length,tests:pads.filter(p=>p.type==='TEST').length,tracks:tracks.length,vias:vias.length,
     nets:new Set(pads.map(p=>p.net).filter(Boolean)).size,missing:missing.length,copperLayers};
   return {filename,title:rows('META')[0]?.data.title||filename,uuid:pcb.id,origin,stats,missing,
-    warnings:[...warnings],pads,components,tracks,vias,outlines};
+    warnings:[...warnings],pads,components,tracks,vias,outlines,labels};
 }

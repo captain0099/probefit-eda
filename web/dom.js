@@ -44,6 +44,7 @@ const theme={keep:'#62dfbb',common:'#bfed6a',new:'#ffbb6b',none:'#ff847a'};
 const mode=r=>r.action?.mode??'none';
 const tone=r=>r.status==='KEEP'?'keep':['WRONG_NET','BRIDGE','CONFLICT','REVIEW'].includes(r.status)?'none':'new';
 function modal(title,html,wide=false){
+  $('dialog').classList.remove('picking');
   $('dialog').classList.toggle('wide',wide);
   $('dialog-title').textContent=title;
   $('dialog-body').innerHTML=html+'<div class="error-text" id="form-error" role="alert"></div>';
