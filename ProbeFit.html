@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="generator" content="ProbeFit 0.6.0">
+<meta name="generator" content="ProbeFit 0.7.0">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RmtxejRVSV8XD14/gMfKNViOsFyVeVPVnXv3VDASbHs='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bKVf2kY3ajRip66x0T/J9/a5dR6FVW5T00HyTY3oiQA='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
 <title>ProbeFit · 针位复核</title>
 <style id="skin">:root{
   color-scheme:light;
@@ -400,14 +400,57 @@ thead{background:#f0f4f2}
   .wordmark svg{width:27px;height:27px}.needle-size{gap:4px}.number{width:66px}
   #alignment .ic{display:none}
 }
+@page{size:auto;margin:10mm;
+  @bottom-center{content:"ProbeFit     /     " counter(page) "   ·   " counter(pages);font:9px sans-serif;color:#3a5750}
+}
 @media print{
-  body,:root{background:white;font-size:11px}.layout,.tools,.row-actions,.notice,.toast,.verification button,dialog{display:none!important}
-  .print-only{display:block!important}.bound{width:100%}.top,.wordmark>b{background:white;color:black}
-  .metric{min-height:42px;padding-inline:8px}.metric strong,.metric.all strong{font-size:18px}
-  .metric span,.metric>span,.metric>div>span{font-size:11px}.facts{grid-template-columns:1.4fr repeat(4,1fr)}
-  .metric.all{grid-column:auto}.meter{display:none}.filenames{position:static}.project-row{padding:4px 0;min-height:40px}
-  .case-select{display:none}.print-only{margin-top:16px}table{font-size:9px;white-space:normal;overflow-wrap:anywhere}
+  body,:root,body:has(dialog[open]),body.focus-map{background:white;font-size:11px;color:#132f2b;overflow:visible}
+  .bound{width:100%;max-width:none}
+  #workspace>*:not(#print-view),.tools,.row-actions,.toast,.case-select,#error-panel .actions,dialog,
+  body:has(#workspace:not([hidden])) :is(.top,.project-row,footer){display:none!important}
+  .top,.wordmark>b{background:white;color:black}.filenames{position:static}
+  .table-wrap{overflow:visible}table{font-size:10px;white-space:normal;overflow-wrap:anywhere}
   th,td{padding:5px}tr{break-inside:avoid}footer{font-size:9px}
+  #error-panel{margin:5px auto 0;padding:14px 0;border:none;box-shadow:none}
+  #error-panel .bores{padding:10px;margin:6px 0;border:1px solid #577069;background:none}
+  #error-panel .bores :is(span,b,small){color:#143931!important}
+  #error-panel .bores svg{width:78px}
+  #error-panel .summary-line{padding:5px 0}
+  #error-panel .print-only{display:block!important;font-size:11px;overflow-wrap:anywhere}
+  #print-view{display:block!important;font:11px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+  .sheet-top,.sheet-sign,.sheet-datums{display:flex;align-items:center}
+  .sheet-top{justify-content:space-between;border-bottom:2px solid #143931;padding-bottom:5px}
+  .sheet-top h2{font-size:21px;letter-spacing:-.5px}
+  .sheet-top h2 span{margin-left:6px;font-size:16px;letter-spacing:2px}
+  .sheet-sources{margin:7px 0}
+  .sheet-sources>div{display:grid;grid-template-columns:52px 1fr 60%;align-items:center}
+  .sheet-sources code{background:none;padding:2px 0;font:10px/1.4 var(--mono);text-align:right}
+  .sheet-metrics{display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding:4px 0;border-block:1px solid #577069}
+  .sheet-metrics>div{padding-left:12px;border-left:1px solid #bacac5}
+  .sheet-metrics>div:first-child{padding-left:0;border:0}
+  .sheet-metrics span{margin-right:12px}
+  .sheet-metrics b{font-size:18px;font-variant-numeric:tabular-nums}
+  .sheet-metrics>div:last-child{text-align:center}.sheet-metrics>div:last-child b{font-size:14px}
+  .sheet-state,.sheet-note{margin-block:5px}.sheet-state{font-weight:650}
+  .sheet-datums{flex-flow:row wrap;column-gap:10px}.sheet-datums span{font-size:10.5px}
+  .sheet-note{border-left:3px solid #966224;padding-left:8px}
+  .sheet-table{table-layout:fixed;margin:8px 0 5px;font:11px/1.22 "Segoe UI","Microsoft YaHei",sans-serif}
+  .sheet-table thead{display:table-header-group;border-bottom:1px solid #617c77}
+  .sheet-table td,.sheet-table th{padding:4.5px 4px;border-bottom:1px solid #b6c7c2}
+  .sheet-table th{font-weight:650;font-size:10.5px}
+  .sheet-table thead tr:first-child th{padding:4px 0;border-block:1.3px solid #173d35;letter-spacing:.25px}
+  .sheet-table :is(th,td):nth-child(n+5){text-align:right}
+  .sheet-table :is(th,td):nth-child(8){text-align:center}
+  .sheet-num{font:11px/1.21 var(--mono);font-variant-numeric:tabular-nums}
+  .sheet-id div:first-child,.sheet-risk div:last-child,.sheet-mode div:first-child,td.sheet-risk{font-weight:700}
+  .sheet-id div:last-child,.sheet-mode div:last-child{font-size:10px}
+  td.sheet-risk{color:#8a3216}.sheet-risk div:last-child{text-decoration:underline}
+  .sheet-box i{display:inline-block;width:12px;height:12px;border:1px solid #536660;border-radius:2px}
+  .sheet-closing,.sheet-end{break-inside:avoid}
+  .sheet-closing tr:last-child td{padding:6px 0 0;border:none}
+  .sheet-end{font:10.5px/1.5 "Segoe UI","Microsoft YaHei",sans-serif}
+  .sheet-sign{margin-top:15px;gap:12px;font-size:11px}
+  .sheet-sign span{flex:1 1 auto;border-bottom:1px solid #577069;align-self:flex-end}
 }
 
 .actions.pick-actions{justify-content:flex-start;margin:12px 0}
@@ -581,7 +624,7 @@ dialog.picking{width:min(1100px,96vw)}
     <section class="notice" id="notice" hidden></section>
     <div class="print-only" id="print-view"></div>
   </div>
-  <footer><span>ProbeFit  v0.6.0 <b>·</b> 嘉立创 EDA 专业版</span><span>仅作设计复核，实际开窗、治具干涉和电气接触仍须实测。</span></footer>
+  <footer><span>ProbeFit  v0.7.0 <b>·</b> 嘉立创 EDA 专业版</span><span>仅作设计复核，实际开窗、治具干涉和电气接触仍须实测。</span></footer>
 </main>
 <dialog id="dialog" aria-labelledby="dialog-title">
   <div class="dialog-head"><h2 id="dialog-title"></h2><button class="icon-btn" data-do="close" title="关闭" aria-label="关闭" data-icon="x"></button></div>
@@ -2116,7 +2159,7 @@ const { shortages }=PF.matching;
 const { gridLanding, stepBudget, stepGap }=PF.grid;
 const { classify, contactIndex, isolated, obstruction, referenceFor, groupKey, indexNets }=PF.contacts;
 
-const VERSION='0.6.0';
+const VERSION='0.7.0';
 
 // Only retry continuous moves whose best point conflicts with a stationary
 // needle. A discrete move already checks pitch inside its lattice search.
@@ -3438,23 +3481,12 @@ function openExport(){
     ['json','完整结果','JSON · 包含设置、基准残差、逐针证据和回读结论。',()=>download(basename+'.json',prettyJSON(report),'application/json')],
     ['html','交互式离线报告','HTML · 含板图、网络与针表。文件保存在本机，请注意保密。',()=>download(basename+'.html',savedHTML(),'text/html')],
     ['plan','复核配置','JSON · 供 CLI 或下次导入使用，不含针表。',()=>download('plan.json',prettyJSON(plan),'application/json')],
-    ['print','打印或另存为 PDF','按当前条件汇总全部针位及建议。',()=>{closeModal();window.print();}]
+    ['print','打印或另存为 PDF','完整复核单 · 包含原位网络、逐针半径、移针量和核对栏。',()=>{closeModal();window.print();}]
   ];
   modal('导出结果', '<div class="save-list">'+actionList.map(([key,name,note])=>
     '<button data-file="'+key+'" '+(key==='fixture'&&!fixture?'disabled':'')+'>'+icon(key==='print'?'print':'download')+'<span><b>'+name+
       '</b><small>'+esc(note)+'</small></span>'+icon('next')+'</button>').join('')+'</div>');
   for(const [key,,,fn] of actionList)$('dialog-body').querySelector('[data-file="'+key+'"]').onclick=fn;
-}
-function printView(){
-  if(!report)return;
-  $('print-view').innerHTML='<h2>全部针位 · mm</h2>'+
-    [boardA,boardB].map((b,i)=>'<p>'+(i?'B':'A')+' · '+esc(b.filename)+'　SHA-256　'+esc(b.sha256||'—')+'</p>').join('')+
-    (report.marginWatch.ids.length?'<p>'+report.marginWatch.ids.length+' 根针接近边界，请核对输入精度和公差预算。</p>':'')+residualsTable(report.fit)+
-    '<p>针尖默认半径 '+esc(plan.radiusMm)+'　位置公差 '+esc(plan.toleranceMm)+'　最大行程 '+esc(plan.maxMoveMm)+'　最小针距 '+esc(plan.minPitchMm)+'　移针步距 '+(plan.moveStepMm?esc(plan.moveStepMm):'连续')+'</p>'+
-    '<table><thead><tr><th>针号</th><th>网络</th><th>面</th><th>原位</th><th>建议</th><th>目标</th><th>治具坐标</th><th>A / B 余量</th></tr></thead><tbody>'+
-    report.rows.map(r=>'<tr>'+[r.id,r.net,sideNames[r.side],PF.contacts.statusNames[r.status],modeLabel[mode(r)],r.action?.target||'—',
-      pos(r.action?.fixture),signed(r.action?.marginA,6)+' / '+signed(r.action?.marginB,6)].map(s=>'<td>'+esc(s)+'</td>').join('')+'</tr>').join('')+
-    '</tbody></table><p>顶视图，PCB 数据原点，治具坐标使用旧板坐标系。仅供设计复核。</p>';
 }
 
 function openInput(){
@@ -3745,6 +3777,73 @@ function openStudy(preset){
   setDefaults();runStudy();
 }
 
+function sheetSources(a,b){
+  return '<div class="sheet-sources">'+[a,b].map((board,i)=>'<div><b>'+(i?'B 新版':'A 旧板')+'</b><span>'+
+    esc(board.filename??board.file)+'</span><code>SHA-256　'+esc(board.sha256||'当前浏览器未计算')+'</code></div>').join('')+'</div>';
+}
+
+// The paper sheet covers the entire run, even when the on-screen table is
+// filtered. Its suggested X/Y coordinates use the review CSV's old fixture
+// frame. A paper row never confers permission to use a combined fixture.
+function reviewSheet(result,origin,warnings=''){
+  const {summary:s,fit,config:c,old:a,next:b,verification:v}=result;
+  const total=s.total;
+  const stamp=board=>esc(board.file)+' · '+esc(board.sha256?.slice(0,10)||'无摘要');
+  const value=n=>Number.isFinite(n)?PF.csv.mm6(n):'—';
+  const shift=n=>Number.isFinite(n)&&value(n)>0?'+'+value(n):value(n);
+  const pair=(x,y,cls='')=>'<td class="'+cls+'"><div>'+esc(x)+'</div><div>'+esc(y)+'</div></td>';
+  const metric=(heading,count)=>'<div><span>'+heading+'</span><b>'+count+'</b> / '+total+'</div>';
+  const watched=new Set(result.marginWatch.ids);
+  const pins=result.rows.map(r=>{
+    const p=r.action,at=r.nets.filter(Boolean).join(' / ')||'未确认';
+    const risk=['WRONG_NET','BRIDGE','CONFLICT'].includes(r.status);
+    const status=PF.contacts.statusNames[r.status],target=p?.target||'—';
+    return '<tr data-review-pin="'+esc(r.id)+'">'+
+      pair(r.id,sideNames[r.side]+' · '+r.radius,'sheet-id')+
+      pair(r.net,at,risk?'sheet-risk':'')+
+      '<td class="'+(risk?'sheet-risk':'')+'">'+esc(status)+(watched.has(r.id)?'<br><b>临界</b>':'')+'</td>'+
+      pair(modeLabel[mode(r)],target,'sheet-mode')+
+      pair(value(p?.fixture.x),value(p?.fixture.y),'sheet-num')+
+      pair(shift(p?.delta.x),shift(p?.delta.y),'sheet-num')+
+      pair(signed(p?.marginA,6),signed(p?.marginB,6),'sheet-num')+
+      '<td class="sheet-box"><i></i></td></tr>';
+  });
+  const labels=fit.requireRoundHoles?fit.datumChecks.map(d=>PF.holes.describeHole(d.from.hole)):[];
+  const same=labels.length>0&&new Set(labels).size===1;
+  const datums=fit.residuals.map((r,i)=>{
+    const bore=labels[i]&&!same?' · '+esc(labels[i]):'';
+    return '<span><b>'+esc(r.id)+'</b>　'+fixed(r.error,6)+bore+'</span>';
+  }).join('');
+  const notices=[];
+  if(watched.size)notices.push(watched.size+' 根针接近边界，表中标为“临界”。请确认坐标精度和公差预算。');
+  if(warnings)notices.push(warnings);
+  return '<div class="sheet-top"><h2>ProbeFit <span>针位复核单</span></h2>'+
+    '<div>v'+esc(result.version)+'　·　顶视图　/　旧板坐标系　/　mm</div></div>'+
+    sheetSources(a,b)+
+    '<div class="sheet-metrics">'+metric('原位保留',s.modes.keep)+metric('两版可共用',s.dualUse)+metric('新版有落点',s.covered)+
+    '<div><b>'+(v.ok?'共针表回读通过':'不可导出共针表')+'</b></div></div>'+
+    '<p class="sheet-state">'+esc(v.message)+'　共用针中需移动 '+s.modes.common+' 根，仅新版 '+s.modes.new+' 根，无建议 '+s.modes.none+' 根。</p>'+
+    '<p><b>针表</b>　'+esc(origin)+'　·　位置公差 '+esc(c.toleranceMm)+'　最大行程 '+esc(c.maxMoveMm)+'　最小针距 '+esc(c.minPitchMm)+
+    '　移针步距 '+(c.moveStepMm?esc(c.moveStepMm):'连续')+'</p>'+
+    '<p><b>配准</b>　A → B　旋转 '+fixed(fit.angle,4)+'°　平移 ('+value(fit.tx)+', '+value(fit.ty)+')　最大残差 '+
+    fixed(fit.max,6)+'　上限 '+esc(fit.limit)+'　'+(fit.requireRoundHoles?'两版同心圆孔标称孔径与孔壁相符':'只按焊盘中心配准')+'</p>'+
+    '<div class="sheet-datums"><b>残差</b>'+datums+(same?'<span>各孔均为'+esc(labels[0])+'</span>':'')+'</div>'+
+    (notices.length?'<p class="sheet-note"><b>注意</b>　'+notices.map(esc).join(' ')+'</p>':'')+
+    '<table class="sheet-table"><colgroup>'+[15,16,11,15,12,12,13,6].map(n=>'<col style="width:'+n+'%">').join('')+'</colgroup>'+
+    '<thead><tr><th colspan="8">A　'+stamp(a)+'　 →　B　'+stamp(b)+'　 /　旧板坐标 mm　 /　仅供复核</th></tr>'+
+    '<tr><th>针号<br>面 · 半径</th><th>预期网络<br>新版原位网络</th><th>原位判定</th><th>建议类别<br>新版目标</th>'+
+    '<th>建议 X<br>建议 Y</th><th>位移 X<br>位移 Y</th><th>旧板余量<br>新版余量</th><th>核对</th></tr></thead>'+
+    '<tbody>'+pins.slice(0,-4).join('')+'</tbody><tbody class="sheet-closing">'+pins.slice(-4).join('')+
+    '<tr><td colspan="8">'+
+    '<div class="sheet-end"><p>新版原位网络按针心处已知焊盘列出。未确认不代表没有铜。横线表示无建议或该项不适用。位移从原针位置算起。</p>'+
+    '<p>仅适用新版的落点不可用于混测。加工前请核对导出的坐标和对应版本，另测开窗、装夹误差、机械干涉及电气接触。</p>'+
+    '<div class="sheet-sign">复核人 <span></span> 日期 <span></span> 实物验证记录编号 <span></span></div></div></td></tr></tbody></table>';
+}
+
+function printView(){
+  $('print-view').innerHTML=report?reviewSheet(report,measured?measurementName:'按旧板焊盘中心建表',$('notice').textContent):'';
+}
+
 // Initial content is immutable. A saved report embeds the current two board
 // models, settings and probes, then recalculates the verdict when reopened.
 const payload=JSON.parse($('payload').textContent);
@@ -3833,7 +3932,8 @@ function renderError(e){
   out.hidden=false;
   const details=(e.code==='DATUM_HOLE'?boreSketch(d):'')+(d.residuals?residualsTable(d):'');
   out.innerHTML='<div class="error-main"><div class="error-icon">'+icon('alert')+'</div><div><div class="kicker">已停止复核 · '+esc(e.code||'INPUT')+
-    '</div><h1>当前输入不能给出复用结论</h1><p>'+esc(e.message)+'</p></div></div>'+details+
+    '</div><h1>当前输入不能给出复用结论</h1><p>'+esc(e.message)+'</p></div></div>'+
+    '<div class="print-only">'+sheetSources(boardA,boardB)+'</div>'+details+
     '<p class="muted">先核对旧板与新版的对应位置、探测方向和单位。这里不会丢弃异常基准，也不会保留上一次的可用针数。</p>'+
     '<div class="actions">'+act('config','检查基准与选点','primary','sliders')+act('open','重新导入','secondary','folder')+act('defaults','恢复本次输入')+'</div>';
 }

@@ -57,3 +57,13 @@ if(film.canPlayType('video/mp4')){
   }
   refresh();
 }else document.querySelector('#play-error').hidden=false;
+
+// Only replay the static, locally measured records embedded at build time.
+const picks=[...document.querySelectorAll('[data-pick]')];
+const responses=[...document.querySelectorAll('[data-response]')];
+for(const button of picks){
+  button.addEventListener('click',()=>{
+    for(const item of picks)item.setAttribute('aria-pressed',String(item===button));
+    for(const row of responses)row.hidden=row.dataset.response!==button.dataset.pick;
+  });
+}
