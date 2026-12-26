@@ -1,0 +1,1147 @@
+{
+  "schema": "probefit.mcp-verification.v1",
+  "version": "0.10.0",
+  "node": "v26.13.1",
+  "inputs": {
+    "engine.mjs": "1450fd3f1bbc0c49a70a382118234b14cf22f71a4d5f6839891ce7ba2c7ea925",
+    "server.mjs": "57c2279bf24ca5b150c0934941e5e5ebad0602c135ae7d2fb8615e0856aca253",
+    "verify.mjs": "269a3b8c8042995700abc87e6556d441eeec15dbed6f9d2e386d102cb1e8ad04",
+    "package-lock.json": "24477fc2f7ffcaff1241b548548cab4ef438d14aa682c8ff8a019c670ce330f3"
+  },
+  "sdk": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7",
+    "@modelcontextprotocol/client": "2.6.0"
+  },
+  "datasets": [
+    {
+      "dataset": "example:eco",
+      "snapshot": "b30167f659ba38dd3f5e41c6",
+      "names": [
+        "probe_check",
+        "probe_pin",
+        "probe_study"
+      ],
+      "replies": [
+        {
+          "name": "probe_check",
+          "params": {
+            "gate": "unchanged"
+          },
+          "data": {
+            "dataset": "example:eco",
+            "snapshot": "b30167f659ba38dd3f5e41c6",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "schema": "probefit.brief.v1",
+              "kind": "check",
+              "version": "0.10.0",
+              "unit": "mm",
+              "input": "pcb",
+              "contention": {
+                "groups": 1,
+                "shortfall": 1
+              },
+              "summary": {
+                "total": 16,
+                "dualUse": 9,
+                "covered": 13,
+                "unchanged": false,
+                "modes": {
+                  "keep": 7,
+                  "common": 2,
+                  "new": 4,
+                  "none": 3
+                },
+                "status": {
+                  "KEEP": 7,
+                  "WRONG_NET": 2,
+                  "OFF": 4,
+                  "MARGIN": 2,
+                  "SIDE": 1
+                }
+              },
+              "verification": {
+                "ok": false,
+                "code": "INCOMPLETE"
+              },
+              "cautions": {
+                "nearLimit": 0,
+                "allocationCapped": false,
+                "sameFileContent": false,
+                "boardWarnings": 0,
+                "maskAssumption": false,
+                "roundHolesRequired": true,
+                "datumNotes": 0
+              },
+              "gate": {
+                "name": "unchanged",
+                "passed": false,
+                "count": 7
+              },
+              "attachments": {},
+              "allSuppliedChecksPass": false
+            }
+          }
+        },
+        {
+          "name": "probe_check",
+          "params": {
+            "gate": "dual"
+          },
+          "data": {
+            "dataset": "example:eco",
+            "snapshot": "b30167f659ba38dd3f5e41c6",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "schema": "probefit.brief.v1",
+              "kind": "check",
+              "version": "0.10.0",
+              "unit": "mm",
+              "input": "pcb",
+              "contention": {
+                "groups": 1,
+                "shortfall": 1
+              },
+              "summary": {
+                "total": 16,
+                "dualUse": 9,
+                "covered": 13,
+                "unchanged": false,
+                "modes": {
+                  "keep": 7,
+                  "common": 2,
+                  "new": 4,
+                  "none": 3
+                },
+                "status": {
+                  "KEEP": 7,
+                  "WRONG_NET": 2,
+                  "OFF": 4,
+                  "MARGIN": 2,
+                  "SIDE": 1
+                }
+              },
+              "verification": {
+                "ok": false,
+                "code": "INCOMPLETE"
+              },
+              "cautions": {
+                "nearLimit": 0,
+                "allocationCapped": false,
+                "sameFileContent": false,
+                "boardWarnings": 0,
+                "maskAssumption": false,
+                "roundHolesRequired": true,
+                "datumNotes": 0
+              },
+              "gate": {
+                "name": "dual",
+                "passed": false,
+                "count": 9
+              },
+              "attachments": {},
+              "allSuppliedChecksPass": false
+            }
+          }
+        },
+        {
+          "name": "probe_check",
+          "params": {
+            "gate": "coverage"
+          },
+          "data": {
+            "dataset": "example:eco",
+            "snapshot": "b30167f659ba38dd3f5e41c6",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "schema": "probefit.brief.v1",
+              "kind": "check",
+              "version": "0.10.0",
+              "unit": "mm",
+              "input": "pcb",
+              "contention": {
+                "groups": 1,
+                "shortfall": 1
+              },
+              "summary": {
+                "total": 16,
+                "dualUse": 9,
+                "covered": 13,
+                "unchanged": false,
+                "modes": {
+                  "keep": 7,
+                  "common": 2,
+                  "new": 4,
+                  "none": 3
+                },
+                "status": {
+                  "KEEP": 7,
+                  "WRONG_NET": 2,
+                  "OFF": 4,
+                  "MARGIN": 2,
+                  "SIDE": 1
+                }
+              },
+              "verification": {
+                "ok": false,
+                "code": "INCOMPLETE"
+              },
+              "cautions": {
+                "nearLimit": 0,
+                "allocationCapped": false,
+                "sameFileContent": false,
+                "boardWarnings": 0,
+                "maskAssumption": false,
+                "roundHolesRequired": true,
+                "datumNotes": 0
+              },
+              "gate": {
+                "name": "coverage",
+                "passed": false,
+                "count": 13
+              },
+              "attachments": {},
+              "allSuppliedChecksPass": false
+            }
+          }
+        },
+        {
+          "name": "probe_pin",
+          "params": {
+            "id": "TP03"
+          },
+          "data": {
+            "dataset": "example:eco",
+            "snapshot": "b30167f659ba38dd3f5e41c6",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "kind": "pin",
+              "pin": {
+                "id": "TP03",
+                "expectedNet": "3V3",
+                "side": "top",
+                "status": "WRONG_NET",
+                "centerNets": [
+                  "GND"
+                ],
+                "originalMarginMm": -4.567200000000003,
+                "sourceMarginMm": 0.5127999999999999,
+                "pairToleranceCeilingMm": null,
+                "contention": null,
+                "action": {
+                  "mode": "new",
+                  "target": "TP04",
+                  "travelMm": 5.080000000000002,
+                  "fixtureDeltaMm": {
+                    "x": 5.080000000000002,
+                    "y": 0
+                  },
+                  "steps": null,
+                  "marginA": null,
+                  "marginB": 0.5127999999999981
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "probe_pin",
+          "params": {
+            "id": "TP16"
+          },
+          "data": {
+            "dataset": "example:eco",
+            "snapshot": "b30167f659ba38dd3f5e41c6",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "kind": "pin",
+              "pin": {
+                "id": "TP16",
+                "expectedNet": "GND_S",
+                "side": "bottom",
+                "status": "OFF",
+                "centerNets": [],
+                "originalMarginMm": -2.027200000000001,
+                "sourceMarginMm": 0.5127999999999999,
+                "pairToleranceCeilingMm": null,
+                "contention": {
+                  "group": 1,
+                  "pins": 2,
+                  "targets": 1,
+                  "shortfall": 1
+                },
+                "action": null
+              }
+            }
+          }
+        },
+        {
+          "name": "probe_pin",
+          "params": {
+            "id": "TP99"
+          },
+          "data": {
+            "dataset": "example:eco",
+            "snapshot": "b30167f659ba38dd3f5e41c6",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "error": {
+              "code": "NO_PIN",
+              "tip": "当前任务找不到该针号。"
+            }
+          }
+        },
+        {
+          "name": "probe_check",
+          "params": {
+            "gate": "dual"
+          },
+          "data": {
+            "dataset": "example:eco",
+            "snapshot": "b30167f659ba38dd3f5e41c6",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "schema": "probefit.brief.v1",
+              "kind": "check",
+              "version": "0.10.0",
+              "unit": "mm",
+              "input": "pcb",
+              "contention": {
+                "groups": 1,
+                "shortfall": 1
+              },
+              "summary": {
+                "total": 16,
+                "dualUse": 9,
+                "covered": 13,
+                "unchanged": false,
+                "modes": {
+                  "keep": 7,
+                  "common": 2,
+                  "new": 4,
+                  "none": 3
+                },
+                "status": {
+                  "KEEP": 7,
+                  "WRONG_NET": 2,
+                  "OFF": 4,
+                  "MARGIN": 2,
+                  "SIDE": 1
+                }
+              },
+              "verification": {
+                "ok": false,
+                "code": "INCOMPLETE"
+              },
+              "cautions": {
+                "nearLimit": 0,
+                "allocationCapped": false,
+                "sameFileContent": false,
+                "boardWarnings": 0,
+                "maskAssumption": false,
+                "roundHolesRequired": true,
+                "datumNotes": 0
+              },
+              "gate": {
+                "name": "dual",
+                "passed": false,
+                "count": 9
+              },
+              "attachments": {},
+              "allSuppliedChecksPass": false
+            }
+          }
+        }
+      ],
+      "refusals": [
+        {
+          "name": "probe_check",
+          "params": {
+            "gate": "dual",
+            "file": "unbound"
+          }
+        },
+        {
+          "name": "probe_cam",
+          "params": {}
+        }
+      ]
+    },
+    {
+      "dataset": "example:dual",
+      "snapshot": "8fbe0cbd8111800f5808f9f4",
+      "names": [
+        "probe_check",
+        "probe_pin",
+        "probe_study"
+      ],
+      "replies": [
+        {
+          "name": "probe_check",
+          "params": {
+            "gate": "dual"
+          },
+          "data": {
+            "dataset": "example:dual",
+            "snapshot": "8fbe0cbd8111800f5808f9f4",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "schema": "probefit.brief.v1",
+              "kind": "check",
+              "version": "0.10.0",
+              "unit": "mm",
+              "input": "pcb",
+              "contention": {
+                "groups": 0,
+                "shortfall": 0
+              },
+              "summary": {
+                "total": 16,
+                "dualUse": 16,
+                "covered": 16,
+                "unchanged": false,
+                "modes": {
+                  "keep": 14,
+                  "common": 2,
+                  "new": 0,
+                  "none": 0
+                },
+                "status": {
+                  "KEEP": 14,
+                  "OFF": 1,
+                  "MARGIN": 1
+                }
+              },
+              "verification": {
+                "ok": true,
+                "code": "VERIFIED"
+              },
+              "cautions": {
+                "nearLimit": 0,
+                "allocationCapped": false,
+                "sameFileContent": false,
+                "boardWarnings": 0,
+                "maskAssumption": false,
+                "roundHolesRequired": true,
+                "datumNotes": 0
+              },
+              "gate": {
+                "name": "dual",
+                "passed": true,
+                "count": 16
+              },
+              "attachments": {},
+              "allSuppliedChecksPass": true
+            }
+          }
+        },
+        {
+          "name": "probe_study",
+          "params": {
+            "parameter": "toleranceMm",
+            "values": [
+              0.16,
+              0.1556,
+              0.1
+            ]
+          },
+          "data": {
+            "dataset": "example:dual",
+            "snapshot": "8fbe0cbd8111800f5808f9f4",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "schema": "probefit.brief.v1",
+              "kind": "study",
+              "version": "0.10.0",
+              "unit": "mm",
+              "parameter": "toleranceMm",
+              "fixedRadii": 0,
+              "changed": 1,
+              "samples": [
+                {
+                  "value": 0.1,
+                  "verified": true,
+                  "allocationCapped": false,
+                  "contentionDeficit": 0,
+                  "summary": {
+                    "total": 16,
+                    "dualUse": 16,
+                    "covered": 16,
+                    "unchanged": false,
+                    "modes": {
+                      "keep": 14,
+                      "common": 2,
+                      "new": 0,
+                      "none": 0
+                    },
+                    "status": {
+                      "KEEP": 14,
+                      "OFF": 1,
+                      "MARGIN": 1
+                    }
+                  }
+                },
+                {
+                  "value": 0.1556,
+                  "verified": true,
+                  "allocationCapped": false,
+                  "contentionDeficit": 0,
+                  "summary": {
+                    "total": 16,
+                    "dualUse": 16,
+                    "covered": 16,
+                    "unchanged": false,
+                    "modes": {
+                      "keep": 14,
+                      "common": 2,
+                      "new": 0,
+                      "none": 0
+                    },
+                    "status": {
+                      "KEEP": 14,
+                      "OFF": 1,
+                      "MARGIN": 1
+                    }
+                  }
+                },
+                {
+                  "value": 0.16,
+                  "verified": false,
+                  "allocationCapped": false,
+                  "contentionDeficit": 0,
+                  "summary": {
+                    "total": 16,
+                    "dualUse": 15,
+                    "covered": 16,
+                    "unchanged": false,
+                    "modes": {
+                      "keep": 14,
+                      "common": 1,
+                      "new": 1,
+                      "none": 0
+                    },
+                    "status": {
+                      "KEEP": 14,
+                      "OFF": 1,
+                      "MARGIN": 1
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "probe_check",
+          "params": {
+            "gate": "dual"
+          },
+          "data": {
+            "dataset": "example:dual",
+            "snapshot": "8fbe0cbd8111800f5808f9f4",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "schema": "probefit.brief.v1",
+              "kind": "check",
+              "version": "0.10.0",
+              "unit": "mm",
+              "input": "pcb",
+              "contention": {
+                "groups": 0,
+                "shortfall": 0
+              },
+              "summary": {
+                "total": 16,
+                "dualUse": 16,
+                "covered": 16,
+                "unchanged": false,
+                "modes": {
+                  "keep": 14,
+                  "common": 2,
+                  "new": 0,
+                  "none": 0
+                },
+                "status": {
+                  "KEEP": 14,
+                  "OFF": 1,
+                  "MARGIN": 1
+                }
+              },
+              "verification": {
+                "ok": true,
+                "code": "VERIFIED"
+              },
+              "cautions": {
+                "nearLimit": 0,
+                "allocationCapped": false,
+                "sameFileContent": false,
+                "boardWarnings": 0,
+                "maskAssumption": false,
+                "roundHolesRequired": true,
+                "datumNotes": 0
+              },
+              "gate": {
+                "name": "dual",
+                "passed": true,
+                "count": 16
+              },
+              "attachments": {},
+              "allSuppliedChecksPass": true
+            }
+          }
+        }
+      ],
+      "refusals": [
+        {
+          "name": "probe_study",
+          "params": {
+            "parameter": "toleranceMm",
+            "values": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "example:frame",
+      "snapshot": "9a1fe0632b2ebb215b36df3d",
+      "names": [
+        "probe_check",
+        "probe_pin",
+        "probe_study"
+      ],
+      "replies": [
+        {
+          "name": "probe_check",
+          "params": {
+            "gate": "unchanged"
+          },
+          "data": {
+            "dataset": "example:frame",
+            "snapshot": "9a1fe0632b2ebb215b36df3d",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "schema": "probefit.brief.v1",
+              "kind": "check",
+              "version": "0.10.0",
+              "unit": "mm",
+              "input": "pcb",
+              "contention": {
+                "groups": 0,
+                "shortfall": 0
+              },
+              "summary": {
+                "total": 16,
+                "dualUse": 16,
+                "covered": 16,
+                "unchanged": true,
+                "modes": {
+                  "keep": 16,
+                  "common": 0,
+                  "new": 0,
+                  "none": 0
+                },
+                "status": {
+                  "KEEP": 16
+                }
+              },
+              "verification": {
+                "ok": true,
+                "code": "VERIFIED"
+              },
+              "cautions": {
+                "nearLimit": 0,
+                "allocationCapped": false,
+                "sameFileContent": false,
+                "boardWarnings": 0,
+                "maskAssumption": false,
+                "roundHolesRequired": true,
+                "datumNotes": 0
+              },
+              "gate": {
+                "name": "unchanged",
+                "passed": true,
+                "count": 16
+              },
+              "attachments": {},
+              "allSuppliedChecksPass": true
+            }
+          }
+        }
+      ],
+      "refusals": []
+    },
+    {
+      "dataset": "example:datum",
+      "snapshot": "9ed0a13191f70ecb79e0c521",
+      "names": [
+        "probe_check",
+        "probe_pin",
+        "probe_study"
+      ],
+      "replies": [
+        {
+          "name": "probe_check",
+          "params": {
+            "gate": "dual"
+          },
+          "data": {
+            "dataset": "example:datum",
+            "snapshot": "9ed0a13191f70ecb79e0c521",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "error": {
+              "code": "DATUM_RESIDUAL",
+              "tip": "定位偏差超限，检查基准后重新启动。"
+            }
+          }
+        },
+        {
+          "name": "probe_pin",
+          "params": {
+            "id": "TP03"
+          },
+          "data": {
+            "dataset": "example:datum",
+            "snapshot": "9ed0a13191f70ecb79e0c521",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "error": {
+              "code": "DATUM_RESIDUAL",
+              "tip": "定位偏差超限，检查基准后重新启动。"
+            }
+          }
+        }
+      ],
+      "refusals": []
+    },
+    {
+      "dataset": "example:mask",
+      "snapshot": "395a7495b13f48ade222e9e5",
+      "names": [
+        "probe_cam",
+        "probe_check",
+        "probe_delivery",
+        "probe_pin",
+        "probe_study"
+      ],
+      "replies": [
+        {
+          "name": "probe_check",
+          "params": {
+            "gate": "dual"
+          },
+          "data": {
+            "dataset": "example:mask",
+            "snapshot": "395a7495b13f48ade222e9e5",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "schema": "probefit.brief.v1",
+              "kind": "check",
+              "version": "0.10.0",
+              "unit": "mm",
+              "input": "pcb",
+              "contention": {
+                "groups": 0,
+                "shortfall": 0
+              },
+              "summary": {
+                "total": 16,
+                "dualUse": 16,
+                "covered": 16,
+                "unchanged": false,
+                "modes": {
+                  "keep": 14,
+                  "common": 2,
+                  "new": 0,
+                  "none": 0
+                },
+                "status": {
+                  "KEEP": 14,
+                  "OFF": 1,
+                  "MARGIN": 1
+                }
+              },
+              "verification": {
+                "ok": true,
+                "code": "VERIFIED"
+              },
+              "cautions": {
+                "nearLimit": 0,
+                "allocationCapped": false,
+                "sameFileContent": false,
+                "boardWarnings": 0,
+                "maskAssumption": false,
+                "roundHolesRequired": true,
+                "datumNotes": 0
+              },
+              "gate": {
+                "name": "dual",
+                "passed": true,
+                "count": 16
+              },
+              "attachments": {
+                "delivery": {
+                  "kind": "delivery",
+                  "ok": false,
+                  "state": "BLOCKED",
+                  "expected": 16,
+                  "received": 16,
+                  "counts": {
+                    "MATCH": 15,
+                    "CHANGED": 0,
+                    "BLOCKED": 1,
+                    "MISSING": 0,
+                    "EXTRA": 0
+                  }
+                },
+                "artwork": {
+                  "kind": "artwork",
+                  "scope": "named-test-pad-flashes",
+                  "ok": false,
+                  "matched": 15,
+                  "total": 16,
+                  "issueCounts": {
+                    "MASK_SHAPE": 1,
+                    "MASK_OUT": 1
+                  }
+                }
+              },
+              "allSuppliedChecksPass": false
+            }
+          }
+        },
+        {
+          "name": "probe_cam",
+          "params": {},
+          "data": {
+            "dataset": "example:mask",
+            "snapshot": "395a7495b13f48ade222e9e5",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "kind": "artwork",
+              "scope": "named-test-pad-flashes",
+              "ok": false,
+              "matched": 15,
+              "total": 16,
+              "issueCounts": {
+                "MASK_SHAPE": 1,
+                "MASK_OUT": 1
+              }
+            }
+          }
+        },
+        {
+          "name": "probe_delivery",
+          "params": {},
+          "data": {
+            "dataset": "example:mask",
+            "snapshot": "395a7495b13f48ade222e9e5",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "kind": "delivery",
+              "ok": false,
+              "state": "BLOCKED",
+              "expected": 16,
+              "received": 16,
+              "counts": {
+                "MATCH": 15,
+                "CHANGED": 0,
+                "BLOCKED": 1,
+                "MISSING": 0,
+                "EXTRA": 0
+              }
+            }
+          }
+        },
+        {
+          "name": "probe_cam",
+          "params": {
+            "id": "TP01"
+          },
+          "data": {
+            "dataset": "example:mask",
+            "snapshot": "395a7495b13f48ade222e9e5",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "kind": "artwork",
+              "scope": "named-test-pad-flashes",
+              "ok": false,
+              "matched": 15,
+              "total": 16,
+              "issueCounts": {
+                "MASK_SHAPE": 1,
+                "MASK_OUT": 1
+              },
+              "pin": {
+                "id": "TP01",
+                "old": {
+                  "ok": true,
+                  "copperMm": 0.05560000000000054,
+                  "openingMm": 0.1064000000000006,
+                  "issues": []
+                },
+                "next": {
+                  "ok": false,
+                  "copperMm": 0.05559999999999965,
+                  "openingMm": -0.020600000000000285,
+                  "issues": [
+                    "MASK_SHAPE",
+                    "MASK_OUT"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "refusals": []
+    },
+    {
+      "dataset": "local",
+      "snapshot": "2195776e32968bdd001c1a32",
+      "names": [
+        "probe_cam",
+        "probe_check",
+        "probe_study"
+      ],
+      "replies": [
+        {
+          "name": "probe_check",
+          "params": {
+            "gate": "dual"
+          },
+          "data": {
+            "dataset": "local",
+            "snapshot": "2195776e32968bdd001c1a32",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "schema": "probefit.brief.v1",
+              "kind": "check",
+              "version": "0.10.0",
+              "unit": "mm",
+              "input": "csv",
+              "contention": {
+                "groups": 0,
+                "shortfall": 0
+              },
+              "summary": {
+                "total": 16,
+                "dualUse": 16,
+                "covered": 16,
+                "unchanged": false,
+                "modes": {
+                  "keep": 14,
+                  "common": 2,
+                  "new": 0,
+                  "none": 0
+                },
+                "status": {
+                  "KEEP": 14,
+                  "OFF": 1,
+                  "MARGIN": 1
+                }
+              },
+              "verification": {
+                "ok": true,
+                "code": "VERIFIED"
+              },
+              "cautions": {
+                "nearLimit": 0,
+                "allocationCapped": false,
+                "sameFileContent": false,
+                "boardWarnings": 0,
+                "maskAssumption": false,
+                "roundHolesRequired": true,
+                "datumNotes": 0
+              },
+              "gate": {
+                "name": "dual",
+                "passed": true,
+                "count": 16
+              },
+              "attachments": {
+                "artwork": {
+                  "kind": "artwork",
+                  "scope": "named-test-pad-flashes",
+                  "ok": false,
+                  "matched": 15,
+                  "total": 16,
+                  "issueCounts": {
+                    "MASK_SHAPE": 1,
+                    "MASK_OUT": 1
+                  }
+                }
+              },
+              "allSuppliedChecksPass": false
+            }
+          }
+        },
+        {
+          "name": "probe_cam",
+          "params": {},
+          "data": {
+            "dataset": "local",
+            "snapshot": "2195776e32968bdd001c1a32",
+            "version": "0.10.0",
+            "unit": "mm",
+            "scope": "design-only",
+            "result": {
+              "kind": "artwork",
+              "scope": "named-test-pad-flashes",
+              "ok": false,
+              "matched": 15,
+              "total": 16,
+              "issueCounts": {
+                "MASK_SHAPE": 1,
+                "MASK_OUT": 1
+              }
+            }
+          }
+        }
+      ],
+      "refusals": [
+        {
+          "name": "probe_pin",
+          "params": {
+            "id": "TP01"
+          }
+        },
+        {
+          "name": "probe_cam",
+          "params": {
+            "id": "TP01"
+          }
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "version": "2025-11-25",
+      "dataset": "example:eco",
+      "replies": 7,
+      "refusals": 2,
+      "digest": "07901d0cd82074bc8833a52bb19b26a5caee6ccc015b901431ea8471dd0fc3d5"
+    },
+    {
+      "version": "2025-11-25",
+      "dataset": "example:dual",
+      "replies": 3,
+      "refusals": 1,
+      "digest": "254d1e6c4917d4c7a06a0c72ce641d26066ccc02f477d853a537d5a458e9b65b"
+    },
+    {
+      "version": "2025-11-25",
+      "dataset": "example:frame",
+      "replies": 1,
+      "refusals": 0,
+      "digest": "3d1fd055797302ac421c54b4ed07f4cb9db839179a115b60e8304b1bea3cb0ea"
+    },
+    {
+      "version": "2025-11-25",
+      "dataset": "example:datum",
+      "replies": 2,
+      "refusals": 0,
+      "digest": "f58ce8fd548608b48a698fa0acfd7574929ede1c65afe61f76fc118a34e09975"
+    },
+    {
+      "version": "2025-11-25",
+      "dataset": "example:mask",
+      "replies": 4,
+      "refusals": 0,
+      "digest": "92f215885acb850a4a78e42c975f85c9e48855b5c6ec1825a60888e3567f6b21"
+    },
+    {
+      "version": "2025-11-25",
+      "dataset": "local",
+      "replies": 2,
+      "refusals": 2,
+      "digest": "7f59876895abc3db96c054481abd1665630066875dc4ed51da2fbed42b8b710a"
+    },
+    {
+      "version": "2026-07-28",
+      "dataset": "example:eco",
+      "replies": 7,
+      "refusals": 2,
+      "digest": "07901d0cd82074bc8833a52bb19b26a5caee6ccc015b901431ea8471dd0fc3d5"
+    },
+    {
+      "version": "2026-07-28",
+      "dataset": "example:dual",
+      "replies": 3,
+      "refusals": 1,
+      "digest": "254d1e6c4917d4c7a06a0c72ce641d26066ccc02f477d853a537d5a458e9b65b"
+    },
+    {
+      "version": "2026-07-28",
+      "dataset": "example:frame",
+      "replies": 1,
+      "refusals": 0,
+      "digest": "3d1fd055797302ac421c54b4ed07f4cb9db839179a115b60e8304b1bea3cb0ea"
+    },
+    {
+      "version": "2026-07-28",
+      "dataset": "example:datum",
+      "replies": 2,
+      "refusals": 0,
+      "digest": "f58ce8fd548608b48a698fa0acfd7574929ede1c65afe61f76fc118a34e09975"
+    },
+    {
+      "version": "2026-07-28",
+      "dataset": "example:mask",
+      "replies": 4,
+      "refusals": 0,
+      "digest": "92f215885acb850a4a78e42c975f85c9e48855b5c6ec1825a60888e3567f6b21"
+    },
+    {
+      "version": "2026-07-28",
+      "dataset": "local",
+      "replies": 2,
+      "refusals": 2,
+      "digest": "7f59876895abc3db96c054481abd1665630066875dc4ed51da2fbed42b8b710a"
+    }
+  ],
+  "started": "2026-12-26T13:46:11.840Z",
+  "finished": "2026-12-26T13:46:16.953Z"
+}

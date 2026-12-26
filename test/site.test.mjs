@@ -16,6 +16,7 @@ test('the manual video page uses local artifacts, working chapters, and the stan
     assert.ok(html.includes('#嘉立创EDA AI生态热身赛'));
     assert.ok(html.includes('/tree/'+branch+'"'));
     assert.ok(html.includes('/blob/'+branch+'/docs/acceptance.md'));
+    assert.ok(html.includes('/blob/'+branch+'/integrations/mcp/README.md'));
     assert.ok(html.includes('/blob/'+branch+'/docs/native/README.md'));
     assert.ok(html.includes('ProbeFit.html#steps/TP01'));
     assert.ok(html.includes('ProbeFit.html#pitch/TP01'));

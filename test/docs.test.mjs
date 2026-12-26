@@ -16,7 +16,7 @@ test('the project guide, review checklist and lab evidence resolve without outsi
       if(file.isFile()&&file.name.endsWith('.md'))guides.push(here+file.name);
     }
   }
-  collect('docs/');collect('examples/');
+  collect('docs/');collect('examples/');guides.push('integrations/mcp/README.md');
   for(const guide of guides){
     for(const match of read(guide).matchAll(/\]\(([^)\s]+)\)/g)){
       const href=match[1];

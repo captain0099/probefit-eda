@@ -15,8 +15,12 @@
 | A5 | 锁定已保留焊盘，避免分配重复和针距不足 | TP15 与 TP16 仅剩一个 GND_S 候选。只分给一根。小规模竞争与穷举对照，搜索受限会标明 | [分配](../test/matching.test.mjs) · [候选缺口](contention.md) · [针距](../test/pitch.test.mjs) · 视频 01:09 | 通过 |
 | A6 | 基准缺失、镜像或残差超限时停止，证据不足时人工复核 | A → D 最大残差约 0.311927 mm，超过 0.05 mm，不显示复用数。另测过缺点、重复、近共线、未知开窗、孔槽及邻网 | [异常示例](https://captain0099.github.io/probefit-eda/ProbeFit.html#datum) · [H2 孔径变化](../examples/bore-check/) · [格式测试](../test/eda.test.mjs) · 视频 02:00 | 通过 |
 | A7 | 交互叠图、针表、源文件行号、CSV 和 JSON 能相互核对 | 清单和图形联动，导出的 HTML 可重开。相同输入的页面和命令行结果交叉核对，公差矩阵 13 × 16 行 | [页面实录](https://captain0099.github.io/probefit-eda/) · [打包测试](../test/render.test.mjs) · [导出测试](../test/exports.test.mjs) · 视频 01:01、01:32 | 通过 |
-| A8 | 中文说明、至少 3 组案例、操作视频和连续开发记录 | 6 组 CLI 案例有明确退出码和断言。提供普通话视频、字幕、文字稿和 6 个自测任务 | [运行说明](../README.md) · [完整案例](../tools/demo.mjs) · [公开任务](https://captain0099.github.io/probefit-eda/#try) · [提交记录](https://github.com/captain0099/probefit-eda/commits/prototype/) | 通过 |
+| A8 | 中文说明、至少 3 组案例、操作视频和连续开发记录 | 6 组 CLI 案例有明确退出码和断言。提供普通话视频、字幕、文字稿和 10 个自测任务 | [运行说明](../README.md) · [完整案例](../tools/demo.mjs) · [公开任务](https://captain0099.github.io/probefit-eda/#try) · [提交记录](https://github.com/captain0099/probefit-eda/commits/prototype/) | 通过 |
 | A9 | 求两版共用点，扩大公差后撤回不可行建议，禁止输出不完整针表 | A → E 的 TP01 移 0.4572 mm 后余量各 0.0556 mm。0.16 mm 公差下变为仅新版。恢复后用导出的坐标回查两版各 16 根 | [TP01](https://captain0099.github.io/probefit-eda/ProbeFit.html#dual/TP01) · [几何](../test/geometry.test.mjs) · [试算](../test/study.test.mjs) · 视频 01:17、01:50 | 通过 |
+
+## 从设计复核到交接
+
+[回传核对](../examples/delivery/)检查旧任务是否少针、换号或改过坐标。[制板核对](../examples/mask-check/)在同一根针上分别计算铜面和阻焊余量。二者是 A7、A9 的扩展检查，不能替代实物验证。[可选 MCP 接口](../integrations/mcp/)让助手在同一份快照上分别查询设计和附件。[实测记录](../integrations/mcp/verified.json)包括两版协议、每版六组会话，合计 38 个响应与 10 次预期拒绝。协议验证不计入模型厂商数。
 
 ## 怎样复核
 
@@ -76,3 +80,7 @@ node tools/build.mjs
 [4f5d53a](https://github.com/captain0099/probefit-eda/tree/4f5d53a) 新增回传核对。匿名下载后，上述四版 Node.js 各通过 144 项测试和六组演示，12 条 README 命令及四条回传示例退出码符合预期。浏览器使用本地两张 A、E 板、原生测试点 CSV 和刻意偏移的回传表，下载的差异报告与命令行逐项相符。[975fac8 离线包](https://github.com/captain0099/probefit-eda/blob/975fac8/ProbeFit-trial.zip) 的 SHA-256 为 `6f4e5c25f3d8e4ebd88693b1ded0c9b51847bb86d5b51db4a85696ceef8122dc`，解压后核对了 31 个文件。
 
 以上均保留当时的验证范围。0.9.0 及更早版本把矩形焊盘圆角按 mil 换算，画布比对脚本也用了同一解释，未能查出这项错误。0.10.0 引入独立的[制板文件对照](../examples/mask-check/)，请勿继续使用早期版本核对圆角附近的针位。
+
+在 [1d466df](https://github.com/captain0099/probefit-eda/tree/1d466df) 匿名下载的 0.10.0 中，上述四版 Node.js 各通过 163 项测试与六组 CLI 演示，另按 12 条 README 命令和六种制板输入复核。四版生成的文件和浏览器从 [db0afe3](https://github.com/captain0099/probefit-eda/blob/db0afe3/ProbeFit-trial.zip) 公开页下载的离线包均为 `6b1e2434fda310f19fc1cac7cbd485cca24c6f4f3eda494fa8b6c9a17bd8bfb4`，解压后 66 个文件符合校验单。重新运行 Qwen3 1.7B，八项判断与工程证据相同。
+
+另在手机宽度的浏览器视口里完成三档开窗试验。用解压出的旧版 A、新版 E、旧板原生 CSV、原条件及内缩 3 mil 的制板文件重新导入，浏览器核对 15 根符合。用 E_Minus3 板图重算则是 16 根。两次下载的 JSON 与命令行结果逐项相同。旋转 90° 的 B 版也用原始数据导入核对了全部 32 处接触。测试使用模拟手机视口，未作为真实用户反馈。
