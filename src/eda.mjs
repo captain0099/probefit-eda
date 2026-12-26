@@ -1,0 +1,215 @@
+import { guard, radians } from './registration.mjs';
+
+export const MIL = 0.0254;
+export const MAX_FILE = 96 * 1024 * 1024;
+const wanted = new Set(['ATTR','COMPONENT','PAD','PAD_NET','META','LAYER','CANVAS','LINE','VIA','POLY','ARC','STRING','FILL']);
+const mm = n => n * MIL;
+const validCoord = n => Number.isFinite(n) && Math.abs(n)<39e6;
+
+function decodeRecord(line, no) {
+  // The header id itself can be a JSON array string. Only split between
+  // complete objects, never on delimiters in free text (net names, attrs).
+  let split = line.indexOf('||'), h;
+  while (split >= 0) {
+    try { h=JSON.parse(line.slice(0,split)); break; } catch { split=line.indexOf('||',split+2); }
+  }
+  guard(h && typeof h.type==='string' && Number.isSafeInteger(h.ticket) && h.ticket>=0,
+    'EDA_HEADER','第 '+no+' 行不是有效的嘉立创 EDA 记录头或 ticket 无效。',{line:no});
+  const body=line.slice(split+2).trim().replace(/\|$/,'');
+  let data = null;
+  if(body && body!=='""') {
+    try {data=JSON.parse(body);} catch {
+      guard(false,'EDA_BODY','第 '+no+' 行的数据不完整，请先在 EDA 保存工程，再复制整个目录。',{line:no});
+    }
+  }
+  return {type:h.type, id:h.id, ticket:h.ticket, data, no};
+}
+
+function readDocuments(text) {
+  guard(typeof text==='string' && text.length<=MAX_FILE,'EDA_SIZE','只支持 96 MiB 以内的 PCB 文本。');
+  const docs = new Map();
+  let doc, client='', count=0, tombstones=0, stale=0, no=0;
+  for (const raw of text.split(/\r?\n/)) {
+    no++;
+    const line=raw.trim();
+    if (!line) continue;
+    const record=decodeRecord(line,no);
+    const {type,id,data,ticket}=record;
+    count++;
+    if (type==='DOCHEAD' || type==='DOCTYPE') {
+      guard(data?.docType && typeof data.uuid==='string','EDA_DOC','第 '+no+' 行文档头缺少类型或 UUID。');
+      client=String(data.client??'');
+      const key=data.docType+':'+data.uuid;
+      if(!docs.has(key))docs.set(key,{type:data.docType,id:data.uuid,items:new Map(),deleted:false});
+      doc=docs.get(key);
+      continue;
+    }
+    guard(doc,'EDA_DOC','PCB 源文件必须以 DOCHEAD 开始，请选择 .epcb2 文件。',{line:no});
+    if(type==='DELETE_DOC'){doc.deleted=true;continue;}
+    if(!['FOOTPRINT','PCB'].includes(doc.type) || !wanted.has(type))continue;
+    guard(id!==undefined && id!==null,'EDA_ID','第 '+no+' 行图元缺少 id。');
+    const key=JSON.stringify([type,id]), old=doc.items.get(key);
+    if(old) {
+      stale++;
+      if(old.ticket>ticket || (old.ticket===ticket && old.client<client))continue;
+      guard(old.ticket!==ticket || old.client!==client || JSON.stringify(old.data)===JSON.stringify(data),
+        'EDA_CONFLICT','同一客户端在相同 ticket 下写入了相互矛盾的图元。',{line:no,id});
+    }
+    doc.items.set(key,{...record,client});
+  }
+  const live=[...docs.values()].filter(d=>!d.deleted);
+  for(const d of live){
+    d.byType=new Map();
+    for(const r of d.items.values()) {
+      if(r.data===null){tombstones++;continue;}
+      guard(typeof r.data==='object' && !Array.isArray(r.data),'EDA_ATOM','第 '+r.no+' 行不是有效图元。');
+      if(!d.byType.has(r.type))d.byType.set(r.type,[]);
+      d.byType.get(r.type).push(r);
+    }
+    d.rows=type=>d.byType.get(type)??[];
+  }
+  return {live,count,tombstones,stale};
+}
+
+function point(x,y,no){
+  guard(validCoord(x)&&validCoord(y),'EDA_COORD','第 '+no+' 行坐标缺失或超出支持范围。',{line:no});
+  return {x:mm(x),y:mm(y)};
+}
+function padFrom(record,inst,net,netLine) {
+  const {data:p,id,no}=record;
+  const center=point(p.centerX,p.centerY,no);
+  const angle=p.padAngle;
+  guard(validCoord(angle),'EDA_ANGLE','焊盘缺少有效角度。',{line:no});
+  const shape=p.defaultPad??{}, kind=shape.padType, num=String(p.num??'');
+  const w=mm(shape.width),h=mm(shape.height);
+  const hasSize=validCoord(shape.width)&&validCoord(shape.height)&&w>0&&h>0;
+  let r=0,unknown='';
+  if(!hasSize)unknown='焊盘缺少规则外形或尺寸';
+  else if(kind==='ELLIPSE' && Math.abs(w-h)<1e-8)r=w/2;
+  else if(kind==='OVAL')r=Math.min(w,h)/2;
+  else if(kind==='RECT' && Number.isFinite(shape.radius) && shape.radius>=0 && mm(shape.radius)<=Math.min(w,h)/2+1e-7)
+    r=Math.min(mm(shape.radius),w/2,h/2);
+  else unknown='不支持的焊盘形状或圆角';
+  if(p.specialPad?.length)unknown='存在分层特殊焊盘';
+  const hole=p.hole;
+  const drill=hole?mm(Math.max(hole.width,hole.height)):0;
+  if(hole && (!Number.isFinite(drill) || drill!==0))unknown='含钻孔或槽，需核对环宽';
+  const layer=p.layerId;
+  guard([1,2,12].includes(layer),'EDA_LAYER','第 '+no+' 行存在无法识别的焊盘层。',{line:no,layer});
+  const flip=inst?.layer===2;
+  const side=layer===12?'both':(layer===1)!==flip?'top':'bottom';
+  const mask = layer===2?p.bottomSolderExpansion:p.topSolderExpansion;
+  const explicit=Number.isFinite(mask);
+  const inset=explicit ? Math.max(0,-mm(mask)):0;
+  if(layer===12)unknown='多层焊盘仅作定位或人工复核';
+  if(inst?.remap)unknown='封装有自定义层映射';
+  if(inst?.pinSwap)unknown='器件启用了引脚交换';
+  if(inst?.unlocked)unknown='封装解锁，需核对局部覆盖';
+  let x=center.x,y=center.y,a=angle;
+  if(inst){
+    const theta=radians(inst.angle),c=Math.cos(theta),s=Math.sin(theta);
+    const dx=flip ? -center.x:center.x, dy=center.y;
+    x=inst.x + c*dx - s*dy;
+    y=inst.y + s*dx + c*dy;
+    a=inst.angle + (flip ? -angle:angle);
+  }
+  const label = inst ? inst.ref+'.'+num : num || String(id);
+  return {
+    uid:inst ? inst.uid+id : String(id), label,num,ref:inst?.ref??'',net:typeof net==='string'?net:'',
+    x,y,angle:a,side,w:hasSize?w:0,h:hasSize?h:0,r,inset,drill:Number.isFinite(drill)?drill:0,
+    shape:kind??'UNKNOWN',maskExplicit:explicit,mask:explicit?mm(mask):null,
+    type:p.padType||'NORMAL',unknown,line:no,componentLine:inst?.line??null,netLine:netLine??no
+  };
+}
+
+function polyPath(data,no){
+  const path=data.path;
+  if(!Array.isArray(path))return null;
+  if(path[0]==='R' && path[5]===0) {
+    const [,x,y,w,h]=path;
+    return [[x,y],[x+w,y],[x+w,y-h],[x,y-h],[x,y]].map(([a,b])=>point(a,b,no));
+  }
+  if(!Number.isFinite(path[0])||path[2]!=='L')return null;
+  const result=[point(path[0],path[1],no)];
+  for(let i=3;i<path.length;){
+    if(path[i]==='L'){i++;continue;}
+    if(typeof path[i]==='string')return null;
+    result.push(point(path[i],path[i+1],no));
+    i+=2;
+  }
+  return result;
+}
+
+export function parseBoard(text,filename='PCB.epcb2'){
+  const {live,count,tombstones,stale}=readDocuments(text);
+  const candidates=live.filter(d=>d.type==='PCB');
+  guard(candidates.length===1,'EDA_PCB','须有且只有一个有效 PCB 文档。',{count:candidates.length});
+  const pcb=candidates[0], rows=pcb.rows;
+  const footprints=new Map(live.filter(d=>d.type==='FOOTPRINT').map(d=>[d.id,d]));
+  const attrs=new Map(), pinNets=new Map(), warnings=new Set();
+  for(const {data:a} of rows('ATTR')){
+    if(!attrs.has(a.parentId))attrs.set(a.parentId,new Map());
+    const fields=attrs.get(a.parentId);
+    if(!['Footprint','Designator'].includes(a.key))continue;
+    guard(!fields.has(a.key)||fields.get(a.key)===a.value,'EDA_ATTR','同一器件有多个 '+a.key+' 值。');
+    fields.set(a.key,a.value);
+  }
+  for(const row of rows('PAD_NET')){
+    let parts;
+    try{parts=typeof row.id==='string'?JSON.parse(row.id):row.id;}catch{parts=null;}
+    guard(Array.isArray(parts)&&parts[0]==='PAD_NET'&&parts.length===4,
+      'EDA_PAD_NET','第 '+row.no+' 行 PAD_NET 的键无效。',{line:row.no});
+    pinNets.set(JSON.stringify(parts.slice(1).map(String)),row);
+  }
+  const pads=rows('PAD').map(r=>padFrom(r,null,r.data.netName)), components=[], missing=[];
+  for(const {data:d,id,no} of rows('COMPONENT')){
+    const properties=attrs.get(id);
+    const ref=properties?.get('Designator')||String(id);
+    const fp=footprints.get(properties?.get('Footprint'));
+    guard([1,2].includes(d.layerId)&&validCoord(d.angle),'EDA_COMPONENT','器件朝向无效。',{ref,line:no});
+    const comp={
+      uid:String(id),ref,line:no,layer:d.layerId,angle:d.angle,...point(d.x,d.y,no),
+      footprint:fp?.rows('META')[0]?.data.title??'',pinSwap:!!d.pinSwap,
+      remap:!!Object.keys(d.layerIdReplacements||{}).length,unlocked:d.footprintPrimitives===false
+    };
+    components.push(comp);
+    if(!fp){missing.push(ref);continue;}
+    for(const r of fp.rows('PAD')){
+      const key=local=>JSON.stringify([String(id),String(r.data.num??''),String(local)]);
+      const link=pinNets.get(key(r.id))??pinNets.get(key(''));
+      pads.push(padFrom(r,comp,link?.data.padNet??'',link?.no));
+    }
+  }
+  if(missing.length)warnings.add('缺少封装定义的器件有 '+missing.length+' 个，不能据此判定全部针位。');
+  guard(pads.length>0,'EDA_EMPTY','没有可回读的焊盘，请检查 PCB 文件及内嵌封装。');
+  const seen=new Set(), groups=new Map();
+  for(const p of pads){
+    guard(!seen.has(p.uid),'EDA_DUPLICATE','发现重复焊盘图元标识。',{uid:p.uid});
+    seen.add(p.uid);
+    groups.set(p.label,(groups.get(p.label)||0)+1);
+  }
+  for(const p of pads)p.key=groups.get(p.label)===1?p.label:p.label+'@'+p.uid;
+  guard(new Set(pads.map(p=>p.key)).size===pads.length,'EDA_DUPLICATE','焊盘名称和消歧标识冲突。');
+  if(pads.some(p=>p.type==='TEST'&&!p.maskExplicit))warnings.add('部分测试点继承阻焊规则，未指定开窗内缩时需人工核对。');
+  const tracks=rows('LINE').map(({data:d,no})=>({
+    a:point(d.startX,d.startY,no),b:point(d.endX,d.endY,no),
+    width:mm(d.width),layer:d.layerId,net:d.netName??''
+  }));
+  const vias=rows('VIA').map(({data:d,no})=>({...point(d.centerX,d.centerY,no),d:mm(d.viaDiameter),net:d.netName??''}));
+  const outlines=[];
+  for(const {data:d,no} of rows('POLY').filter(r=>r.data.layerId===11)){
+    const path=polyPath(d,no);
+    if(path)outlines.push(path);
+    else warnings.add('曲线板框只显示受支持的线段，板边不参与判定。');
+  }
+  if(!outlines.length)warnings.add('未读到直线板框，叠图范围按图元估计。');
+  const copperLayers=rows('LAYER').filter(({data:l})=>l.use && ['TOP','BOTTOM','SIGNAL','PLANE'].includes(l.layerType)).map(r=>r.data.layerId);
+  const canvas=rows('CANVAS')[0]?.data;
+  const origin=point(canvas?.originX??0,canvas?.originY??0,0);
+  if(origin.x||origin.y)warnings.add('画布原点非零。所有坐标均以 PCB 数据原点为准，导入测量表前请核对。');
+  const stats={records:count,tombstones,stale,components:components.length,footprints:footprints.size,
+    pads:pads.length,tests:pads.filter(p=>p.type==='TEST').length,tracks:tracks.length,vias:vias.length,
+    nets:new Set(pads.map(p=>p.net).filter(Boolean)).size,missing:missing.length,copperLayers};
+  return {filename,title:rows('META')[0]?.data.title||filename,uuid:pcb.id,origin,stats,missing,
+    warnings:[...warnings],pads,components,tracks,vias,outlines};
+}
