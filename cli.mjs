@@ -74,6 +74,7 @@ function printCheck(r,focus,passed,gate) {
     if(t!==null)lines.push('  与 '+focus.nearest+' 共用的几何公差上限 '+mm6(t)+' mm');
   }
   lines.push(r.verification.message);
+  if(r.allocation.truncated)lines.push('提示  针距冲突搜索达到上限，可能还有其他可行分配。');
   if(gate)lines.push('条件 '+gate+'  '+(passed?'通过':'未通过'));
   for(const w of new Set([...r.old.warnings,...r.next.warnings]))lines.push('提示  '+w);
   lines.push('仅作设计复核，实际开窗、治具干涉及电气接触仍须检查。');

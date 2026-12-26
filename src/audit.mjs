@@ -1,7 +1,7 @@
 import { prepare } from './plan.mjs';
 import { guard, distance, transform, inverse } from './registration.mjs';
 import { contact, movePad, commonPoint, landingWithin, EPS } from './geometry.mjs';
-import { assign } from './matching.mjs';
+import { allocate } from './pitch.mjs';
 import { classify, contactIndex, isolated, groupKey, indexNets } from './contacts.mjs';
 
 export const VERSION='0.1.0';
@@ -36,34 +36,6 @@ function targetsFor(row,ctx){
 function keepAction(row,pad){
   return {id:row.id,mode:'keep',target:pad.key,targetLine:pad.line,point:row.at,fixture:{x:row.x,y:row.y},
     delta:{x:0,y:0},distance:0,marginA:row.sourceMargin,marginB:row.margin};
-}
-
-function conflict(a,b,positions,minPitch){
-  return a.side===b.side && distance(positions(a),positions(b))<minPitch-EPS;
-}
-
-// Enforce pitch again on the combined plan. An unassigned needle is treated
-// as still present. Recheck after each removal as it can expose another clash.
-function resolvePitch(rows,minPitch){
-  if(!minPitch)return;
-  const pos=r=>r.action?.point??r.at;
-  const moving=r=>r.action&&r.action.mode!=='keep';
-  let changed=true;
-  while(changed){
-    changed=false;
-    const sorted=[...rows].sort((a,b)=>pos(a).x-pos(b).x),blocked=new Set();
-    for(let i=0;i<sorted.length;i++){
-      for(let j=i+1;j<sorted.length&&pos(sorted[j]).x-pos(sorted[i]).x<minPitch;j++){
-        const a=sorted[i],b=sorted[j];
-        if(!conflict(a,b,pos,minPitch))continue;
-        if(moving(a))blocked.add(a);
-        if(moving(b))blocked.add(b);
-      }
-    }
-    for(const r of blocked){
-      r.action=null;r.note='建议位置与另一根针间距不足，已撤回建议。';changed=true;
-    }
-  }
 }
 
 function boardMeta(b){
@@ -112,15 +84,17 @@ export function audit(a,b,plan,measured=null) {
     guard(offers.length+choices.length<=200000,'TOO_MANY_TARGETS','移针候选太多，请缩小最大移针距离或分批检查。');
     for(const e of choices)offers.push(e);
   }
-  const allocations=assign(offers);
+  const {selected:allocations,initial,stats:allocation}=allocate(rows,offers,cfg.minPitchMm);
   for(const row of rows){
     if(allocations.has(row.id))row.action=allocations.get(row.id);
     if(row.action?.limited)row.note='受行程上限约束，已在可移动范围内重新求落点。';
-    if(!row.action&&row.candidates)row.note='候选被其他针占用，未重复分配。';
+    if(initial.get(row.id)!==allocations.get(row.id)&&row.action)
+      row.note+='原分配有针距冲突，已换用其他候选。';
+    if(!row.action&&row.candidates)row.note=allocation.initialBlocked?
+      '候选被占用或与其他针的间距不足，未分配。':'候选被其他针占用，未重复分配。';
     if(!row.action&&!row.candidates&&!['REVIEW','CONFLICT'].includes(row.status))
       row.note='指定探测面、移针上限和尺寸条件下没有可用建议。';
   }
-  resolvePitch(rows,cfg.minPitchMm);
   const status={},modes={keep:0,common:0,new:0,none:0};
   for(const row of rows){
     const mode=row.action?.mode??'none';
@@ -130,5 +104,5 @@ export function audit(a,b,plan,measured=null) {
   const summary={total,status,modes,unchanged:modes.keep===total,dualUse:modes.keep+modes.common,
     covered:total-modes.none,travelMm:rows.reduce((sum,r)=>sum+(r.action?.distance||0),0)};
   return {version:VERSION,unit:'mm',frame:'PCB data origin, top view, +Y up',input:measured?'csv':'pcb',
-    old:boardMeta(A),next:boardMeta(B),config:cfg,fit,summary,rows};
+    old:boardMeta(A),next:boardMeta(B),config:cfg,fit,allocation,summary,rows};
 }

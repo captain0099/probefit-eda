@@ -60,6 +60,7 @@ function compute(){
   $('open-save').disabled=false;$('workspace').hidden=false;$('error-panel').hidden=true;
   $('alignment').innerHTML=icon('crosshair')+report.fit.residuals.length+' 点 · 残差 '+fixed(report.fit.max,4)+' mm';
   let warnings=[...new Set([...boardA.warnings,...boardB.warnings])];
+  if(report.allocation.truncated)warnings.push('针距冲突搜索达到上限。仅列出已复核的方案，可能还有其他可行分配。');
   if(plan.inheritedMaskInsetMm!==null)warnings.push('继承阻焊的焊盘统一使用已填内缩量 '+plan.inheritedMaskInsetMm+' mm。');
   if(measured?.some(p=>Number.isFinite(p.radius)))warnings.push('CSV 中的逐针半径优先于面板默认半径。');
   if(boardA.pads.some(p=>p.ref)||boardB.pads.some(p=>p.ref))warnings.push('器件焊盘须单独确认未装件且实物可达。');
