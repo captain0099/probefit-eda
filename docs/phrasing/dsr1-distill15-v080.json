@@ -1,0 +1,16 @@
+{
+  "version": "0.8.0",
+  "started": "2026-12-26T12:27:01.027Z",
+  "node": "v26.13.1",
+  "suiteSha256": "0bf28be845ee86fe163d081a0545b321bd2e7d413bd71335ec96e5ad9c4e3385",
+  "promptsSha256": "5c6cdfbee9822cbff124c85821fcebc441a7f798359f134768510abfa283d645",
+  "engineSha256": "299768a23a2ba3b1d0d02687e840d6b02d32c7b668cb357d0b0accb3c02420fc",
+  "modelSha256": "f3bdf9cf31dee4b57ae4e455a1cb0d01b5c2c1b50d72d3112141c195506c2840",
+  "answers": "DACBACBDBDACABACBCADADBC",
+  "correct": 23,
+  "total": 24,
+  "missed": [
+    "L15"
+  ],
+  "finished": "2026-12-26T12:27:38.927Z"
+}
