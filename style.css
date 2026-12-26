@@ -201,3 +201,36 @@ footer .wrap{border-top:1px solid var(--line);padding:26px 0 40px;justify-conten
  .measurements tbody td:nth-child(5)::before{content:"错题　"}
  .measurements tbody td:last-child{grid-row:1;grid-column:2}
 }
+
+.word-check{margin:38px 0 0;padding-top:29px;border-top:1px solid var(--line);scroll-margin-top:20px}
+.word-check h3{margin-top:8px;font-size:26px;letter-spacing:-.04em}
+.word-check p{font-size:15px}
+.word-nav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:19px}
+.word-check button,.word-check select{color:var(--body);border:1px solid #bdd2c8;background:white;border-radius:9px;padding:10px 16px;font-size:15px;min-height:42px}
+.word-check select{width:100%;font-family:inherit;text-overflow:ellipsis;cursor:pointer}
+.word-check button:hover,.word-check select:hover{border-color:var(--accent)}
+.word-card{background:#fff;border:1px solid #c9dbd1;border-radius:14px;padding:24px;margin-top:12px}
+#word-question{display:block;font-size:19px;line-height:1.65;min-height:2em}
+.word-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:13px}
+.word-keys button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:white;font-weight:650}
+#word-answer:not(:empty){margin-top:16px;line-height:1.65;font-size:15px;background:#eff5ed;color:var(--body);padding:12px 18px;border-radius:10px}
+#word-answer b{display:block;margin-bottom:3px}
+#word-log{width:100%;border-collapse:collapse;margin:18px 0 0;text-align:left;font-size:14px;font-variant-numeric:tabular-nums}
+#word-log th,#word-log td{padding:9px 14px;line-height:1.4}
+#word-log tbody tr{border-top:1px solid var(--line)}
+#word-log tbody th{font-weight:500;overflow-wrap:anywhere;color:var(--body)}
+#word-log th:first-child{width:48%}
+#word-log td:not(:first-child){white-space:nowrap}
+.word-check .as-expected{color:#006347}
+.word-check .check-again{color:#944514}
+#word-log .check-again{text-decoration:underline dotted;text-underline-offset:4px}
+@media(max-width:690px){
+ .word-card{padding:15px}
+ .word-check h3{font-size:22px}
+ .word-check button,.word-check select{font-size:14px;padding:9px 10px}
+ .word-keys{grid-template-columns:1fr 1fr}
+ #word-question{font-size:17px;min-height:3.2em}
+ #word-log th,#word-log td{font-size:12px;padding:8px 3px}
+ #word-log th:first-child{width:42%}
+ #word-answer:not(:empty){padding:11px}
+}
