@@ -1,35 +1,37 @@
-# 同一版本的本地模型实测
+# 本地模型实测 · 0.8.0
 
-[源程序 25a6fcf](https://github.com/captain0099/probefit-eda/tree/25a6fcf)　·　[固定验收题](../../examples/questions.json)　·　[运行命令和验收规则](../questions.md)
+[固定验收题](../../examples/questions.json)　·　[运行命令和验收规则](../questions.md)　·　[逐题回看](https://captain0099.github.io/probefit-eda/#models)　·　[0.7.0 原始记录](../models-070/)
 
-7 次中文问题分类，加 1 次基准异常拦截。只有这 8 项都通过才记作本组通过。Q08 在模型启动前就应拦住，不把它算成第八次模型回答。所有模型用相同的工程、程序、七条提示词、输出约束和采样参数。
+所有模型跑同一套 PCB、程序、七条中文提示词、输出语法和推理参数。Q01 到 Q07 各调用模型一次。第八项是先行拦截，定位基准出错，不应启动模型。**8/8** 代表七次分类及对应工程结果均正确，一次异常被拦住。只计算下表中本版全部通过的开发方，同一开发方的多个参数量、量化和版本合并计数。
 
 | 模型开发方 | 模型及版本 | GGUF 发布方 | 本组结果 | 未通过的题目 | 逐题记录 |
 | --- | --- | --- | ---: | --- | --- |
-| 百度 | [ERNIE-4.5-0.3B-PT](https://huggingface.co/baidu/ERNIE-4.5-0.3B-PT) | [unsloth](https://huggingface.co/unsloth/ERNIE-4.5-0.3B-PT-GGUF/blob/32b9743ef4cb56af53d71a6ab4b822d191ccb4fc/ERNIE-4.5-0.3B-PT-Q4_K_M.gguf) | 6/8 | Q02、Q05 | [JSON](ernie45-03.json) |
-| Qwen | [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) | [Qwen](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/blob/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf) | 6/8 | Q03、Q06 | [JSON](qwen25-05.json) |
-| OpenBMB | [MiniCPM4-0.5B-QAT-Int4](https://huggingface.co/openbmb/MiniCPM4-0.5B-QAT-Int4-GGUF) | [openbmb](https://huggingface.co/openbmb/MiniCPM4-0.5B-QAT-Int4-GGUF/blob/4d70679dbea99c0dfa7bef0c6fa1bffc25997246/MiniCPM4-0.5B-QAT-Int4_gptq_aware_q4_0.gguf) | 5/8 | Q02、Q04、Q05 | [JSON](minicpm4-05.json) |
+| OpenBMB | [MiniCPM4-0.5B-QAT-Int4](https://huggingface.co/openbmb/MiniCPM4-0.5B-QAT-Int4-GGUF) | [openbmb](https://huggingface.co/openbmb/MiniCPM4-0.5B-QAT-Int4-GGUF/blob/4d70679dbea99c0dfa7bef0c6fa1bffc25997246/MiniCPM4-0.5B-QAT-Int4_gptq_aware_q4_0.gguf) | 8/8 | 无 | [JSON](minicpm4-05.json) |
+| Qwen | [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) | [Qwen](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/blob/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf) | 7/8 | Q03 | [JSON](qwen25-05.json) |
+| 百度 | [ERNIE-4.5-0.3B-PT](https://huggingface.co/baidu/ERNIE-4.5-0.3B-PT) | [unsloth](https://huggingface.co/unsloth/ERNIE-4.5-0.3B-PT-GGUF/blob/32b9743ef4cb56af53d71a6ab4b822d191ccb4fc/ERNIE-4.5-0.3B-PT-Q4_K_M.gguf) | 6/8 | Q06、Q07 | [JSON](ernie45-03.json) |
 
-“GGUF 发布方”链接指向本次所用权重的固定版本。不同量化版或同系列不同参数量不会增加开发方数量。蒸馏和基座来源按各模型卡说明，最终计数以赛事审核为准。这里不推断其他任务上的表现。
+“GGUF 发布方”链接指向所用权重的固定版本。量化发布方不再单独计数，蒸馏和基座来源按模型卡说明。开发方归属与计分以赛事审核为准。各 JSON 的 `workloadSha256` 必须相同，记录另含程序、输入、模型与推理工具的校验值。
 
-## 查看一次失败
+## 先看一对结果
 
-以 ERNIE-4.5-0.3B-PT 的 [Q02 和 Q05](ernie45-03.json) 为例。它在 Q02 将混测理解为只测新版。A 与 E 两种条件下刚好都是 16 根通过，输出数量正确，理解错了，仍计失败。在 Q05，它把禁止移针理解成两版共用。前者只有 14 根能原位用，后者要先移 2 根才达到 16。为避免错误分类影响工程判断，问答始终并列列出三种结果，脚本放行条件必须另用 `check --gate` 指定。
+- [MiniCPM4 0.5B](minicpm4-05.json) 通过本组八项。Q03 只要求新版覆盖，算出 13 根。Q04 用相同的两张板，要求混测，只能共用 9 根。模型输出的是要求，针数由程序计算。
+- [Qwen2.5 0.5B](qwen25-05.json) 在 Q03 把允许改针理解成不调整，选中的结果变成 7 根。即使两种口径都未满足，也判为该题失败。使用问答时请逐项阅读三行结果，需要脚本判断时用 `check --gate` 明确指定条件。
+- [上一版](../models-070/)固定提供 20 个示范。本版按问题措辞从 [64 句示范](../../src/intent-memory.mjs)中选 8 句，仍由本地模型做最后分类。旧结果单独保留。[24 种其他问法的对照](../phrasing/)另行报告，没有计入厂商通过数。
 
 ## 复核一份记录
 
-1. 在本仓库根目录运行 `node tools/model-table.mjs`。无需模型或联网。它会比较全部记录的输入、推理选项、提示词哈希和模型文件是否重复，再用试板回算每题的条件和计数。也可用 `node tools/verify-trials.mjs docs/models/ernie45-03.json` 单独检查一份记录。记录一致不等于重新做了推理。
+1. 在本仓库根目录运行 `node tools/model-table.mjs`。无需模型或联网。它会比较全部记录的输入、推理选项、提示词哈希和模型文件是否重复，再用试板回算每题的条件和计数。也可用 `node tools/verify-trials.mjs docs/models/minicpm4-05.json` 单独检查一份记录。记录一致不等于重新做了推理。
 2. 需要实测时，从表里对应的发布页取得该文件。下载前先核对其授权和使用范围。权重不随项目分发。本次使用 [llama.cpp b13721](https://github.com/ggml-org/llama.cpp/releases/tag/b13721) 发布的 `llama-b13721-bin-win-cpu-x64.zip`，压缩包 SHA-256 为 `70a96c31253011ed1950834ecb530e59a69054539a57d09ac87f83ca1ceea9a4`。各记录另存推理程序和权重各自的校验值。
-3. 在源码根目录打开 PowerShell，按本机实际位置设置 `$runner` 和 `$model`。下面示范复测第一份记录。`tools/question-trial.mjs` 要求输出文件不存在，其他模型只需更换文件和记录名。
+3. 在源码根目录打开 PowerShell，按本机实际位置设置 `$runner` 和 `$model`。以下示范复测 OpenBMB 的 MiniCPM4 0.5B。`tools/question-trial.mjs` 要求输出文件不存在，其他模型只需更换文件和记录名。
 
 ```powershell
 $runner = 'D:/llama/llama-completion.exe'
-$model = 'D:/weights/ERNIE-4.5-0.3B-PT-Q4_K_M.gguf'
-$log = Get-Content -Raw -Encoding UTF8 -LiteralPath 'docs/models/ernie45-03.json' | ConvertFrom-Json
+$model = 'D:/weights/MiniCPM4-0.5B-QAT-Int4_gptq_aware_q4_0.gguf'
+$log = Get-Content -Raw -Encoding UTF8 -LiteralPath 'docs/models/minicpm4-05.json' | ConvertFrom-Json
 if ((Get-FileHash -LiteralPath $model).Hash -ne $log.model.sha256) { throw '模型文件不一致' }
 if ((Get-FileHash -LiteralPath $runner).Hash -ne $log.runner.sha256) { throw '推理程序不一致' }
-node tools/question-trial.mjs --runner $runner --model $model --out ernie.local.json
-node tools/verify-trials.mjs ernie.local.json
+node tools/question-trial.mjs --runner $runner --model $model --out minicpm.local.json
+node tools/verify-trials.mjs minicpm.local.json
 ```
 
-本次测试采用 Windows x64、CPU 四线程，温度 0。输入记录是在发布前的固定功能集上得到的。实际问法、推理引擎、量化、浮点实现或模型版本变化都可能改变输出。模型只用来解释想检查的条件，不能代替实测。
+本次测试采用 Windows x64、CPU 四线程，温度 0。实际问法、推理引擎、量化、浮点实现或模型版本变化都可能改变输出。模型只用来解释想检查的条件，不能代替实测。

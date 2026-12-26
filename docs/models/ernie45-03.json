@@ -8,14 +8,15 @@
     "file": "ERNIE-4.5-0.3B-PT-Q4_K_M.gguf"
   },
   "schema": "probefit.trial.v1",
-  "version": "0.7.0",
-  "workloadSha256": "f4054e091033c25bf13c8970a62aecde7d846adbded7b0ffdf5041181356c035",
+  "version": "0.8.0",
+  "workloadSha256": "2695b43cd43683aec8390a3ad9fd810cc2a2b4794246e93a39cd17290d051e32",
   "suiteSha256": "e0eb0c7a1dadf0a9051d729311ac800c0e8c7057ad8d1699ff8ef586380083bb",
   "inputs": {
     "cli.mjs": "1df0444e61878ab495a3375e965e94ae2fd7a8a119d0c3a80f3bbd38e60c6640",
-    "src/question.mjs": "11c1804bdacb937b1dcb1efa7bbf4e9dbe63836cc74b067eac0238c7a1c9a1cf",
+    "src/question.mjs": "d2c26afb9e18f261f035e3455f6e592b3827700c9fed1491a7ed52d55ac42e31",
+    "src/intent-memory.mjs": "d5d2c3ab57269325c266e77ff07c3e6d6976af3d7cd12143d09c17d3bb72d2db",
     "src/brief.mjs": "33d472cfef986c7e12d77f132b4aaa35572793b803e5287afa9222d46ef89ba0",
-    "src/audit.mjs": "269dec0e21251dde83d30b5e671c3b896ea6e7c4687b0a47407e13feade29f8b",
+    "src/audit.mjs": "702e8876b8b73a53f3619f6642216318c29231875b7d9cdef83bf93a78de5612",
     "src/contacts.mjs": "56977f310ed6070a13097dfbc99cdbaafda47a405b6b15d380af685d5b9eb289",
     "src/csv.mjs": "ba769774a25e1602673908ad773983628bdaad23c16215ed1589369796f58c37",
     "src/eda.mjs": "5e87060234adeccd0cd3562d62b7a0f7ad6224b3c2104ea091477a4dbea56ef1",
@@ -30,7 +31,7 @@
     "src/plan.mjs": "c95811e83efb9d21b46932ef1f5b86bee4f511b9ad8cb0eb3e0697690bc30538",
     "src/registration.mjs": "311a4927ac2fc2349a2c97dd491600821fa9370acd1ee733bc3b7a386a0ab7c7",
     "src/study.mjs": "c1749178612811a78ea6aded9d60edbe98148f8076d5f9538f1f4c3b82539669",
-    "tools/question-trial.mjs": "e6acb9df5a5a32c7542225d036f0106c9e5f6581f9e10c93fac8ae4fa9e71212",
+    "tools/question-trial.mjs": "3368bb0714717c9e8bf5e39e20e3a0b5a89fd20ace3c12748dc7b3db9ec08580",
     "examples/questions.json": "e0eb0c7a1dadf0a9051d729311ac800c0e8c7057ad8d1699ff8ef586380083bb",
     "examples/plan.json": "4b761beb1884c3f9dd0ef923f5b1a1964af4a1e382842fb0660f67e64485c015",
     "examples/PF-Link/pcb/A_Base.epcb2": "f95a247131853ca758181a20ec1ff38116015a99a34cbddae91c1bdd266b50e3",
@@ -70,7 +71,7 @@
     "--prompt",
     "<question>"
   ],
-  "started": "2026-12-26T11:24:47.858Z",
+  "started": "2026-12-26T11:55:35.057Z",
   "system": {
     "node": "v26.13.1",
     "os": "win32",
@@ -88,7 +89,7 @@
     {
       "id": "Q01",
       "modelCalls": 1,
-      "promptSha256": "f5617c797a00aeb24c64b43fda3bf20fcfb536c51a251f6bc426155413be8c46",
+      "promptSha256": "81267b08fe98acbc193aa7c26c9a17c95a089bf039a31debc10bb88783a2d489",
       "choice": "A",
       "answer": "不调整",
       "mode": "unchanged",
@@ -119,10 +120,10 @@
     {
       "id": "Q02",
       "modelCalls": 1,
-      "promptSha256": "a7b901dce35bd05e8f449e36e22882756af7efea1812b36639280a74df75d0a7",
-      "choice": "C",
-      "answer": "只测新版",
-      "mode": "coverage",
+      "promptSha256": "e031ecdce91e868c2291a7711b42dea5ded8cb10e3ef95de46ff898bbac2c800",
+      "choice": "B",
+      "answer": "两种都测",
+      "mode": "dual",
       "count": 16,
       "pass": true,
       "total": 16,
@@ -145,12 +146,12 @@
         "originalStatuses": {},
         "requiresCsvReview": false
       },
-      "ok": false
+      "ok": true
     },
     {
       "id": "Q03",
       "modelCalls": 1,
-      "promptSha256": "81d4f883b23218e9bae322ef39639664b5ca07995dcc882770e2f19438fed0ab",
+      "promptSha256": "842310c416b48ea1498065f45bf2999a3d4fcb8b68685377aeb811d257abf44b",
       "choice": "C",
       "answer": "只测新版",
       "mode": "coverage",
@@ -194,7 +195,7 @@
     {
       "id": "Q04",
       "modelCalls": 1,
-      "promptSha256": "df0c7551a6e99ab3d79905f5d4542ad33bb3759c5f025218e792c9e2d437e30d",
+      "promptSha256": "395cf01fa527d6644f36c2543635e80c3f2601a6e246e342bd229e5e5c52d526",
       "choice": "B",
       "answer": "两种都测",
       "mode": "dual",
@@ -243,7 +244,41 @@
     {
       "id": "Q05",
       "modelCalls": 1,
-      "promptSha256": "aad123e5f1ab8ad67795e69575cc5e6fe0bb55cd7c112fb5339e39e73dbf7c1f",
+      "promptSha256": "803205fa7802af34321235e761a9438af59e8ecb220ae6c1e6529e58555d5853",
+      "choice": "A",
+      "answer": "不调整",
+      "mode": "unchanged",
+      "count": 14,
+      "pass": false,
+      "total": 16,
+      "checks": {
+        "unchanged": {
+          "pass": false,
+          "count": 14
+        },
+        "dual": {
+          "pass": true,
+          "count": 16
+        },
+        "coverage": {
+          "pass": true,
+          "count": 16
+        }
+      },
+      "focus": {
+        "unresolved": 2,
+        "originalStatuses": {
+          "OFF": 1,
+          "MARGIN": 1
+        },
+        "requiresCsvReview": false
+      },
+      "ok": true
+    },
+    {
+      "id": "Q06",
+      "modelCalls": 1,
+      "promptSha256": "9c733fe732cb26706a44beff36d76109843b0be16ea3c09c62e5aa5cfd4cb174",
       "choice": "B",
       "answer": "两种都测",
       "mode": "dual",
@@ -272,19 +307,19 @@
       "ok": false
     },
     {
-      "id": "Q06",
+      "id": "Q07",
       "modelCalls": 1,
-      "promptSha256": "08f9ada0057d8f2e628ef119d9ff8781d2fda09bb3247346cfbbea770f54ab3a",
-      "choice": "C",
-      "answer": "只测新版",
-      "mode": "coverage",
+      "promptSha256": "f641bdab7b0249b70c84fb94496c33b7745f57c2c3c74e13b663c9811151968a",
+      "choice": "A",
+      "answer": "不调整",
+      "mode": "unchanged",
       "count": 16,
       "pass": true,
       "total": 16,
       "checks": {
         "unchanged": {
-          "pass": false,
-          "count": 14
+          "pass": true,
+          "count": 16
         },
         "dual": {
           "pass": true,
@@ -300,34 +335,7 @@
         "originalStatuses": {},
         "requiresCsvReview": false
       },
-      "ok": true
-    },
-    {
-      "id": "Q07",
-      "modelCalls": 1,
-      "promptSha256": "2e20e87626fa5c6c1ae270ba07a96b46bd001bf0578c2231d63057a619450df8",
-      "choice": "D",
-      "answer": "其他",
-      "mode": "clarify",
-      "count": null,
-      "pass": null,
-      "total": 16,
-      "checks": {
-        "unchanged": {
-          "pass": true,
-          "count": 16
-        },
-        "dual": {
-          "pass": true,
-          "count": 16
-        },
-        "coverage": {
-          "pass": true,
-          "count": 16
-        }
-      },
-      "focus": null,
-      "ok": true
+      "ok": false
     },
     {
       "id": "Q08",
@@ -338,5 +346,5 @@
   ],
   "correct": 6,
   "passed": false,
-  "finished": "2026-12-26T11:24:52.943Z"
+  "finished": "2026-12-26T11:55:38.275Z"
 }

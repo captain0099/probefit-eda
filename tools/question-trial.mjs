@@ -16,7 +16,7 @@ const read=path=>readFileSync(join(root,path));
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const suitePath='examples/questions.json';
 const examples=JSON.parse(read(suitePath));
-const programFiles=['cli.mjs','src/question.mjs','src/brief.mjs','src/audit.mjs',
+const programFiles=['cli.mjs','src/question.mjs','src/intent-memory.mjs','src/brief.mjs','src/audit.mjs',
   'src/contacts.mjs','src/csv.mjs','src/eda.mjs','src/exports.mjs','src/files.mjs','src/geometry.mjs',
   'src/grid.mjs','src/holes.mjs','src/locate.mjs','src/matching.mjs','src/pitch.mjs',
   'src/plan.mjs','src/registration.mjs','src/study.mjs','tools/question-trial.mjs'];

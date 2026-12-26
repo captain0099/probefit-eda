@@ -1,6 +1,7 @@
 // Optional, local-only classifier. It sees a single line of user text and
-// a fixed glossary. Never put paths, board records or verdicts in its prompt.
+// eight examples retrieved by wording only. Never append paths, board records or verdicts.
 import { execFile } from 'node:child_process';
+import { similarWording } from './intent-memory.mjs';
 import { openSync, readSync, closeSync, statSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -13,43 +14,15 @@ const labels=Object.freeze({unchanged:'旧针原位复用',dual:'两版共用一
   coverage:'仅新版覆盖',clarify:'需要澄清'});
 
 export const wording=Object.freeze({A:'不调整',B:'两种都测',C:'只测新版',D:'其他'});
-const glossary={
-  A:'已有针床原样沿用，不能挪动，保持原位置，直接测试。',
-  B:'要照顾两个版本，都要测，调整一次后兼容新旧两版，交替共用。',
-  C:'只要求新板能测全。允许重新安排探针，旧版不再生产，也无需兼容旧板。',
-  D:'没讲清楚，或询问制造、费用、物流、交货时间等其他问题。'
-};
-const examples=[
-  ['A','能否不动任何探针直接换板？'],
-  ['D','帮我联络厂家报价。'],
-  ['C','旧板以后不用测了，改一下针床能把新板测全吗？'],
-  ['B','两种版本都要测，想用一套针床兼容它们。'],
-  ['C','调一下针位，只需要新版测试全覆盖。'],
-  ['A','现有探针的位置全部锁死，可以沿用吗？'],
-  ['B','我要混测，调整后还得能测旧板。'],
-  ['D','这块板怎么样？'],
-  ['A','一个位置也不要改，我能原样接着用吗？'],
-  ['C','只看新板，换位置没有关系。'],
-  ['D','请确认价格和排产时间，可以寄到苏州吗？'],
-  ['B','改完后能否轮流测两个版号的板子？'],
-  ['D','想让程序帮我画一块电路板。'],
-  ['B','新旧产品都得上同一条线，找一套通用针位。'],
-  ['C','老版本不用管，我能改针以满足新款吗？'],
-  ['A','无法改动旧针床，现状能用吗？'],
-  ['C','以前的板子已经淘汰，新款可以改动针的位置，能不能覆盖？'],
-  ['B','换来换去太麻烦，能共用同一副夹具来测两版板吗？'],
-  ['D','这家店质量如何，单价是多少？'],
-  ['A','现有探针都保留，原封不动测可以吗？']
-];
 
 export function questionPrompt(question){
   guard(typeof question==='string'&&question.trim().length>0&&question.length<=240&&
     !/[\u0000-\u001f\u007f\u2028\u2029]/.test(question),'QUESTION','请提供一行 1 到 240 字的复核问题。');
+  const text=question.trim();
   return [
-    '下面每条关于针床的问题都有一个意图。阅读问题，在四个选项中找出最合适的意图。',
-    ...Object.entries(glossary).map(([key,msg])=>wording[key]+'：'+msg),'',
-    ...examples.map(([key,q])=>'问：'+q+'\n意图：'+wording[key]),
-    '问：'+question.trim()+'\n意图：'
+    '请根据用户意思分类。测试工程师想核对哪种情况？','',
+    ...similarWording(text).map(({choice,line})=>'问：'+line+'\n意图：'+wording[choice]),
+    '问：'+text+'\n意图：'
   ].join('\n');
 }
 
