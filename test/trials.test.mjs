@@ -14,10 +14,15 @@ test('every measured answer, including misses, replays against the same solver a
   assert.ok(md.includes(table(entries)));
   const {tested,full,providers}=summary(entries);
   assert.ok(tested>=full&&full>=providers);
-  const sample=entries.find(e=>e.file==='ernie45-03.json');
-  assert.deepEqual(sample.missed,['Q06','Q07']);
-  assert.equal(sample.record.passed,false);
-  const q=sample.record.results[5];
+  for(const sample of entries){
+    assert.equal(sample.record.correct,8-sample.missed.length);
+    assert.equal(sample.record.passed,sample.missed.length===0);
+  }
+  // An archived label that produced the right number must still fail.
+  const prior=JSON.parse(readFileSync(new URL('../docs/models-080/ernie45-03.json',import.meta.url),'utf8'));
+  assert.deepEqual(prior.results.filter(c=>!c.ok).map(c=>c.id),['Q06','Q07']);
+  assert.equal(prior.passed,false);
+  const q=prior.results[5];
   assert.equal(q.count,16);
   assert.equal(q.mode,'dual');
   assert.equal(q.ok,false);
@@ -26,14 +31,14 @@ test('every measured answer, including misses, replays against the same solver a
 test('the verifier rejects altered answers, labels, inputs, inflated scores and unearned stops',async()=>{
   const entry=records().find(e=>e.file==='ernie45-03.json');
   for(const change of [
-    r=>{r.results[5].ok=true;},
-    r=>{r.results[5].answer='只测新版';},
+    r=>{r.results[5].ok=!r.results[5].ok;},
+    r=>{r.results[5].answer='修改过的选项';},
     r=>{r.results[4].checks.dual.pass=false;},
     r=>{r.results[2].pin.centerNets=['3V3'];},
     r=>{r.results[0].promptSha256='0'.repeat(64);},
     r=>{r.results[7].modelCalls=1;},
     r=>{r.inputs['cli.mjs']='1'.repeat(64);},
-    r=>{r.correct=8;r.passed=true;}
+    r=>{r.correct+=1;r.passed=true;}
   ]){
     const changed=structuredClone(entry.record);
     change(changed);
@@ -88,7 +93,32 @@ test('old misses are preserved byte-for-byte and the separate language check is 
     }
     assert.equal(before.version,older.version);
     assert.equal(after.version,'0.8.0');
-    assert.equal(after.promptsSha256,hashes.promptsSha256);
+    assert.equal(after.promptsSha256,'5c6cdfbee9822cbff124c85821fcebc441a7f798359f134768510abfa283d645');
+    assert.notEqual(after.promptsSha256,hashes.promptsSha256);
     assert.notEqual(before.promptsSha256,after.promptsSha256);
+  }
+});
+
+test('seven version 0.8 baseline logs stay byte-for-byte reproducible and cannot be counted as current',async()=>{
+  const folder=new URL('../docs/models-080/',import.meta.url);
+  const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+  const sums=readFileSync(new URL('SHA256SUMS.txt',folder),'utf8').replace(/\r\n/g,'\n');
+  assert.equal(hash(sums),'8cb56f723a44c07ab76b9cf694adc0fa7e5eb8a8ea1345ee73d280e4c956571f');
+  const entries=records();
+  const all=sums.trim().split('\n');
+  assert.equal(all.length,7);
+  for(const row of all){
+    const [digest,file]=row.split('  ');
+    const bytes=readFileSync(new URL(file,folder));
+    assert.equal(hash(bytes),digest);
+    const old=JSON.parse(bytes);
+    const next=entries.find(e=>e.file===file).record;
+    assert.equal(old.version,'0.8.0');assert.equal(next.version,'0.9.0');
+    assert.equal(old.workloadSha256,'2695b43cd43683aec8390a3ad9fd810cc2a2b4794246e93a39cd17290d051e32');
+    assert.equal(next.workloadSha256,'0b458ba44893b98297f660f0e4c9295b9a4727d48a44302972666d2858dee41a');
+    assert.equal(old.suiteSha256,next.suiteSha256);
+    assert.deepEqual(old.runner,next.runner);assert.deepEqual(old.model,next.model);
+    assert.deepEqual(old.source,next.source);
+    await assert.rejects(()=>verifyTrial(old),{code:'ERR_ASSERTION'});
   }
 });

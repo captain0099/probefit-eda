@@ -8,30 +8,31 @@
     "file": "Qwen3-1.7B-Q4_K_M.gguf"
   },
   "schema": "probefit.trial.v1",
-  "version": "0.8.0",
-  "workloadSha256": "2695b43cd43683aec8390a3ad9fd810cc2a2b4794246e93a39cd17290d051e32",
+  "version": "0.9.0",
+  "workloadSha256": "0b458ba44893b98297f660f0e4c9295b9a4727d48a44302972666d2858dee41a",
   "suiteSha256": "e0eb0c7a1dadf0a9051d729311ac800c0e8c7057ad8d1699ff8ef586380083bb",
   "inputs": {
-    "cli.mjs": "1df0444e61878ab495a3375e965e94ae2fd7a8a119d0c3a80f3bbd38e60c6640",
+    "cli.mjs": "931739b6495c88831b493d7644ddad948ac6a9bac54cd0e36ba0b6a66dbba061",
     "src/question.mjs": "d2c26afb9e18f261f035e3455f6e592b3827700c9fed1491a7ed52d55ac42e31",
-    "src/intent-memory.mjs": "d5d2c3ab57269325c266e77ff07c3e6d6976af3d7cd12143d09c17d3bb72d2db",
+    "src/intent-memory.mjs": "978bd693177a8bdb4c9f4df8e3f9a412f14d8f1e5ce111fd4174c18558b1aefe",
     "src/brief.mjs": "33d472cfef986c7e12d77f132b4aaa35572793b803e5287afa9222d46ef89ba0",
-    "src/audit.mjs": "702e8876b8b73a53f3619f6642216318c29231875b7d9cdef83bf93a78de5612",
+    "src/audit.mjs": "4698cfbe9d505deb0352099fe39c4add8cb0b16424a30edcc954b19cc9103a00",
     "src/contacts.mjs": "56977f310ed6070a13097dfbc99cdbaafda47a405b6b15d380af685d5b9eb289",
     "src/csv.mjs": "ba769774a25e1602673908ad773983628bdaad23c16215ed1589369796f58c37",
     "src/eda.mjs": "5e87060234adeccd0cd3562d62b7a0f7ad6224b3c2104ea091477a4dbea56ef1",
-    "src/exports.mjs": "25b6f61571119435f6e0857c8fb52dcd9719e4820f93554b563077242a3a081e",
+    "src/exports.mjs": "d68bae27d9262d106116683ad9e46ec2e6784f825b74d76a9cc1523d622741dd",
     "src/files.mjs": "e0ca9dcbfc21b1efbd9eb7c2568ca79f1fb8ccbeb6d37c923ff4e00c73284db4",
     "src/geometry.mjs": "dc227504f769348431f06f972b10d3fd38ae4ba6a309886dfd6eb478e45b783b",
-    "src/grid.mjs": "576f2597043b065187e9448b85ee3887dc30aab7355e9102f5d4525f7db65cb9",
+    "src/grid.mjs": "6ef4ec391f37bae9bfe925f16d9d701634baf6ace41e5c5f7e135361e1c6348c",
     "src/holes.mjs": "6e8c7700a6a6a91f05cda7fdb6caa86367e1a5653f0bd634b770d3c53ac9652f",
     "src/locate.mjs": "5a6c7b7df1e68613f14e47cf2f238cfcea8d1ed7220a52b641e903a4655d9caf",
     "src/matching.mjs": "50f9741e663accf63da8242c033930161f222aefc235db10e05f8a73de463103",
+    "src/paired.mjs": "fafba70401f464b2093692997c147ac05b1369b8834aaaf8aab321047a52ae0c",
     "src/pitch.mjs": "04d721236f3bc096b9625888539f23cce6eddd4919948548cfb3d4dd71854a48",
     "src/plan.mjs": "c95811e83efb9d21b46932ef1f5b86bee4f511b9ad8cb0eb3e0697690bc30538",
     "src/registration.mjs": "311a4927ac2fc2349a2c97dd491600821fa9370acd1ee733bc3b7a386a0ab7c7",
     "src/study.mjs": "c1749178612811a78ea6aded9d60edbe98148f8076d5f9538f1f4c3b82539669",
-    "tools/question-trial.mjs": "3368bb0714717c9e8bf5e39e20e3a0b5a89fd20ace3c12748dc7b3db9ec08580",
+    "tools/question-trial.mjs": "69bcda8739396b2eac2b2254d965f146d64bc52c965b24fd8d7993c2c04c15e7",
     "examples/questions.json": "e0eb0c7a1dadf0a9051d729311ac800c0e8c7057ad8d1699ff8ef586380083bb",
     "examples/plan.json": "4b761beb1884c3f9dd0ef923f5b1a1964af4a1e382842fb0660f67e64485c015",
     "examples/PF-Link/pcb/A_Base.epcb2": "f95a247131853ca758181a20ec1ff38116015a99a34cbddae91c1bdd266b50e3",
@@ -71,7 +72,7 @@
     "--prompt",
     "<question>"
   ],
-  "started": "2026-12-26T12:24:12.858Z",
+  "started": "2026-12-26T12:38:05.146Z",
   "system": {
     "node": "v26.13.1",
     "os": "win32",
@@ -89,10 +90,10 @@
     {
       "id": "Q01",
       "modelCalls": 1,
-      "promptSha256": "81267b08fe98acbc193aa7c26c9a17c95a089bf039a31debc10bb88783a2d489",
-      "choice": "B",
-      "answer": "两种都测",
-      "mode": "dual",
+      "promptSha256": "deef5fc8ce7d8241da50c24a930adca4639cd19a2beb17bf7feda8da13d61479",
+      "choice": "A",
+      "answer": "不调整",
+      "mode": "unchanged",
       "count": 16,
       "pass": true,
       "total": 16,
@@ -115,12 +116,12 @@
         "originalStatuses": {},
         "requiresCsvReview": false
       },
-      "ok": false
+      "ok": true
     },
     {
       "id": "Q02",
       "modelCalls": 1,
-      "promptSha256": "e031ecdce91e868c2291a7711b42dea5ded8cb10e3ef95de46ff898bbac2c800",
+      "promptSha256": "9d21b5955fa8d271c4483d0afb9a4de50ca4a7540aed58bf145c59fac0644c0c",
       "choice": "B",
       "answer": "两种都测",
       "mode": "dual",
@@ -151,7 +152,7 @@
     {
       "id": "Q03",
       "modelCalls": 1,
-      "promptSha256": "842310c416b48ea1498065f45bf2999a3d4fcb8b68685377aeb811d257abf44b",
+      "promptSha256": "3754c97925d709f32463ead75733011c4b6dc0d6b339b6909ec7a06033e5685d",
       "choice": "C",
       "answer": "只测新版",
       "mode": "coverage",
@@ -195,7 +196,7 @@
     {
       "id": "Q04",
       "modelCalls": 1,
-      "promptSha256": "395cf01fa527d6644f36c2543635e80c3f2601a6e246e342bd229e5e5c52d526",
+      "promptSha256": "5938ba692e1aecc7e57918fa4761565a8eb919aa39139af661a90457eb2e7b62",
       "choice": "B",
       "answer": "两种都测",
       "mode": "dual",
@@ -244,7 +245,7 @@
     {
       "id": "Q05",
       "modelCalls": 1,
-      "promptSha256": "803205fa7802af34321235e761a9438af59e8ecb220ae6c1e6529e58555d5853",
+      "promptSha256": "d0b69ea7df75808714a34166f4e5f55d9089c406e01c2dc6baa4fb28c1d220c2",
       "choice": "A",
       "answer": "不调整",
       "mode": "unchanged",
@@ -278,7 +279,7 @@
     {
       "id": "Q06",
       "modelCalls": 1,
-      "promptSha256": "9c733fe732cb26706a44beff36d76109843b0be16ea3c09c62e5aa5cfd4cb174",
+      "promptSha256": "7383c95bbf286188dda7d90a2d146fef2a9e7840b6aaa05446147afc65c10d6a",
       "choice": "C",
       "answer": "只测新版",
       "mode": "coverage",
@@ -309,7 +310,7 @@
     {
       "id": "Q07",
       "modelCalls": 1,
-      "promptSha256": "f641bdab7b0249b70c84fb94496c33b7745f57c2c3c74e13b663c9811151968a",
+      "promptSha256": "b357e88517ceadaa8ab86241251b9908fee9531eae328d503f11b2163af5d2ab",
       "choice": "D",
       "answer": "其他",
       "mode": "clarify",
@@ -340,7 +341,7 @@
       "ok": true
     }
   ],
-  "correct": 7,
-  "passed": false,
-  "finished": "2026-12-26T12:24:25.487Z"
+  "correct": 8,
+  "passed": true,
+  "finished": "2026-12-26T12:38:17.816Z"
 }
