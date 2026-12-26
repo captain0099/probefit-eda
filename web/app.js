@@ -18,12 +18,15 @@ const bundle=()=>({a:boardA,b:boardB,plan,measured,measurementName,selected});
 function initMenu(){
   const menu=$('scenario');
   menu.innerHTML=(custom?option('custom','我的复核 · '+String(custom.b.title).slice(0,18)):'')+
-    boards.slice(1).map((b,i)=>option(i+1,'示例 · '+names[i+1])).join('')+option('steps','示例 · 移针步距')+option('pitch','示例 · 固定针避让');
+    boards.slice(1).map((b,i)=>option(i+1,'示例 · '+names[i+1])).join('')+option('steps','示例 · 移针步距')+option('pitch','示例 · 固定针避让')+
+    option('mounts','示例 · 定位孔换号');
   menu.value=scenario;
 }
 function setCase(value){
   scenario=value;
-  const input=value==='custom'?custom:value==='pitch'?
+  const input=value==='custom'?custom:value==='mounts'?
+    {a:boards[0],b:payload.example.renamed,plan:samplePlan,measured:null}:
+    value==='pitch'?
     {a:boards[0],b:boards[2],plan:{...samplePlan,minPitchMm:4.66},selected:'TP01',measured:null}:
     value==='steps'?
     {a:boards[0],b:boards[2],plan:{...samplePlan,moveStepMm:.20},selected:'TP01',measured:null}:
@@ -84,12 +87,19 @@ function renderError(e){
   document.body.classList.remove('focus-map');
   const out=$('error-panel'),d=e.details??{};
   out.hidden=false;
-  const details=(e.code==='DATUM_HOLE'?boreSketch(d):'')+(d.residuals?residualsTable(d):'');
+  const lesson=scenario==='mounts'&&e.code==='DATUM_MISSING';
+  const details=lesson?'<section class="mount-panel" id="mount-lesson"></section>':
+    (e.code==='DATUM_RESIDUAL'?baselineProof(d):'')+
+    (e.code==='DATUM_HOLE'?boreSketch(d):'')+(d.residuals?residualsTable(d):'');
   out.innerHTML='<div class="error-main"><div class="error-icon">'+icon('alert')+'</div><div><div class="kicker">已停止复核 · '+esc(e.code||'INPUT')+
-    '</div><h1>当前输入不能给出复用结论</h1><p>'+esc(e.message)+'</p></div></div>'+
+    '</div><h1>'+(lesson?'定位孔换了编号，哪个方向才对？':'当前输入不能给出复用结论')+'</h1><p>'+
+    (lesson?'旧板的 H1 到 H4 在新版改了名。四个孔排成矩形，转半圈仍能对上。先核对方向，再复核针位。':esc(e.message))+'</p></div></div>'+
     '<div class="print-only">'+sheetSources(boardA,boardB)+'</div>'+details+
     '<p class="muted">先核对旧板与新版的对应位置、探测方向和单位。这里不会丢弃异常基准，也不会保留上一次的可用针数。</p>'+
     '<div class="actions">'+act('config','检查基准与选点','primary','sliders')+act('open','重新导入','secondary','folder')+act('defaults','恢复本次输入')+'</div>';
+  if(lesson)showMounts($('mount-lesson'),boardA,boardB,plan.datumLimitMm,true,draft=>{
+    openConfig({...bundle(),plan:{...plan,...draft}});
+  });
 }
 function renderFacts(){
   const {total,dualUse,modes}=report.summary;
@@ -315,8 +325,8 @@ function boot(){
   window.addEventListener('beforeprint',printView);
   // Deep links can only select built-in exercises at initial load. A saved
   // report always takes precedence and fragments never contain design data.
-  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps|pitch)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
-  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps',pitch:'pitch'}[example[1]];
+  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps|pitch|mounts)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
+  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps',pitch:'pitch',mounts:'mounts'}[example[1]];
   attachPlot();setCase(scenario);
   if(report&&example?.[2])selectPin(example[2],true);
 }

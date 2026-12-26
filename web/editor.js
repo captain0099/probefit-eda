@@ -132,7 +132,7 @@ function openHelp(){
   modal('用 ProbeFit 做一次复核',
     '<h3>从示例开始</h3>'+
     '<p>在「综合改版」点 TP03。针没有动，焊盘却从 3V3 变成了 GND。点 TP01，看旧板与新版的重叠区域。换到「双版共针」，把位置公差由 0.10 调到 0.16 mm，看共针建议怎样变化。再试「移针步距」的 0.20 和 0.25 mm，对照整数步能到的位置。</p>'+
-    '<p>在「定位孔缩小」对照 H2 两版孔径。即使中心一致，孔径或孔壁金属化状态改变仍须复核。</p>'+
+    '<p>在「定位孔缩小」对照 H2 两版孔径。即使中心一致，孔径或孔壁金属化状态改变仍须复核。再试「定位孔换号」，用 TP09 辨认方向。自己的两版板图可在「基准与选点」里按孔距试配。</p>'+
     '<h3>换入自己的设计</h3><p>在嘉立创 EDA 专业版保存两版工程，导入两个 .epcb2 文件，或选择含 .eprj3 索引与 pcb 子目录的文件夹。可同时导入英文原生测试点 CSV 或实测表。坐标一律使用顶视图 PCB 数据原点，底面针表请先换算，工具不会静默镜像。</p>'+
     '<p>至少配对三个不共线的可靠基准。核对 TEST 标记或手动指定未装件且可接触的焊盘，按实际针具设置半径、公差、行程与针距。导出菜单提供复核清单、JSON 与可重新打开的离线报告。</p>'+
     '<h3>看懂叠图</h3><p>琥珀虚线为旧板，青绿实线为新版，十字是原针心。清单左侧圆点表示最终建议，文字说明原针不动时的结论。局部图的实线圆为针尖，虚线圆包含公差和新版配准残差。针位标签采用原针号。</p>'+
@@ -247,7 +247,9 @@ function openConfig(draft=bundle(),isImport=false){
     '<button class="secondary" id="pick-b">'+icon('crosshair')+'在 B 板上选点</button></div>'+
     '<p>请确认至少三对分散且不共线的可靠基准。可输入不同的焊盘键。自动推荐的同心 H 圆孔和 MARKER 仍须人工确认。</p>'+
     keys('old-keys',a)+keys('new-keys',b)+'<div id="datum-list"></div><div class="actions mini"><button class="text-btn" id="add-pair">'+icon('plus')+
-    '添加一对</button><button class="text-btn" id="suggest">重新推荐</button></div>'+
+    '添加一对</button><button class="text-btn" id="suggest">重新推荐</button>'+
+    '<button class="text-btn" id="by-spacing" aria-expanded="false" aria-controls="mount-editor">按孔距试配</button></div>'+
+    '<section id="mount-editor" class="mount-panel" hidden></section>'+
     '<label class="checkwrap"><input id="cfg-holes" type="checkbox" '+(p.requireRoundHoles?'checked':'')+'>逐对核对定位圆孔</label>'+
     '<p>勾选后，任一对不是同心圆孔、标称孔径不同或孔壁金属化状态不同，复核都会停止。用光学标记或其他基准时可仅按焊盘中心配准。</p>'+
     '<h3>治具参数 · mm</h3><div class="three-cols">'+inputNumber('cfg-radius','针尖半径',p.radiusMm)+inputNumber('cfg-tol','位置公差',p.toleranceMm)+
@@ -268,14 +270,16 @@ function openConfig(draft=bundle(),isImport=false){
     const [x,y]=Array.isArray(v)?v:[v,v];
     row.innerHTML='<input list="old-keys" aria-label="旧板基准" value="'+esc(x)+'" placeholder="旧板焊盘键">'+icon('arrow')+
       '<input list="new-keys" aria-label="新版基准" value="'+esc(y)+'" placeholder="新版焊盘键"><button class="icon-btn" aria-label="删除基准对">'+icon('x')+'</button>';
-    row.querySelector('button').onclick=()=>row.remove();$('datum-list').append(row);
+    row.querySelector('button').onclick=()=>{hideMounts();row.remove();};$('datum-list').append(row);
   }
   function loadPairs(d){
     $('datum-list').replaceChildren();for(const v of d)pair(v);
     for(let i=d.length;i<3;i++)pair();
   }
+  const hideMounts=mountEditor(a,b,loadPairs);
   loadPairs(p.datums??[]);
   for(const letter of ['a','b'])$('pick-'+letter).onclick=()=>{
+    hideMounts();
     try{
       const datums=all('.datum',$('datum-list')).map(r=>all('input',r).map(el=>el.value));
       const element=$(letter==='a'?'src-pads':'dst-pads');
@@ -286,8 +290,8 @@ function openConfig(draft=bundle(),isImport=false){
       });
     }catch(e){failDialog(e);}
   };
-  $('add-pair').onclick=()=>pair();
-  $('suggest').onclick=()=>loadPairs(PF.plan.datumSuggestions(a,b));
+  $('add-pair').onclick=()=>{hideMounts();pair();};
+  $('suggest').onclick=()=>{hideMounts();loadPairs(PF.plan.datumSuggestions(a,b));};
   $('old-pads').onclick=()=>download('A-pads.csv',PF.exports.padCSV(a),'text/csv');
   $('new-pads').onclick=()=>download('B-pads.csv',PF.exports.padCSV(b),'text/csv');
   $('replace-measured').onchange=e=>{$('use-centers').checked=!e.target.files[0]&&!draft.measured;};

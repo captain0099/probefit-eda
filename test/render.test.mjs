@@ -73,3 +73,19 @@ test('compact selection summary escapes input, separates actual and expected, an
   assert.equal(bar.dataset.do,'clear');
   assert.doesNotMatch(bar.innerHTML,/TP04|TP03/);
 });
+
+test('the embedded pairing illustration separates the TP09 witness from the four registration holes',()=>{
+  const html=render();
+  const {boards:[a],renamed:b}=data(html).example;
+  const prefix=boot(html).split("const payload=JSON.parse($('payload').textContent);")[0];
+  const run=new Script(prefix+'\nconst r=PF.correspondence.pairHoles(a,b);'+
+    'mountMaps(a,b,r,true)+mountCandidates(r,false,a,b,true);');
+  const p=b.pads.find(p=>p.key==='MH4');
+  p.key='<q>'; // a literal key, never a tag
+  const view=run.runInNewContext({a,b},{timeout:2500});
+  assert.equal(view.match(/data-hole="/g).length,8);
+  assert.match(view,/TP09 偏差 0 mm/);
+  assert.match(view,/TP09 偏差 42\.832 mm/);
+  assert.equal(view.match(/孔位残差最大 0 mm/g).length,2);
+  assert.match(view,/&lt;q&gt;/);assert.doesNotMatch(view,/<q>/);
+});

@@ -2,7 +2,7 @@
 
 **板子改版后，旧针床还能用吗？如果两版要混测，针该往哪儿移？**
 
-[看 2 分 28 秒普通话演示](https://captain0099.github.io/probefit-eda/)　·　[打开工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)　·　[做六项试用任务](https://captain0099.github.io/probefit-eda/#try)　·　[目标验收表](docs/acceptance.md)　·　[计算原理](docs/engineering.md)　·　[原生板图核对](docs/native/)　·　[Agent 用法](docs/agent.md)　·　[本地模型实测](docs/models/)
+[看 2 分 28 秒普通话演示](https://captain0099.github.io/probefit-eda/)　·　[打开工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)　·　[做七项试用任务](https://captain0099.github.io/probefit-eda/#try)　·　[目标验收表](docs/acceptance.md)　·　[计算原理](docs/engineering.md)　·　[原生板图核对](docs/native/)　·　[Agent 用法](docs/agent.md)　·　[本地模型实测](docs/models/)
 
 同一根旧针，过去接 3V3，现在可能碰到 GND。ProbeFit 读入嘉立创 EDA 专业版的两份 PCB，按定位孔对齐，逐针核对网络、探测面和接触余量。旧针落空时，优先寻找两版都能接触的坐标。只能给新版用的建议单独列出。
 
@@ -12,7 +12,7 @@
 
 > 工具生态赛道 · [立项目标和需求依据](docs/proposal.md)。立项申请已提交。审核期间的工程样板、验证实验和可运行原型保留在 `prototype` 分支。这里列出的结果来自设计文件和编辑器，尚未做治具加工和实物测量。
 
-## 先试六处
+## 用七个问题试一遍
 
 1. **[TP03 原位换网](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP03)**　点「核对来源与计算依据」。旧板来源是 TP03 / 3V3，新版原位是 TP03 / GND，新版建议是 TP04 / 3V3。不能把这个建议拿去混测。
 2. **[TP01 双版共针](https://captain0099.github.io/probefit-eda/ProbeFit.html#dual/TP01)**　新板焊盘右移 0.9144 mm。只把针右移 0.4572 mm，两版还能各剩 0.0556 mm。把位置公差从 0.10 调到 0.16 mm，整套共针表停止导出。恢复后再导出，用针表重算。
@@ -20,10 +20,11 @@
 4. **[按步距移针](https://captain0099.github.io/probefit-eda/ProbeFit.html#steps/TP01)**　在 TP01 上方点 0.20，再点 0.25。步距换大后，整套共针从 15 根恢复到 16 根。
 5. **[H2 孔径变化](https://captain0099.github.io/probefit-eda/ProbeFit.html#bore)**　四个基准的残差都显示 0，为什么还要停下来？对照 H2 新旧两版的圆孔直径。
 6. **[TP16 争用](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP16)**　点「查看候选争用」与「对照最短行程」。到 2.0272 mm 时，TP15 和 TP16 同时有了候选，为何只能安排一根？可[手算行程并验证争用缺口](docs/contention.md)。
+7. **[定位孔换号](https://captain0099.github.io/probefit-eda/ProbeFit.html#mounts)**　旧板选 H1，新版选离亮点最近的 MH4，再试对角孔 MH1。定位残差都显示 0，为什么后一组会有 8 根错网、8 根落空？[核对试板和配对命令](examples/mount-check/)。
 
 手机上点板图里的原针，图下会显示针号、判定与建议，点「详情」可跳转到局部对照。「板图」和「清单」可以来回切换。默认视野下可直接上下滑动页面。点加号放大后，在图内拖动查看局部。若建议点恰好覆盖另一根原针，点中心会选择该处的原针。顶面和底面重叠时，请先切换探测面。
 
-**想用原始文件复算**，请解压[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)，打开 `ProbeFit/START.html`。内含工具、五版自制工程、孔径对照板、原生 CSV、参数和两份验算文件。无需 Git、Node.js 或联网。下载后可对照[发布校验值](https://captain0099.github.io/probefit-eda/SHA256SUMS.txt)。
+**想用原始文件复算**，请解压[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)，打开 `ProbeFit/START.html`。内含工具、五版自制工程、孔径和换号对照板、原生 CSV、参数和两份验算文件。无需 Git、Node.js 或联网。下载后可对照[发布校验值](https://captain0099.github.io/probefit-eda/SHA256SUMS.txt)。
 
 想用自己的设计，请在[演示页](https://captain0099.github.io/probefit-eda/)点击「保存离线工具」。用桌面浏览器打开下载的 `ProbeFit.html`，可以断网使用。没有后端或模型密钥。工程、针表和计算都留在本机。导出的 HTML、CSV、JSON 包含设计信息，请按原工程的保密要求保管。
 
@@ -149,7 +150,7 @@ P13,VREF,27.94,6.096,bottom,0.2,TP13
 
 **4. 分清复核结果与共针表。** `moves.csv` 是逐针复核清单，含原位判定、目标、移动量、两版余量和源记录。`report.html` 可重开交互，`report.json` 保留参数、残差和图元依据。`dual-fixture.csv` 只有在每根针都能兼顾两版，并按导出精度回查两版均通过后才生成。`study` 另出 `study.csv` 和 `study.json`。
 
-要带到现场逐根核对，在「导出结果」中选择「打印或另存为 PDF」。[三份 A4 样张](docs/print/)分别展示错网、整套共针回读和定位孔异常。复核单同时列出预期网络与新版原位网络、逐针半径、建议坐标、相对位移和两版余量。
+要带到现场逐根核对，在「导出结果」中选择「打印或另存为 PDF」。[四份 A4 样张](docs/print/)分别展示错网、整套共针回读、孔径变化和基准偏移。复核单同时列出预期网络与新版原位网络、逐针半径、建议坐标、相对位移和两版余量。
 
 **5. 识别临界值。** 当原针或建议点有一项余量的绝对值 ≤ 0.002 mm，页面可点「查看临界针」，CSV 的 `within_2um_of_limit` 列出相关项。2 µm 是本项目提醒核对输入精度的范围，沿用四层板的数值比对阈值。它不改变任何通过条件，也不代表治具的实际精度。校验值按 PCB 文件原始字节计算，可在「配准明细」中核对同名版本。
 

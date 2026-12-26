@@ -9,7 +9,7 @@ import { VERSION } from '../src/audit.mjs';
 // with node --test and makes the packaged HTML usable directly on file://.
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root),'utf8').replace(/\r\n/g,'\n');
-const modules=['registration','geometry','grid','holes','eda','csv','matching','pitch','plan','contacts','audit','exports','study','brief'];
+const modules=['registration','geometry','grid','holes','correspondence','eda','csv','matching','pitch','plan','contacts','audit','exports','study','brief'];
 function packModule(name){
   const exports=[];
   const code=read('src/'+name+'.mjs')
@@ -24,14 +24,15 @@ export function samples(){
   const plan=loadJSON(fileURLToPath(new URL('examples/plan.json',root)));
   const boards=['A_Base','C_ECO','E_Overlap','B_Frame','D_Datum'].map(n=>loadBoard(folder,n));
   boards.push(loadBoard(fileURLToPath(new URL('examples/bore-check/B_H2_100.epcb2',root))));
-  return {plan,boards};
+  const renamed=loadBoard(fileURLToPath(new URL('examples/mount-check/B_Renamed.epcb2',root)));
+  return {plan,boards,renamed};
 }
 
 export function render(state=null) {
   const license=read('LICENSE').trim();
   if(license.includes('*/'))throw Error('Invalid license block');
   const js=['/*!\n'+license+'\n*/',"'use strict';","const PF=Object.create(null);",...modules.map(packModule),
-    ...['dom','drawing','picker','editor','study','print','app'].map(x=>read('web/'+x+'.js'))].join('\n');
+    ...['dom','drawing','picker','mounts','editor','study','print','app'].map(x=>read('web/'+x+'.js'))].join('\n');
   if(/<\/script/i.test(js))throw Error('Unexpected script terminator');
   const hash=createHash('sha256').update(js).digest('base64');
   const payload={schema:1,example:samples(),state};

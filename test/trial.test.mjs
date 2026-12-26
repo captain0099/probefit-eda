@@ -7,16 +7,20 @@ import { samples, render } from '../tools/render.mjs';
 import { audit } from '../src/audit.mjs';
 import { parseProbes } from '../src/csv.mjs';
 
-test('the offline guide links to six cases and loads nothing from the network',()=>{
+test('the offline guide links to seven cases and loads nothing from the network',()=>{
   const files=trialFiles(),guide=files['START.html'];
   assert.doesNotMatch(guide,/<script|<iframe|<object|<base|src=|@@|https?:\/\//i);
-  assert.equal(guide.match(/<article>/g).length,6);
+  assert.equal(guide.match(/<article>/g).length,7);
   for(const match of guide.matchAll(/href="([^"]+)"/g)){
     const target=match[1].split('#')[0];
     if(target)assert.ok(Object.hasOwn(files,target),target);
     else assert.ok(guide.includes('id="'+match[1].slice(1)+'"'));
   }
   assert.equal(files['ProbeFit.html'],render());
+  assert.match(guide,/ProbeFit\.html#mounts/);
+  assert.ok(files['examples/mount-check/B_Renamed.epcb2'].includes('MH4'));
+  const trial=samples(),configured=JSON.parse(files['examples/mount-check/plan.json']);
+  assert.equal(audit(trial.boards[0],trial.renamed,configured).summary.modes.keep,16);
   const probes=parseProbes(files['expected/E-dual.csv']);
   const {boards:[a,c,e],plan}=samples();
   assert.equal(audit(a,e,plan,probes).summary.modes.keep,16);
