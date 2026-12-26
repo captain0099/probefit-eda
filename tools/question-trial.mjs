@@ -18,7 +18,7 @@ const suitePath='examples/questions.json';
 const examples=JSON.parse(read(suitePath));
 const programFiles=['cli.mjs','src/question.mjs','src/intent-memory.mjs','src/brief.mjs','src/audit.mjs',
   'src/contacts.mjs','src/csv.mjs','src/eda.mjs','src/exports.mjs','src/files.mjs','src/geometry.mjs',
-  'src/grid.mjs','src/holes.mjs','src/locate.mjs','src/matching.mjs','src/pitch.mjs',
+  'src/grid.mjs','src/holes.mjs','src/locate.mjs','src/matching.mjs','src/paired.mjs','src/pitch.mjs',
   'src/plan.mjs','src/registration.mjs','src/study.mjs','tools/question-trial.mjs'];
 
 export async function digestFile(path){

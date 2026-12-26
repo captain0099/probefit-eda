@@ -37,7 +37,7 @@ export function stepGap(oldPad,target,fit,row,cfg){
   return null;
 }
 
-export function gridLanding({oldPad,target,fit,origin,needA,needB,step,travel,accept,budget}){
+export function gridBox({oldPad,target,fit,origin,needA,needB,step,travel}){
   if(target.unknown||oldPad?.unknown)return null;
   const next=inFixture(target,fit);
   const span=Math.floor((travel+EPS)/step);
@@ -52,6 +52,14 @@ export function gridLanding({oldPad,target,fit,origin,needA,needB,step,travel,ac
     return left<=right&&bottom<=top;
   }
   if(!trim(next,needB)||(oldPad&&!trim(oldPad,needA)))return null;
+  return {left,right,bottom,top,next};
+}
+
+export function gridLanding(input){
+  const {oldPad,target,fit,origin,needA,needB,step,travel,accept,budget}=input;
+  const box=gridBox(input);
+  if(!box)return null;
+  const {left,right,bottom,top,next}=box;
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const at=(i,j)=>({x:origin.x+i*step,y:origin.y+j*step});
   let best=null;

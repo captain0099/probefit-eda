@@ -82,6 +82,16 @@ function printCheck(r,focus,passed,gate) {
   if(r.shortages.length)lines.push('候选争用  '+r.shortages.length+' 组，当前分配候选中至少缺 '+
     r.shortages.reduce((sum,g)=>sum+g.shortfall,0)+' 个不同落点。仅统计有候选的针。');
   if(r.grid)lines.push('移针步距 '+mm6(r.config.moveStepMm)+' mm  ·  按旧治具 X、Y 轴相对原针计步');
+  if(r.allocation.pairs?.length){
+    const pairs=r.allocation.pairs;
+    lines.push('双针步距复核  '+pairs.length+' 组，联合调整 '+pairs.filter(p=>p.afterMm!==null).length+' 组。');
+    for(const p of focus?pairs.filter(p=>p.ids.includes(focus.id)):pairs.slice(0,5)){
+      lines.push('  '+p.ids.join(' / ')+'  ·  '+p.counts.join(' × ')+' 个落点组合，其中 '+p.eligible+' 组满足两针间距。'+
+        (p.maximumMm===null?'':'最远约 '+p.maximumMm.toFixed(9)+' mm。')+
+        (p.afterMm===null?'':'联调后 '+mm6(p.afterMm)+' mm。'));
+    }
+    lines.push('  上限与组合数只针对指定的两对焊盘，实际采用的落点另查所有同面针。');
+  }
   if(!focus)lines.push(...Object.entries(s.status).map(([k,v])=>'  '+statusNames[k]+'  '+v));
   else {
     const {id,net,side,status,detail,note,action:a,commonTolerance:t}=focus;

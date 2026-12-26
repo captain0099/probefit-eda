@@ -17,10 +17,12 @@ export function reviewCSV(report) {
     '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid','within_2um_of_limit','step_mm','delta_x_steps','delta_y_steps','datum_mode','datum_notes',
     'ref_board','ref_kind','ref_key','ref_net','ref_side','ref_uid','ref_line','ref_distance_mm','ref_edge_mm','ref_overlap_mm',
     'shortage_group','group_pins','group_distinct_pads','group_shortfall',
-    'fixed_pin','min_pitch_mm','before_pitch_mm','after_pitch_mm','farthest_pitch_mm','pitch_shortfall_mm'
+    'fixed_pin','min_pitch_mm','before_pitch_mm','after_pitch_mm','farthest_pitch_mm','pitch_shortfall_mm',
+    'pair_check','mate_id','pair_combinations','pair_pitch_count','pair_max_mm','pair_before_mm','pair_after_mm'
   ];
   const body=report.rows.map(r=>{
     const a=r.action, mode=a?.mode??'none',g=r.shortage?report.shortages[r.shortage-1]:null;
+    const pair=r.pairCheck?report.allocation.pairs[r.pairCheck-1]:null;
     return [r.id,r.net,r.side,r.status,statusNames[r.status],mode,modeNames[mode],
       r.source,r.sourceLine,mm6(r.x),mm6(r.y),mm6(r.radius),mm6(report.config.toleranceMm),mm6(report.fit.max),
       mm6(r.sourceMargin),mm6(r.at.x),mm6(r.at.y),JSON.stringify(r.nets),JSON.stringify(r.hits),
@@ -36,7 +38,9 @@ export function reviewCSV(report) {
       r.reference?.uid,r.reference?.line,mm6(r.reference?.distanceMm),mm6(r.reference?.edgeMm),mm6(r.reference?.overlapMm),
       r.shortage,g?.pins.length,g?.targets.length,g?.shortfall,
       a?.spacing?.pin??r.pitchGap?.pin,mm6(report.config.minPitchMm),
-      mm6(a?.spacing?.beforeMm),mm6(a?.spacing?.afterMm),mm6(r.pitchGap?.farthestMm),mm6(r.pitchGap?.shortMm)];
+      mm6(a?.spacing?.beforeMm),mm6(a?.spacing?.afterMm),mm6(r.pitchGap?.farthestMm),mm6(r.pitchGap?.shortMm),
+      r.pairCheck,pair?.ids.find(id=>id!==r.id),pair?.combinations,pair?.eligible,
+      mm6(pair?.maximumMm),mm6(pair?.beforeMm),mm6(pair?.afterMm)];
   });
   return csv([header,...body]);
 }

@@ -3,11 +3,12 @@ import { prepare } from './plan.mjs';
 import { guard, distance, transform, inverse } from './registration.mjs';
 import { contact, clearance, erode, farthest, movePad, commonPoint, landingWithin, landingBeside, EPS } from './geometry.mjs';
 import { allocate } from './pitch.mjs';
+import { recoverPairs, pairNote } from './paired.mjs';
 import { shortages } from './matching.mjs';
 import { gridLanding, stepBudget, stepGap } from './grid.mjs';
 import { classify, contactIndex, isolated, obstruction, referenceFor, groupKey, indexNets } from './contacts.mjs';
 
-export const VERSION='0.8.0';
+export const VERSION='0.9.0';
 
 // Only retry continuous moves whose best point conflicts with a stationary
 // needle. A discrete move already checks pitch inside its lattice search.
@@ -196,7 +197,7 @@ export function audit(a,b,plan,measured=null) {
     }
   }
   const grid=stepBudget();
-  const ctx={byNet,locked,cfg,fit,oldSpace,newSpace,grid,sourceIndex:A.index,pairWork:0,
+  const ctx={byNet,locked,cfg,fit,oldSpace,newSpace,grid,sourceIndex:A.index,targetIndex:B.index,pairWork:0,
     still:rows.filter(r=>['KEEP','REVIEW','CONFLICT'].includes(r.status))};
   const offers=[];
   for(const row of rows){
@@ -207,6 +208,7 @@ export function audit(a,b,plan,measured=null) {
     for(const e of choices)offers.push(e);
   }
   const {selected:allocations,initial,stats:allocation}=allocate(rows,offers,cfg.minPitchMm);
+  recoverPairs(rows,offers,initial,allocations,allocation,ctx);
   const blocks=shortages(offers,initial,allocations);
   const byId=new Map(rows.map(r=>[r.id,r]));
   for(const [i,group] of blocks.entries()){
@@ -224,10 +226,11 @@ export function audit(a,b,plan,measured=null) {
         ' mm。避让后为 '+fmt(p.afterMm)+' mm，最小针距 '+fmt(p.minimumMm)+' mm。'+
         (p.cushioned?'已为导出坐标取整预留间隔。':'');
     }
-    if(initial.get(row.id)!==allocations.get(row.id)&&row.action)
+    if(!row.pairCheck&&initial.get(row.id)!==allocations.get(row.id)&&row.action)
       row.note+='原分配有针距冲突，已换用其他候选。';
     if(!row.action&&row.candidates)row.note=allocation.initialBlocked?
       '候选被占用或与其他针的间距不足，未分配。':'候选被其他针占用，未重复分配。';
+    if(row.pairCheck)row.note+=pairNote(allocation.pairs[row.pairCheck-1]);
     if(row.shortage){
       const b=blocks[row.shortage-1];
       const names=b.targets.length===1?' '+b.targets[0]:'';

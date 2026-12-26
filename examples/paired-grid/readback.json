@@ -1,0 +1,255 @@
+{
+  "version": "4.1.140",
+  "board": "E_Overlap",
+  "pcb": "762631c3ab894b2e",
+  "readback": [
+    {
+      "id": "a23261ecda347716",
+      "num": "TP01",
+      "x": 336,
+      "y": 1180,
+      "layer": 1,
+      "angle": 0,
+      "pad": [
+        "ELLIPSE",
+        64,
+        64
+      ],
+      "net": "UART_TX",
+      "hole": null
+    },
+    {
+      "id": "3f847f8efa8e2259",
+      "num": "TP02",
+      "x": 464,
+      "y": 1180,
+      "layer": 1,
+      "angle": 0,
+      "pad": [
+        "ELLIPSE",
+        64,
+        64
+      ],
+      "net": "UART_RX",
+      "hole": null
+    },
+    {
+      "id": "b8c790dd4a7af3fa",
+      "num": "TP03",
+      "x": 700,
+      "y": 1180,
+      "layer": 1,
+      "angle": 0,
+      "pad": [
+        "ELLIPSE",
+        64,
+        64
+      ],
+      "net": "3V3",
+      "hole": null
+    },
+    {
+      "id": "f612388d39fe9544",
+      "num": "TP04",
+      "x": 900,
+      "y": 1180,
+      "layer": 1,
+      "angle": 0,
+      "pad": [
+        "ELLIPSE",
+        64,
+        64
+      ],
+      "net": "GND",
+      "hole": null
+    },
+    {
+      "id": "18365ab7d9d5e1b6",
+      "num": "TP05",
+      "x": 1100,
+      "y": 1180,
+      "layer": 1,
+      "angle": 30,
+      "pad": [
+        "RECT",
+        84,
+        60,
+        0
+      ],
+      "net": "SWCLK",
+      "hole": null
+    },
+    {
+      "id": "2e0eebeb2a005adc",
+      "num": "TP06",
+      "x": 1300,
+      "y": 1180,
+      "layer": 1,
+      "angle": 0,
+      "pad": [
+        "ELLIPSE",
+        64,
+        64
+      ],
+      "net": "SWDIO",
+      "hole": null
+    },
+    {
+      "id": "51b94fab6ef6234a",
+      "num": "TP07",
+      "x": 1500,
+      "y": 1180,
+      "layer": 1,
+      "angle": 0,
+      "pad": [
+        "ELLIPSE",
+        64,
+        64
+      ],
+      "net": "NRST",
+      "hole": null
+    },
+    {
+      "id": "04cfa3a6939c27fd",
+      "num": "TP08",
+      "x": 1700,
+      "y": 1180,
+      "layer": 1,
+      "angle": 0,
+      "pad": [
+        "ELLIPSE",
+        64,
+        64
+      ],
+      "net": "BOOT0",
+      "hole": null
+    },
+    {
+      "id": "06d261995d23fe38",
+      "num": "TP09",
+      "x": 338,
+      "y": 240,
+      "layer": 1,
+      "angle": 15,
+      "pad": [
+        "RECT",
+        76,
+        60,
+        0
+      ],
+      "net": "SCL",
+      "hole": null
+    },
+    {
+      "id": "6a2047c6b4f8368a",
+      "num": "TP10",
+      "x": 500,
+      "y": 240,
+      "layer": 1,
+      "angle": 30,
+      "pad": [
+        "OVAL",
+        98,
+        62
+      ],
+      "net": "SDA",
+      "hole": null
+    },
+    {
+      "id": "ddcc85644ba2d28d",
+      "num": "TP11",
+      "x": 700,
+      "y": 240,
+      "layer": 1,
+      "angle": 0,
+      "pad": [
+        "ELLIPSE",
+        64,
+        64
+      ],
+      "net": "CAN_TX",
+      "hole": null
+    },
+    {
+      "id": "1237a9223ca54e2c",
+      "num": "TP12",
+      "x": 900,
+      "y": 240,
+      "layer": 1,
+      "angle": 0,
+      "pad": [
+        "ELLIPSE",
+        64,
+        64
+      ],
+      "net": "CAN_RX",
+      "hole": null
+    },
+    {
+      "id": "77179c58f3629375",
+      "num": "TP13",
+      "x": 1100,
+      "y": 240,
+      "layer": 2,
+      "angle": -30,
+      "pad": [
+        "RECT",
+        92,
+        62,
+        12
+      ],
+      "net": "VREF",
+      "hole": null
+    },
+    {
+      "id": "6a5b559125844a83",
+      "num": "TP14",
+      "x": 1300,
+      "y": 240,
+      "layer": 2,
+      "angle": 0,
+      "pad": [
+        "ELLIPSE",
+        64,
+        64
+      ],
+      "net": "ADC0",
+      "hole": null
+    },
+    {
+      "id": "f2be5c38330072e7",
+      "num": "TP15",
+      "x": 1500,
+      "y": 240,
+      "layer": 2,
+      "angle": 0,
+      "pad": [
+        "ELLIPSE",
+        64,
+        64
+      ],
+      "net": "GND_S",
+      "hole": null
+    },
+    {
+      "id": "a0fa65d2523078fe",
+      "num": "TP16",
+      "x": 1700,
+      "y": 240,
+      "layer": 2,
+      "angle": 0,
+      "pad": [
+        "ELLIPSE",
+        64,
+        64
+      ],
+      "net": "GND_S",
+      "hole": null
+    }
+  ],
+  "drc": {
+    "state": "passed",
+    "failed": 0,
+    "count": 0
+  }
+}
