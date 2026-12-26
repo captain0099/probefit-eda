@@ -69,6 +69,19 @@ function nativeEvidence(r){
     (reference?line(PF.contacts.referenceNames[ref.kind],reference,ref.board==='old'?boardA:boardB,true):'')+
     line('新版建议',target,boardB)+'</ul>';
 }
+function screening(f){
+  if(!f?.total)return '';
+  const list=[
+    ['允许的同面同网焊盘',f.total],['几何或阻焊信息不足',f.unknown],
+    ['已被原针占用或保留',f.reserved],['尺寸不足',f.tooSmall],
+    ['到可接触区的行程不足',f.beyondTravel],['其余未找到合格落点',f.noLanding],['进入分配',f.offered]
+  ];
+  return '<h3>选点筛查</h3>'+list.filter(([k,v],i)=>v||i===list.length-1).map(([k,v])=>kv(k,String(v))).join('')+
+    (f.minimum?kv('到未占用可接触区的最短行程',f.minimum.key+' · '+fixed(f.minimum.travelMm,6)+' mm'):'')+
+    (f.closest&&f.closest.key!==f.minimum.key?kv('超程组中最短所需行程',f.closest.key+' · '+fixed(f.closest.travelMm,6)+' mm'):'')+
+    (f.bestSmall?kv('尺寸不足组中最大中心余量',f.bestSmall.key+' · '+signed(f.bestSmall.marginMm,6)+' mm'):'')+
+    '<p>按上面顺序逐项筛查，每个焊盘只计一次。最短行程按新版扣除阻焊、针尖、公差和配准残差后的可接触区计算。步距、邻点、两版兼容和针距仍需另查。</p>';
+}
 function openDetails(){
   const r=current(),a=r?.action;
   if(!r)return;
@@ -106,7 +119,7 @@ function openDetails(){
     kv('新版核对焊盘',r.nearest||'无')+kv('原位对核对焊盘的余量',signed(r.margin,6))+
     kv('所需半径 A / B',fixed(r.needA,6)+' / '+fixed(r.needB,6))+
     '<p>余量 = 针心到铜面边缘的带符号距离 − 阻焊内缩 − 针尖半径 − 位置公差。新版再减去基准最大残差。铜面外的距离记负。过孔及邻网另行否决。</p>'+
-    '<h3>分配结果 · '+modeLabel[mode(r)]+'</h3>'+
+    screening(r.screen)+'<h3>分配结果 · '+modeLabel[mode(r)]+'</h3>'+
     (a?kv('目标焊盘',a.target)+kv('治具坐标 A',pos(a.fixture))+kv('实际落点 B',pos(a.point))+
       kv('治具移动 ΔX / ΔY',signed(a.delta.x,6)+' / '+signed(a.delta.y,6))+
       kv('两版余量 A / B',signed(a.marginA,6)+' / '+signed(a.marginB,6)):'')+
@@ -314,4 +327,46 @@ function openConfig(draft=bundle(),isImport=false){
     }catch(e){failDialog(e);}
     finally{submit.disabled=false;}
   };
+}
+
+function contentionDiagram(g){
+  if(g.pins.length>7||g.targets.length>6||[...g.pins,...g.targets].some(k=>k.length>12))return '';
+  const h=44+g.pins.length*48,w=440;
+  const y=(i,n)=>32+(h-40)*(i+.5)/n;
+  const heads='font-weight="650"';
+  const art=['<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="原针和新版候选的分配关系">'+
+    textAt(87,23,'旧治具针号','#bfdbcb',13,'middle',heads)+textAt(w-87,23,'新版候选焊盘','#bfdbcb',13,'middle',heads)];
+  for(const [i,list] of g.choices.entries())for(const j of list){
+    const assigned=g.assigned[j]===g.pins[i],ta=y(i,g.pins.length),tb=y(j,g.targets.length);
+    const color=assigned?'#c6fa80':'#ffb36d';
+    art.push('<path d="M151 '+ta+' C213 '+ta+' 227 '+tb+' 289 '+tb+'" fill="none" stroke="'+color+
+      '" stroke-width="'+(assigned?3:2)+'" '+(assigned?'':'stroke-dasharray="5 5"')+'/>');
+  }
+  function node(label,x,cy,color){
+    art.push(rect({x,y:cy},128,32,7,'fill="#11342d" stroke="'+color+'" stroke-width="1.4"'));
+    art.push(textAt(x,cy+5,label,color,15,'middle',heads));
+  }
+  g.pins.forEach((id,i)=>node(id,87,y(i,g.pins.length),rowById.get(id).action?'#c6fa80':'#ffbb8f'));
+  g.targets.forEach((key,i)=>node(key,w-87,y(i,g.targets.length),'#effcf3'));
+  return '<div class="contention-map">'+art.join('')+'</svg><span>实线为本次分配，虚线为未选候选</span></div>';
+}
+function openContention(){
+  const r=current();
+  if(!r?.shortage)return;
+  const g=report.shortages[r.shortage-1];
+  const preview=g.pins.slice(0,160).map((id,i)=>{
+    const a=rowById.get(id).action,keys=g.choices[i];
+    const available=keys.slice(0,12).map(j=>g.targets[j]).join('、')+(keys.length>12?' … 共 '+keys.length+' 个':'');
+    return '<tr><th><button data-jump="'+rowIndices.get(id)+'" class="text-btn">'+esc(id)+icon('next')+'</button></th><td>'+
+      esc(available)+'</td><td>'+esc(a?a.target+' · '+modeLabel[a.mode]:'无建议')+'</td></tr>';
+  });
+  const clipped=preview.length<g.pins.length||g.choices.some(v=>v.length>12);
+  modal('候选争用 · '+g.net+' · '+sideNames[g.side],
+    '<p>这组 <b>'+g.pins.length+' 根针</b>合起来只能选 <b>'+g.targets.length+' 个不同焊盘</b>。一个焊盘只能分给一根针。即使重新分配，至少还有 <b class="ink-none">'+g.shortfall+' 根</b>拿不到落点。</p>'+
+    contentionDiagram(g)+'<div class="table-wrap choices"><table><thead><tr><th>查看针号</th><th>候选焊盘</th><th>本次分配</th></tr></thead><tbody>'+
+    preview.join('')+'</tbody></table></div>'+(clipped?'<p>此处只列部分候选，完整分组在 JSON 的 shortages 中。</p>':'')+
+    '<p>这里只统计原位占用后，通过本次选点、行程和接触检查的移针候选。针距冲突还可能减少分配。请核对是否另有允许接触的同面同网焊盘，或评估改版增加测试点。</p>'+
+    '<div class="actions">'+act('close','返回')+
+    (r.screen?.minimum?.travelMm>0?act('reach','对照最短行程','secondary','chart'):'')+
+    act('config','核对允许的落点','primary','sliders')+'</div>');
 }

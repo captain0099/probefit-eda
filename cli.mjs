@@ -76,6 +76,8 @@ function printCheck(r,focus,passed,gate) {
   ];
   if(f.requireRoundHoles)lines.push('定位孔  '+f.datumChecks.length+' 对同心圆孔的标称孔径与孔壁金属化状态一致。');
   for(const note of f.datumNotes)lines.push('提示  '+note);
+  if(r.shortages.length)lines.push('候选争用  '+r.shortages.length+' 组，当前分配候选中至少缺 '+
+    r.shortages.reduce((sum,g)=>sum+g.shortfall,0)+' 个不同落点。仅统计有候选的针。');
   if(r.grid)lines.push('移针步距 '+mm6(r.config.moveStepMm)+' mm  ·  按旧治具 X、Y 轴相对原针计步');
   if(!focus)lines.push(...Object.entries(s.status).map(([k,v])=>'  '+statusNames[k]+'  '+v));
   else {
@@ -89,6 +91,14 @@ function printCheck(r,focus,passed,gate) {
         mm6(ref.overlapMm)+' mm');
     }
     if(note)lines.push(note);
+    if(focus.shortage){
+      const group=r.shortages[focus.shortage-1];
+      for(const [i,key] of group.pins.slice(0,12).entries()){
+        const target=group.choices[i].slice(0,10).map(j=>group.targets[j]).join(' / ');
+        lines.push('  '+key+' 可选 '+target+(group.choices[i].length>10?' …':''));
+      }
+      if(group.pins.length>12)lines.push('  更多针位见完整 JSON 的 shortages。');
+    }
     if(a)lines.push('  目标 '+a.target+'  ·  治具坐标 ('+mm6(a.fixture.x)+', '+mm6(a.fixture.y)+') mm',
       '  旧板余量 '+(a.marginA===null?'不适用':mm6(a.marginA)+' mm')+'  ·  新板余量 '+mm6(a.marginB)+' mm');
     if(a?.steps)lines.push('  相对原针  X '+a.steps.x+' 步  ·  Y '+a.steps.y+' 步');
@@ -122,8 +132,10 @@ async function check([first,second],v) {
       const {keep,common,new:only,none}=s.summary.modes;
       lines.push([s.value,keep,common,only,none,s.verified?'通过':'未通过'].join('  /  ')+(s.truncated?'  搜索受限':''));
     }
+    if(result.samples.some(s=>s.contentionDeficit))lines.push('各列有候选的针因争用至少缺 '+
+      result.samples.map(s=>s.contentionDeficit).join(' / ')+' 个不同落点。无候选的针不计入此数。');
     if(v.parameter==='radiusMm'&&result.fixedRadii)lines.push('其中 '+result.fixedRadii+' 根针使用 CSV 给定半径，不随默认半径改变。');
-    lines.push('判定、分配或目标有变化的针数  '+result.changes.filter(r=>r.changed).length);
+    lines.push('判定、候选或分配有变化的针数  '+result.changes.filter(r=>r.changed).length);
     return {code:0,data:v.brief?studyBrief(result):result,text:lines.join('\n')};
   }
   const {report,fixture}=packageReview(a,b,audit(a,b,plan,measured));

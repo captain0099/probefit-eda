@@ -1,20 +1,43 @@
 import { prepare } from './plan.mjs';
 import { guard, distance, transform, inverse } from './registration.mjs';
-import { contact, movePad, commonPoint, landingWithin, EPS } from './geometry.mjs';
+import { contact, clearance, erode, movePad, commonPoint, landingWithin, EPS } from './geometry.mjs';
 import { allocate } from './pitch.mjs';
+import { shortages } from './matching.mjs';
 import { gridLanding, stepBudget, stepGap } from './grid.mjs';
 import { classify, contactIndex, isolated, obstruction, referenceFor, groupKey, indexNets } from './contacts.mjs';
 
-export const VERSION='0.4.0';
+export const VERSION='0.5.0';
 
 function targetsFor(row,ctx){
   const {byNet,locked,cfg,fit,oldSpace,newSpace,sourceIndex}=ctx;
   const s=sourceIndex.get(row.source), nominal=movePad(s,fit);
   const targets=byNet.get(groupKey(row.side,row.net))??[];
   const offers=[];
+  // The distance to the eroded target is the minimum travel for B alone.
+  // It is a lower bound for every common, isolated and discrete landing.
+  const f=row.screen={total:targets.length,unknown:0,reserved:0,tooSmall:0,beyondTravel:0,
+    noLanding:0,offered:0,minimum:null,closest:null,bestSmall:null,locked:null};
   for(const target of targets){
-    if(target.unknown||locked.has(target.key)||contact(target,target,row.needB)<-EPS)continue;
-    if(distance(target,row.at)>cfg.maxMoveMm+Math.hypot(target.w,target.h)/2+EPS)continue;
+    if(target.unknown){f.unknown++;continue;}
+    const reserved=locked.get(target.key);
+    if(reserved){
+      f.reserved++;f.locked??={key:target.key,pin:reserved.id};continue;
+    }
+    const slack=contact(target,target,row.needB);
+    const usable=erode(target,target.inset+row.needB);
+    if(slack<-EPS||!usable){
+      f.tooSmall++;
+      if(!f.bestSmall||slack>f.bestSmall.marginMm)f.bestSmall={key:target.key,marginMm:slack};
+      continue;
+    }
+    const travel=Math.max(0,-clearance(usable,row.at));
+    if(!f.minimum||travel<f.minimum.travelMm)f.minimum={key:target.key,travelMm:travel};
+    if(travel>cfg.maxMoveMm+EPS){
+      f.beyondTravel++;
+      if(!f.closest||travel<f.closest.travelMm)
+        f.closest={key:target.key,travelMm:travel,extraMm:travel-cfg.maxMoveMm};
+      continue;
+    }
     for(const mode of ['common','new']){
       const common=mode==='common';
       const accept=(point,fixture)=>isolated(newSpace,target,point,row.needB)&&
@@ -35,7 +58,23 @@ function targetsFor(row,ctx){
       break;
     }
   }
+  f.offered=offers.length;
+  f.noLanding=f.total-f.unknown-f.reserved-f.tooSmall-f.beyondTravel-f.offered;
   return offers;
+}
+function reason(row,cfg){
+  const f=row.screen,fmt=x=>String(Number(x.toFixed(9)));
+  if(!f?.total)return '当前允许下针的点中，没有同面同网目标。';
+  if(f.tooSmall===f.total)return '即使对准 '+f.bestSmall.key+' 中心，仍缺 '+
+    fmt(-f.bestSmall.marginMm)+' mm 接触余量。';
+  if(f.reserved===f.total)return f.locked.key+' 已由原针 '+f.locked.pin+' 占用，本组没有空闲目标。';
+  if(f.beyondTravel&&f.noLanding===0){
+    return '在未占用且尺寸足够的目标中，到 '+f.closest.key+' 可接触区域至少移动 '+
+      fmt(f.closest.travelMm)+' mm，超过行程 '+fmt(f.closest.extraMm)+' mm。';
+  }
+  if(f.unknown===f.total)return '本组均缺少可确认的接触几何，请检查焊盘与开窗。';
+  return cfg.moveStepMm?'当前步距、行程和接触条件下未找到建议，请对照选点筛查。':
+    '未找到同时满足各项约束的建议点，请对照选点筛查。';
 }
 
 function keepAction(row,pad){
@@ -106,6 +145,13 @@ export function audit(a,b,plan,measured=null) {
     for(const e of choices)offers.push(e);
   }
   const {selected:allocations,initial,stats:allocation}=allocate(rows,offers,cfg.minPitchMm);
+  const blocks=shortages(offers,initial,allocations);
+  const byId=new Map(rows.map(r=>[r.id,r]));
+  for(const [i,group] of blocks.entries()){
+    const first=byId.get(group.pins[0]);
+    group.net=first.net;group.side=first.side;
+    for(const id of group.pins)byId.get(id).shortage=i+1;
+  }
   for(const row of rows){
     if(allocations.has(row.id))row.action=allocations.get(row.id);
     if(row.action?.limited)row.note='受行程上限约束，已在可移动范围内重新求落点。';
@@ -113,9 +159,14 @@ export function audit(a,b,plan,measured=null) {
       row.note+='原分配有针距冲突，已换用其他候选。';
     if(!row.action&&row.candidates)row.note=allocation.initialBlocked?
       '候选被占用或与其他针的间距不足，未分配。':'候选被其他针占用，未重复分配。';
+    if(row.shortage){
+      const b=blocks[row.shortage-1];
+      const names=b.targets.length===1?' '+b.targets[0]:'';
+      row.note+='这组 '+b.pins.length+' 根针只有 '+b.targets.length+' 个不同候选焊盘'+names+
+        '。只重排这批候选，至少仍缺 '+b.shortfall+' 个落点。';
+    }
     if(!row.action&&!row.candidates&&!['REVIEW','CONFLICT'].includes(row.status))
-      row.note=cfg.moveStepMm?'当前探测面、步距、行程和几何条件下没有可用建议。':
-        '指定探测面、移针上限和尺寸条件下没有可用建议。';
+      row.note=reason(row,cfg);
     if(cfg.moveStepMm&&(!row.action||row.action.mode==='new')&&
        !['REVIEW','CONFLICT'].includes(row.status)){
       const gap=stepGap(A.index.get(row.source),B.index.get(row.action?.target??row.nearest),fit,row,cfg);
@@ -139,5 +190,5 @@ export function audit(a,b,plan,measured=null) {
   const summary={total,status,modes,unchanged:modes.keep===total,dualUse:modes.keep+modes.common,
     covered:total-modes.none,travelMm:rows.reduce((sum,r)=>sum+(r.action?.distance||0),0)};
   return {version:VERSION,unit:'mm',frame:'PCB data origin, top view, +Y up',input:measured?'csv':'pcb',
-    old:boardMeta(A),next:boardMeta(B),config:cfg,fit,allocation,summary,marginWatch,...(cfg.moveStepMm?{grid}:{}),rows};
+    old:boardMeta(A),next:boardMeta(B),config:cfg,fit,allocation,shortages:blocks,summary,marginWatch,...(cfg.moveStepMm?{grid}:{}),rows};
 }

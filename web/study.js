@@ -1,4 +1,10 @@
-function openStudy(){
+function studyReach(){
+  const t=current()?.screen?.minimum?.travelMm;
+  if(!(t>0&&t<=1000))return openStudy();
+  const low=Math.max(0,Math.floor(t*100-.000001)/100),high=Math.min(1000,Math.ceil(t*100+.000001)/100);
+  openStudy({key:'maxMoveMm',values:[low,Number(t.toFixed(9)),high]});
+}
+function openStudy(preset){
   const {sampleStudy,combineStudy,studyCSV,studyValues,parameters}=PF.study;
   const initial={
     toleranceMm:[0,.05,.08,.1,.12,.14,.15,.16,.18,.2,.25,.3,.35],
@@ -7,6 +13,7 @@ function openStudy(){
     moveStepMm:[0,.01,.0254,.05,.1,.2,.25,.5],
     minPitchMm:[0,.8,1,1.27,1.5,2,2.54,3,4,5,5.08]
   };
+  if(preset)initial[preset.key]=preset.values;
   const mark={keep:'原',common:'共',new:'新',none:'×'};
   modal('参数试算', '<p>一次改变一个治具参数。每一列都重新配准、分配并检查间距，整套共针还会用 CSV 回读两版。</p>'+
     '<div class="study-controls"><label class="field">参数<select id="study-key">'+Object.entries(parameters).map(([k,v])=>option(k,v)).join('')+'</select></label>'+
@@ -14,6 +21,7 @@ function openStudy(){
     '<div id="study-output" aria-live="polite"></div>',true);
   $('dialog').classList.add('picking');
   const controls=$('study-key'),field=$('study-values'),run=$('study-run'),out=$('study-output');
+  if(preset)controls.value=preset.key;
   let generation=0;
   const setDefaults=()=>{
     const k=controls.value;
@@ -28,19 +36,23 @@ function openStudy(){
       '<td>'+s.summary[key]+'</td>').join('')+'</tr>';
     const verified='<tr class="study-summary"><th>整套回读</th>'+samples.map(s=>
       '<td class="'+(s.verified?'ink-keep':'muted')+'">'+(s.verified?'通过':'—')+'</td>').join('')+'</tr>';
-    const notes=(k==='moveStepMm'?'<p>步距为 0 时允许连续移动。每个非零值都按旧治具坐标系在原针周围重新选点，不能用较小步距的结果直接推断下一列。</p>':'')+
+    const contested=samples.some(s=>s.contentionDeficit);
+    const shortage=contested?'<tr class="study-summary"><th>争用缺口</th>'+samples.map(s=>
+      '<td>'+s.contentionDeficit+'</td>').join('')+'</tr>':'';
+    const notes=(contested?'<p>带「争」的单元格有候选争用。争用缺口只统计有候选的针，表示至少还缺几个不同焊盘。无候选的针另计，缺口为 0 也可能无法覆盖。</p>':'')+
+      (k==='moveStepMm'?'<p>步距为 0 时允许连续移动。每个非零值都按旧治具坐标系在原针周围重新选点，不能用较小步距的结果直接推断下一列。</p>':'')+
       (k==='radiusMm'&&result.fixedRadii?'<p>CSV 为 '+result.fixedRadii+' 根针指定了半径。这些针不随默认半径改变。</p>':'')+
       (samples.some(s=>s.truncated)?'<p>部分列达到针距搜索上限，可能还有其他可行分配。</p>':'');
     const keyLegend=Object.entries(modeLabel).map(([m,name])=>'<span><i class="bg-'+m+' dot"></i>'+name+'</span>').join('');
-    out.innerHTML=notes+'<div class="study-caption"><b>'+changed.length+' 根针的判定、建议或目标变化</b>'+
+    out.innerHTML=notes+'<div class="study-caption"><b>'+changed.length+' 根针的判定、候选或分配变化</b>'+
       '<span>点击单元格，将该数值带回复核页</span></div>'+
       '<div class="matrix-key">'+keyLegend+'</div>'+
       '<div class="matrix"><table><thead><tr><th scope="col">针号 · 网络</th>'+header+'</tr></thead>'+
-      '<tbody>'+overview('两版共用','dualUse')+overview('新版覆盖','covered')+verified+
+      '<tbody>'+overview('两版共用','dualUse')+overview('新版覆盖','covered')+shortage+verified+
       index.slice(0,500).map(({id,net,changed,i})=>'<tr><th scope="row" title="'+esc(id+' · '+net)+'">'+(changed?'● ':'')+esc(id)+' <small>'+esc(net)+'</small></th>'+
         samples.map(({value,rows},n)=>{
-          const r=rows[i],hint=esc(r.id+' · '+value+' mm · '+statusNames[r.status]+' · '+modeLabel[r.mode]+(r.target?' → '+r.target:''));
-          return '<td><button data-col="'+n+'" data-index="'+i+'" class="cell '+r.mode+'" title="'+hint+'" aria-label="'+hint+'">'+mark[r.mode]+'</button></td>';
+          const r=rows[i],hint=esc(r.id+' · '+value+' mm · '+statusNames[r.status]+' · '+modeLabel[r.mode]+(r.target?' → '+r.target:'')+(r.contested?' · 候选争用':''));
+          return '<td><button data-col="'+n+'" data-index="'+i+'" class="cell '+r.mode+'" title="'+hint+'" aria-label="'+hint+'">'+mark[r.mode]+(r.contested?' · 争':'')+'</button></td>';
         }).join('')+'</tr>').join('')+'</tbody></table></div>'+
       (index.length>500?'<p>表格仅展示前 500 项，下载包含全部针位。</p>':'')+
       '<p>表内是所选离散条件下的结果。点数相同的两列也可能分配给不同的焊盘。实际生产请留出工艺余量。</p>'+

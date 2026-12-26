@@ -178,6 +178,7 @@ function renderDetail(){
     '</div><div class="readouts">'+shift+
       (sideRef?kv('异面同网参考',r.evidence.reference.key+' · '+sideNames[r.evidence.reference.side]):
         kv('原位对 ' + (r.nearest||'同网点')+' 余量',signed(r.margin,figures)))+threshold+'</div>'+
+    (r.shortage?'<button class="evidence contention" data-do="contention">'+icon('chart')+'查看候选争用'+icon('next')+'</button>':'')+
     '<button class="evidence" data-do="evidence">'+icon('file')+'核对来源与计算依据'+icon('next')+'</button>';
   const [prev,next]=all('.pair button',box);
   prev.ariaLabel='上一针';next.ariaLabel='下一针';prev.title='上一针';next.title='下一针';
@@ -210,7 +211,7 @@ function setDialogFocus(){
 }
 const actions={
   close:closeModal,open:openInput,config:openConfig,save:openExport,help:openHelp,study:openStudy,
-  evidence:openDetails,alignment:openAlignment,threshold:openThreshold,
+  evidence:openDetails,alignment:openAlignment,threshold:openThreshold,contention:openContention,reach:studyReach,
   zoomin:()=>zoomAt(1.4),zoomout:()=>zoomAt(1/1.4),fit:resetCamera,focus:setDialogFocus,
   silk:()=>{$('silk').setAttribute('aria-pressed',$('silk').getAttribute('aria-pressed')!=='true');requestMap();},
   next:()=>stepPin(1),prev:()=>stepPin(-1),clear:clearFilters,replay:doReplay,
@@ -270,7 +271,7 @@ function boot(){
     }
     if(t.view){view=t.view;syncControls();requestMap();return;}
     if(t.row!==undefined){selectPin(report.rows[Number(t.row)].id);return;}
-    if(t.jump!==undefined){closeModal();selectPin(report.rows[Number(t.jump)].id);return;}
+    if(t.jump!==undefined){closeModal();selectPin(report.rows[Number(t.jump)].id,true);return;}
   });
   document.addEventListener('keydown',e=>{
     if($('dialog').open||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,select,textarea'))return;

@@ -471,3 +471,11 @@ dialog.picking{width:min(1100px,96vw)}
   .row-actions #revert:not([hidden]){position:absolute;right:0;bottom:2px;background:var(--paper);font-size:11px}
   .filenames{max-width:calc(100% - 64px)}
 }
+
+.evidence.contention{color:#a05227;border:0;background:#fff3e7;padding:9px;border-radius:7px;margin:6px 0 12px}
+.contention-map{background:#113a32;border-radius:12px;padding:8px 4px 13px;text-align:center}
+.contention-map svg{display:block;width:100%;max-width:450px;margin:auto}
+.contention-map span{color:#cce1d9;font-size:12px}
+.choices table{white-space:normal;overflow-wrap:anywhere}
+.choices .text-btn{color:#126549;word-break:break-all}
+.choices .ic{width:13px;height:13px;vertical-align:middle}

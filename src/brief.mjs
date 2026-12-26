@@ -30,6 +30,7 @@ function detail(r){
 export function checkBrief(report,focus=null){
   const {fit,verification:v}=report;
   const result={schema:briefSchema,kind:'check',version:VERSION,unit:'mm',input:report.input,
+    contention:{groups:report.shortages.length,shortfall:report.shortages.reduce((n,g)=>n+g.shortfall,0)},
     summary:counts(report.summary),verification:{ok:v.ok,code:v.code},
     cautions:{nearLimit:report.marginWatch.ids.length,allocationCapped:report.allocation.truncated,
       sameFileContent:!!report.old.sha256&&report.old.sha256===report.next.sha256,
@@ -37,14 +38,20 @@ export function checkBrief(report,focus=null){
       maskAssumption:report.config.inheritedMaskInsetMm!==null,
       roundHolesRequired:fit.requireRoundHoles,datumNotes:fit.datumNotes.length}};
   if(report.gate)result.gate={name:report.gate.name,passed:report.gate.passed};
-  if(focus)result.pin=detail(focus);
+  if(focus){
+    result.pin=detail(focus);
+    if(focus.shortage){
+      const g=report.shortages[focus.shortage-1];
+      result.pin.contention={group:focus.shortage,pins:g.pins.length,targets:g.targets.length,shortfall:g.shortfall};
+    }
+  }
   return result;
 }
 
 export function studyBrief(result){
   return {schema:briefSchema,kind:'study',version:VERSION,unit:'mm',
     parameter:result.parameter,fixedRadii:result.fixedRadii,changed:result.changes.filter(r=>r.changed).length,
-    samples:result.samples.map(s=>({value:s.value,verified:s.verified,allocationCapped:s.truncated,
+    samples:result.samples.map(s=>({value:s.value,verified:s.verified,allocationCapped:s.truncated,contentionDeficit:s.contentionDeficit,
       summary:counts(s.summary)}))};
 }
 

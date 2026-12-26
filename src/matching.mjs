@@ -77,3 +77,49 @@ export function assign(offers) {
   }
   return result;
 }
+
+// A Hall witness explains a lack of distinct targets BEFORE movable-pair
+// pitch repair. Start from all unmatched pins with nonempty choices. Visit
+// every offered target, and only its matched owner on the reverse arc.
+// A free target here would be an augmenting path, contradicting maximal flow.
+export function shortages(offers,initial,final=initial){
+  const choices=new Map(),owner=new Map(),actual=new Map();
+  for(const e of offers){
+    if(!choices.has(e.id))choices.set(e.id,new Set());
+    choices.get(e.id).add(e.target);
+  }
+  for(const [id,e] of initial)owner.set(e.target,id);
+  for(const [id,e] of final)actual.set(e.target,id);
+  const roots=[...choices.keys()].filter(id=>!initial.has(id)).sort();
+  if(!roots.length)return [];
+  const reached=new Set(roots),fromTarget=new Map();
+  for(const id of reached){
+    for(const key of choices.get(id)){
+      if(!owner.has(key))throw Error('Unexpected augmenting path');
+      if(!fromTarget.has(key))fromTarget.set(key,[]);
+      fromTarget.get(key).push(id);
+      reached.add(owner.get(key));
+    }
+  }
+
+  // Merge overlapping searches, but do not pull in a flexible pin outside
+  // the deficient set merely because it could also have used this pad.
+  const blocks=[];
+  for(const root of roots){
+    if(!reached.delete(root))continue;
+    const members=new Set([root]),neighbors=new Set();
+    for(const id of members)for(const key of choices.get(id)){
+      if(neighbors.has(key))continue;
+      neighbors.add(key);
+      for(const other of fromTarget.get(key))if(reached.delete(other))members.add(other);
+    }
+    const pins=[...members].sort(),targets=[...neighbors].sort();
+    const index=new Map(targets.map((key,i)=>[key,i]));
+    const shortfall=pins.length-targets.length;
+    if(shortfall<=0)throw Error('Invalid matching witness');
+    blocks.push({pins,targets,shortfall,
+      choices:pins.map(id=>[...choices.get(id)].map(key=>index.get(key)).sort((a,b)=>a-b)),
+      assigned:targets.map(key=>actual.get(key)??null)});
+  }
+  return blocks;
+}

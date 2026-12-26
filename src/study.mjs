@@ -9,7 +9,7 @@ export const parameters=Object.freeze({
 });
 
 export function studyValues(key,input){
-  guard(Object.hasOwn(parameters,key),'STUDY_KEY','请选择位置公差、最大移针距离、默认针尖半径或同面最小针距。');
+  guard(Object.hasOwn(parameters,key),'STUDY_KEY','请选择位置公差、最大移针距离、默认针尖半径、同面最小针距或移针步距。');
   const raw=Array.isArray(input)?input:String(input??'').split(/[,，\s]+/);
   guard(raw.length>=2&&raw.length<=32,'STUDY_COUNT','请提供 2 至 32 个以逗号分隔的毫米数。');
   const values=raw.map(v=>{
@@ -26,9 +26,9 @@ export function studyValues(key,input){
 export function sampleStudy(a,b,plan,probes,key,value){
   const {report}=packageReview(a,b,audit(a,b,{...plan,[key]:value},probes));
   return {value,summary:report.summary,verified:report.verification.ok,
-    truncated:report.allocation.truncated,
+    truncated:report.allocation.truncated,contentionDeficit:report.shortages.reduce((sum,g)=>sum+g.shortfall,0),
     rows:report.rows.map(r=>({id:r.id,net:r.net,status:r.status,mode:r.action?.mode??'none',
-      target:r.action?.target??null,travel:r.action?.distance??null,marginA:r.action?.marginA??null,
+      candidates:r.candidates,contested:!!r.shortage,target:r.action?.target??null,travel:r.action?.distance??null,marginA:r.action?.marginA??null,
       marginB:r.action?.marginB??null}))};
 }
 
@@ -36,7 +36,7 @@ export function combineStudy(a,b,plan,probes,key,samples){
   const first=samples[0].rows;
   const changes=first.map((r,i)=>{
     const history=samples.map(s=>s.rows[i]);
-    const changed=history.some(q=>q.status!==r.status||q.mode!==r.mode||q.target!==r.target);
+    const changed=history.some(q=>q.status!==r.status||q.mode!==r.mode||q.target!==r.target||q.contested!==r.contested||q.candidates!==r.candidates);
     return {id:r.id,net:r.net,changed};
   });
   return {unit:'mm',from:a.title,to:b.title,plan,parameter:key,
@@ -51,8 +51,8 @@ export function study(a,b,plan,probes,key,input){
 }
 export function studyCSV(result){
   const header=['parameter','value_mm','id','net','status','原位判定','mode','建议类别','target',
-    'travel_mm','margin_a_mm','margin_b_mm','all_dual_verified','search_capped'];
+    'travel_mm','margin_a_mm','margin_b_mm','all_dual_verified','search_capped','candidate_count','in_contested_group','all_contention_deficit'];
   return csv([header,...result.samples.flatMap(s=>s.rows.map(r=>[result.parameter,s.value,r.id,r.net,r.status,
     statusNames[r.status],r.mode,modeNames[r.mode],r.target,mm6(r.travel),mm6(r.marginA),mm6(r.marginB),
-    s.verified,s.truncated]))]);
+    s.verified,s.truncated,r.candidates,r.contested,s.contentionDeficit]))]);
 }

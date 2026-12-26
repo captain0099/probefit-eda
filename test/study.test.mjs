@@ -32,3 +32,15 @@ test('study rejects ambiguous or oversized ranges',()=>{
   assert.throws(()=>studyValues('toString','0,1'));
   assert.throws(()=>studyValues('radiusMm','0,1'));
 });
+
+test('a losing pin switches from out-of-reach to contested even if it still has no action',()=>{
+  const scan=study(a,b,plan,null,'maxMoveMm',[2.02,2.0272,2.03,6]);
+  assert.deepEqual(scan.samples.map(x=>x.contentionDeficit),[0,1,1,1]);
+  assert.deepEqual(scan.samples.map(x=>x.summary.covered),[10,11,11,13]);
+  const loss=scan.changes.find(x=>x.id==='TP16');
+  assert.equal(loss.changed,true);
+  const rows=table(studyCSV(scan)).filter(r=>r.id==='TP16');
+  assert.deepEqual(rows.map(r=>r.mode),Array(4).fill('none'));
+  assert.deepEqual(rows.map(r=>r.candidate_count),['0','1','1','1']);
+  assert.deepEqual(rows.map(r=>r.in_contested_group),['false','true','true','true']);
+});

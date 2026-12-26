@@ -16,7 +16,8 @@ test('the manual video page uses local artifacts, working chapters, and the stan
     assert.ok(html.includes('/blob/'+branch+'/docs/native/README.md'));
     assert.ok(html.includes('ProbeFit.html#steps/TP01'));
     assert.ok(html.includes('ProbeFit.html#bore')&&html.includes('/examples/bore-check/README.md'));
-    assert.equal(html.match(/<article>/g).length,5);
+    assert.equal(html.match(/<article>/g).length,6);
+    assert.ok(html.includes('ProbeFit.html#eco/TP16')&&html.includes('/docs/contention.md'));
     assert.doesNotThrow(()=>new Script(files['player.js']));
     const times=[...html.matchAll(/data-seconds="([\d.]+)"/g)].map(m=>Number(m[1]));
     assert.deepEqual(times,[0,12,23.5,42,51,77.5,92,120.5,130]);
