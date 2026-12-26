@@ -1,0 +1,60 @@
+{
+  "version": "4.1.140",
+  "board": "B_Frame",
+  "pcb": "851c7b47e7391891",
+  "readback": [
+    {
+      "id": "667bf890cc55fad5",
+      "num": "MH4",
+      "x": 2288,
+      "y": -888,
+      "layer": 12,
+      "hole": [
+        "ROUND",
+        110
+      ],
+      "plated": false
+    },
+    {
+      "id": "c7514100ec1809a1",
+      "num": "MH2",
+      "x": 2288,
+      "y": 888,
+      "layer": 12,
+      "hole": [
+        "ROUND",
+        110
+      ],
+      "plated": false
+    },
+    {
+      "id": "39412a49e833d6c5",
+      "num": "MH3",
+      "x": 1092,
+      "y": -888,
+      "layer": 12,
+      "hole": [
+        "ROUND",
+        110
+      ],
+      "plated": false
+    },
+    {
+      "id": "4539c70baceda538",
+      "num": "MH1",
+      "x": 1092,
+      "y": 888,
+      "layer": 12,
+      "hole": [
+        "ROUND",
+        110
+      ],
+      "plated": false
+    }
+  ],
+  "drc": {
+    "state": "passed",
+    "failed": 0,
+    "count": 0
+  }
+}
