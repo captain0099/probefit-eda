@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clearance, contact, commonPoint, erode, movePad, witness } from '../src/geometry.mjs';
+import { clearance, contact, commonPoint, erode, movePad, witness, projectPair, landingWithin } from '../src/geometry.mjs';
 import { distance, transform, radians } from '../src/registration.mjs';
 const rect=(x,y,w,h,angle=0,r=0,inset=0)=>({x,y,w,h,angle,r,inset});
 const circle=(x,y,r=1)=>rect(x,y,2*r,2*r,0,r);
@@ -61,4 +61,52 @@ test('deterministic disk oracle and independent sampled contact lower bound',()=
     if(lower>0)assert.ok(sol && sol.slack>=lower-1e-7);
     if(sol)assert.ok(contact(a,sol,.2)>=-1e-8 && contact(b,sol,.2)>=-1e-8);
   }
+});
+
+test('projection covers disk/disk, segment/disk and intersecting segment boundaries',()=>{
+  const p=projectPair(circle(-.5,0),circle(.5,0),{x:0,y:3});
+  near(p.x,0);near(p.y,Math.sqrt(.75));
+  const q=projectPair(rect(-1,0,2,6),circle(.5,0),{x:3,y:2});
+  near(q.x,0);near(q.y,Math.sqrt(.75));
+  const r=projectPair(rect(0,0,2,8),rect(0,0,8,2),{x:3,y:4});
+  near(r.x,1);near(r.y,1);
+  const crossing=projectPair(rect(0,0,0,6),rect(0,0,6,0),{x:3,y:4});
+  near(crossing.x,0);near(crossing.y,0);
+  assert.equal(projectPair(circle(0,0),circle(1.6,1.6),{x:1,y:1}),null);
+  const tangent=projectPair(circle(0,0),circle(2,0),{x:1,y:3});
+  near(tangent.x,1);near(tangent.y,0);
+});
+
+test('travel disk can clip a best landing without eliminating it',()=>{
+  const a=circle(0,0,.8),b=circle(.9,0,.8),o={x:0,y:0};
+  const p=landingWithin(a,b,.3,.3,o,.42);
+  assert.equal(p.limited,true);near(p.x,.42);near(p.y,0);
+  near(contact(a,p,.3),.08);near(contact(b,p,.3),.02);
+  assert.equal(landingWithin(a,b,.3,.3,o,.399),null);
+  near(landingWithin(null,b,.3,.3,o,.4).x,.4);
+  assert.equal(landingWithin(a,b,.3,.3,o,.451).limited,false);
+});
+
+test('arbitrarily rotated travel-limited solutions dominate independent polar samples',()=>{
+  let state=33892,count=0;
+  const rnd=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/2**32);
+  for(let i=0;i<175;i++){
+    const a=rect(0,0,1.1+rnd(),1.1+rnd(),rnd()*180,.5*rnd());
+    const b=rect(.1+rnd(),rnd()-.5,1+rnd(),1+rnd(),rnd()*180,.45*rnd());
+    const o={x:.4*rnd()-.2,y:.4*rnd()-.2},limit=.01+.5*rnd();
+    const p=landingWithin(a,b,.25,.26,o,limit);
+    let sampled=-Infinity;
+    for(let j=0;j<=10;j++)for(let k=0;k<72;k++){
+      const t=k*Math.PI/36;
+      const q={x:o.x+limit*j*.1*Math.cos(t),y:o.y+limit*j*.1*Math.sin(t)};
+      sampled=Math.max(sampled,Math.min(contact(a,q,.25),contact(b,q,.26)));
+    }
+    if(sampled>0)assert.ok(p);
+    if(p){
+      assert.ok(distance(o,p)<=limit+1e-8);
+      assert.ok(Math.min(contact(a,p,.25),contact(b,p,.26))>=Math.max(0,sampled)-1e-7);
+      if(p.limited)count++;
+    }
+  }
+  assert.ok(count>20);
 });

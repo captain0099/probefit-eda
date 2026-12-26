@@ -117,3 +117,93 @@ export function commonPoint(a,b,requiredA,requiredB=requiredA) {
   if (Math.min(marginA,marginB)<-EPS) return null;
   return {...point,marginA,marginB,slack:Math.min(marginA,marginB)};
 }
+
+// Projection onto a rounded box: project onto its rectangular core, then
+// move at most its sweep radius back towards the reference position.
+export function project(box,origin){
+  const q=core(box).project(origin),d=distance(origin,q);
+  return d<=box.r ? {x:origin.x,y:origin.y} : between(q,origin,box.r/d);
+}
+
+function features(box){
+  const {w,h,r}=box, x=w/2-r,y=h/2-r;
+  const line=(u,v,s,t)=>[world(box,u,v),world(box,s,t)];
+  const segments=[line(-x,h/2,x,h/2),line(-x,-h/2,x,-h/2),line(w/2,-y,w/2,y),line(-w/2,-y,-w/2,y)];
+  // Full disks centered at the corners are subsets of the rounded box.
+  // Their interior arcs add valid candidates without needing angle tests.
+  const disks=r>0?core(box).corners.map(c=>({...c,r})):[];
+  return {segments,disks};
+}
+function lineDisk([a,b],center,take){
+  const len=distance(a,b);
+  if(len<EPS)return;
+  const ux=(b.x-a.x)/len,uy=(b.y-a.y)/len;
+  const along=(center.x-a.x)*ux+(center.y-a.y)*uy;
+  const perp=(center.x-a.x)*uy-(center.y-a.y)*ux;
+  if(Math.abs(perp)>center.r+EPS)return;
+  const offset=Math.sqrt(Math.max(0,(center.r-perp)*(center.r+perp)));
+  for(const pos of [along-offset,along+offset])
+    if(pos>=-EPS&&pos<=len+EPS)take({x:a.x+ux*pos,y:a.y+uy*pos});
+}
+function twoDisks(a,b,take){
+  const d=distance(a,b);
+  if(d<EPS||d>a.r+b.r+EPS||d<Math.abs(a.r-b.r)-EPS)return;
+  const x=(d+(a.r-b.r)*(a.r+b.r)/d)/2;
+  const y=Math.sqrt(Math.max(0,(a.r-x)*(a.r+x)));
+  const u=(b.x-a.x)/d,v=(b.y-a.y)/d;
+  for(const sign of [1,-1])take({x:a.x+u*x-sign*v*y,y:a.y+v*x+sign*u*y});
+}
+
+// Euclidean projection onto the intersection. If neither single-set
+// projection lies in the other, both boundaries must be active. Enumerate
+// their straight/round features; endpoints cover collinear degeneracies.
+export function projectPair(A,B,origin){
+  if(!A||!B)return null;
+  const a=project(A,origin),b=project(B,origin);
+  if(clearance(B,a)>=-EPS)return a;
+  if(clearance(A,b)>=-EPS)return b;
+  if(distance(A,B)>(Math.hypot(A.w,A.h)+Math.hypot(B.w,B.h))/2+EPS)return null;
+  let point=null,minimum=Infinity;
+  function take(p){
+    if(!p||clearance(A,p)<-EPS||clearance(B,p)<-EPS)return;
+    const d=distance(p,origin);
+    if(d<minimum){minimum=d;point=p;}
+  }
+  const f=features(A),g=features(B);
+  for(const edge of f.segments){
+    take(edge[0]);take(edge[1]);
+    for(const line of g.segments)take(intersection(...edge,...line));
+    for(const disk of g.disks)lineDisk(edge,disk,take);
+  }
+  for(const line of g.segments){
+    take(line[0]);take(line[1]);
+    for(const disk of f.disks)lineDisk(line,disk,take);
+  }
+  for(const c of f.disks)for(const d of g.disks)twoDisks(c,d,take);
+  return point;
+}
+
+// Optimize contact slack inside the allowed travel disk. Checking just the
+// unconstrained safest point would wrongly reject some short-stroke repairs.
+export function landingWithin(a,b,needA,needB,origin,maxMove){
+  if(!b||b.unknown||a?.unknown||!(maxMove>=0))return null;
+  const free=a?commonPoint(a,b,needA,needB):{x:b.x,y:b.y,slack:contact(b,b,needB)};
+  if(!free||free.slack < -EPS)return null;
+  const centerTravel=distance(free,origin);
+  if(centerTravel<=maxMove+EPS)return {x:free.x,y:free.y,limited:false};
+  function bestAt(slack){
+    const B=erode(b,b.inset+needB+slack);
+    if(!B)return null;
+    const p=a?projectPair(erode(a,a.inset+needA+slack),B,origin):project(B,origin);
+    return p&&distance(p,origin)<=maxMove+EPS?p:null;
+  }
+  let point=bestAt(0);
+  if(!point)return null;
+  let lo=0,hi=free.slack;
+  for(let i=0;i<48&&hi-lo>1e-9;i++){
+    const mid=(hi+lo)/2,q=bestAt(mid);
+    if(q){lo=mid;point=q;}else hi=mid;
+  }
+  if(contact(b,point,needB)<-EPS||(a&&contact(a,point,needA)<-EPS))return null;
+  return {...point,limited:true};
+}

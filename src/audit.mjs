@@ -1,6 +1,6 @@
 import { prepare } from './plan.mjs';
 import { guard, distance, transform, inverse } from './registration.mjs';
-import { contact, movePad, commonPoint, EPS } from './geometry.mjs';
+import { contact, movePad, commonPoint, landingWithin, EPS } from './geometry.mjs';
 import { assign } from './matching.mjs';
 import { classify, contactIndex, isolated, groupKey, indexNets } from './contacts.mjs';
 
@@ -14,9 +14,9 @@ function targetsFor(row,ctx){
   for(const target of targets){
     if(target.unknown||locked.has(target.key)||contact(target,target,row.needB)<-EPS)continue;
     if(distance(target,row.at)>cfg.maxMoveMm+Math.hypot(target.w,target.h)/2+EPS)continue;
-    const common=commonPoint(nominal,target,row.needA,row.needB);
-    const priority=common?[{point:common,mode:'common'},{point:target,mode:'new'}]:[{point:target,mode:'new'}];
-    for(const {point,mode} of priority){
+    for(const mode of ['common','new']){
+      const point=landingWithin(mode==='common'?nominal:null,target,row.needA,row.needB,row.at,cfg.maxMoveMm);
+      if(!point)continue;
       const move=distance(point,row.at);
       if(move>cfg.maxMoveMm+EPS||!isolated(newSpace,target,point,row.needB))continue;
       const fixture=inverse(fit,point);
@@ -25,7 +25,7 @@ function targetsFor(row,ctx){
           distance(q.at,point)<cfg.minPitchMm-EPS))continue;
       const delta={x:fixture.x-row.x,y:fixture.y-row.y};
       offers.push({id:row.id,mode,target:target.key,targetLine:target.line,point:{x:point.x,y:point.y},
-        fixture,delta,distance:move,marginB:contact(target,point,row.needB),
+        fixture,delta,distance:move,limited:point.limited,marginB:contact(target,point,row.needB),
         marginA:mode==='common'?contact(s,fixture,row.needA):null});
       break;
     }
@@ -115,6 +115,7 @@ export function audit(a,b,plan,measured=null) {
   const allocations=assign(offers);
   for(const row of rows){
     if(allocations.has(row.id))row.action=allocations.get(row.id);
+    if(row.action?.limited)row.note='受行程上限约束，已在可移动范围内重新求落点。';
     if(!row.action&&row.candidates)row.note='候选被其他针占用，未重复分配。';
     if(!row.action&&!row.candidates&&!['REVIEW','CONFLICT'].includes(row.status))
       row.note='指定探测面、移针上限和尺寸条件下没有可用建议。';

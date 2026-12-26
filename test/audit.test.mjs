@@ -121,3 +121,11 @@ test('every proposal across a tolerance sweep preserves side/net, pad uniqueness
     }
   }
 });
+
+test('PF-Link TP01 still serves both boards when a slide stops at 0.42 mm',()=>{
+  const short=pin(audit(A,E,{...base,maxMoveMm:.42}),'TP01');
+  assert.equal(short.action.mode,'common');
+  assert.equal(short.action.limited,true);
+  near(short.action.distance,.42);near(short.action.marginB,.0184);near(short.action.marginA,.0928);
+  assert.equal(pin(audit(A,E,{...base,maxMoveMm:.4015}),'TP01').action,null);
+});

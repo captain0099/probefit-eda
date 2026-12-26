@@ -1,5 +1,6 @@
 import { csv, mm6, parseProbes, probeCSV } from './csv.mjs';
-import { guard, InputError } from './registration.mjs';
+import { guard, InputError, distance } from './registration.mjs';
+import { EPS } from './geometry.mjs';
 import { audit } from './audit.mjs';
 import { statusNames, modeNames } from './contacts.mjs';
 
@@ -55,6 +56,8 @@ export function verifyFixture(a,b,report) {
       p.id===next[i].id&&p.side===next[i].side&&p.net===next[i].net&&p.pad===next[i].pad&&p.radius===next[i].radius),
       'ROUNDTRIP','针号、网络、焊盘或针尖半径在 CSV 往返时发生了变化。');
     const cfg=report.config;
+    guard(parsed.every((p,i)=>distance(p,report.rows[i])<=cfg.maxMoveMm+EPS),
+      'ROUNDTRIP','坐标取整后移动距离超过上限，已停止导出。');
     const oldPlan={...cfg,datums:cfg.datums.map(d=>Array.isArray(d)?d[0]:d),targets:cfg.sources??'TEST'};
     const original=proof(audit(a,a,oldPlan,parsed),new Map(report.rows.map(r=>[r.id,r.source])));
     const revised=proof(audit(a,b,cfg,parsed),new Map(report.rows.map(r=>[r.id,r.action.target])));
