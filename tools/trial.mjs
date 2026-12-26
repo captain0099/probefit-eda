@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { audit, VERSION } from '../src/audit.mjs';
 import { parseProbes } from '../src/csv.mjs';
 import { packageReview, reviewCSV } from '../src/exports.mjs';
+import { artworkFiles } from '../src/gerber.mjs';
 import { render, samples } from './render.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -15,7 +16,7 @@ const read=f=>raw(f).toString('utf8').replace(/\r\n/g,'\n');
 
 function guide(){
   const tasks=read('site/index.html').match(/<article>[\s\S]*?<\/article>/g);
-  if(tasks?.length!==9)throw Error('Expected nine exercises');
+  if(tasks?.length!==10)throw Error('Expected ten exercises');
   // Omit the links to web-only appendices. The entire exercise works
   // on file://, with no HTTP references or executable guide content.
   const cards=tasks.join('\n').replace(/<a href="@@docs@@[^"]+">[^<]*<\/a>/g,'');
@@ -26,7 +27,7 @@ function guide(){
 }
 
 export function trialFiles(app=render()){
-  const {boards:[a,c,e],plan,inward,jointPlan,returns}=samples();
+  const {boards:[a,c,e],plan,inward,jointPlan,returns,cam}=samples();
   const files={'START.html':guide(),'ProbeFit.html':app,'LICENSE.txt':read('LICENSE')};
   const names=['plan.json','plan-grid.json','plan-pitch.json','bore-check/B_H2_100.epcb2',
     'mount-check/B_Renamed.epcb2','mount-check/plan.json','paired-grid/E_Inward.epcb2',
@@ -35,6 +36,10 @@ export function trialFiles(app=render()){
     names.push('PF-Link/pcb/'+n+'.epcb2','PF-Link/evidence/'+n+'.csv');
   }
   for(const entry of returns)names.push('delivery/'+entry.file);
+  for(const name of ['A_Base','B_Frame','E_Overlap','E_Minus3','E_Minus5','E_Corners']){
+    for(const file of artworkFiles)names.push('mask-check/'+name+'/'+file);
+  }
+  names.push('mask-check/E_Minus3.epcb2','mask-check/E_Minus5.epcb2','mask-check/E_Corners.epcb2','mask-check/readback.json');
   for(const file of names)files['examples/'+file]=raw('examples/'+file);
   const pins=parseProbes(files['examples/PF-Link/evidence/A_Base.csv'].toString('utf8'));
   const eco=packageReview(a,c,audit(a,c,plan,pins));
@@ -45,12 +50,16 @@ export function trialFiles(app=render()){
   const joint=packageReview(a,inward,audit(a,inward,jointPlan,pins));
   if(!joint.fixture||joint.report.allocation.pairs?.[0].eligible!==169)throw Error('Unexpected pair results');
   files['expected/Inward-dual.csv']=joint.fixture;
+  const minus=cam.E_Minus3.board;
+  const corrected=packageReview(a,minus,audit(a,minus,plan,pins));
+  if(!corrected.fixture||parseProbes(corrected.fixture)[0].x!==8.1153)throw Error('Unexpected mask result');
+  files['expected/Minus3-dual.csv']=corrected.fixture;
   files['SHA256SUMS.txt']=Object.keys(files).sort().map(k=>
     createHash('sha256').update(files[k]).digest('hex')+'  '+k+'\n').join('');
   return files;
 }
 
-// Plain ZIP32 STORE for a small fixed list (about 1 MiB). No executable
+// Plain ZIP32 STORE for a small fixed list (under 2 MiB). No executable
 // helpers, compression-version variability, machine paths or local mtimes.
 // 1980-01-01 is the earliest representable DOS date, not a build timestamp.
 const table=Uint32Array.from({length:256},(_,v)=>{

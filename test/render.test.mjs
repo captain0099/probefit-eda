@@ -150,3 +150,26 @@ test('the embedded handoff examples recheck actual pins and escape untrusted sta
   assert.match(describe(unknown),/&lt;button&gt;/);
   assert.doesNotMatch(describe(unknown),/<button>/);
 });
+
+test('the offline artwork exercise runs the real layer parser and keeps hostile labels inert',()=>{
+  const html=render(),{boards:[a,,b],plan,cam}=data(html).example;
+  const core=boot(html).split("const payload=JSON.parse($('payload').textContent);")[0];
+  const run=new Script(core+'\nPF.artwork.checkArtwork(a,b,plan,null,one,two)');
+  function check(name,resolve){
+    const v=cam[name];
+    return run.runInNewContext({a,b:resolve?v.board:b,plan,one:cam.A_Base.files,two:v.files,TextEncoder},{timeout:5000});
+  }
+  assert.equal(check('E_Overlap').matched,16);
+  const prior=check('E_Minus3'),adjusted=check('E_Minus3',true);
+  assert.equal(prior.matched,15);assert.equal(adjusted.matched,16);
+  assert.equal(adjusted.rows[0].old.point.x,8.1153);
+  assert.equal(check('E_Minus5').matched,15);
+  assert.throws(()=>check('E_Minus5',true),{code:'CAM_BASE'});
+  const p=prior.rows[0];
+  p.id=p.next.pad=p.next.net=p.next.fly.name=prior.next.file='<svg onload="hijack()">';
+  const detail=new Script(core+'\nartParts(prior,p,"next",null)').runInNewContext({prior,p},{timeout:3000});
+  assert.doesNotMatch(detail,/<svg onload=|<script|<img /);
+  assert.match(detail,/&lt;svg onload=/);
+  assert.match(detail,/GTS 第 36 行/);
+  assert.match(detail,/-0\.0206 mm/);
+});

@@ -336,10 +336,11 @@ function boot(){
   window.addEventListener('beforeprint',printView);
   // Deep links can only select built-in exercises at initial load. A saved
   // report always takes precedence and fragments never contain design data.
-  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps|pitch|mounts|paired|delivery)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
-  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps',pitch:'pitch',mounts:'mounts',paired:'paired',delivery:'2'}[example[1]];
+  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps|pitch|mounts|paired|delivery|mask)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
+  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps',pitch:'pitch',mounts:'mounts',paired:'paired',delivery:'2',mask:'2'}[example[1]];
   attachPlot();setCase(scenario);
   if(report&&example?.[2])selectPin(example[2],true);
   if(fixture&&example?.[1]==='delivery')openDelivery(true);
+  if(fixture&&example?.[1]==='mask')openArtwork(true);
 }
 boot();

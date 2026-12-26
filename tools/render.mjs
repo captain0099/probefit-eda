@@ -3,13 +3,14 @@ import { createHash } from 'node:crypto';
 import { loadBoard, loadJSON } from '../src/files.mjs';
 import { fileURLToPath } from 'node:url';
 import { VERSION } from '../src/audit.mjs';
+import { artworkFiles } from '../src/gerber.mjs';
 
 // Tiny, deterministic packer for this project's flat named-import modules.
 // A deliberately narrow syntax keeps the source modules runnable as-is
 // with node --test and makes the packaged HTML usable directly on file://.
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root),'utf8').replace(/\r\n/g,'\n');
-const modules=['registration','geometry','grid','holes','correspondence','eda','csv','matching','pitch','plan','contacts','paired','audit','exports','delivery','study','brief'];
+const modules=['registration','geometry','grid','holes','correspondence','eda','csv','matching','pitch','plan','contacts','paired','audit','exports','delivery','gerber','artwork','study','brief'];
 function packModule(name){
   const exports=[];
   const code=read('src/'+name+'.mjs')
@@ -32,14 +33,25 @@ export function samples(){
     // Only embed sample files. User-selected returns stay in the open dialog.
     return {file,text:read('examples/delivery/'+file)};
   });
-  return {plan,boards,renamed,inward,jointPlan,returns};
+  const path='examples/mask-check/';
+  const records=JSON.parse(read(path+'readback.json')).cases;
+  const cam={};
+  for(const name of ['A_Base','E_Overlap','E_Minus3','E_Minus5']){
+    const files=Object.fromEntries(artworkFiles.map(file=>[file,read(path+name+'/'+file)]));
+    const members=records[name].members;
+    for(const f of artworkFiles)if(createHash('sha256').update(files[f]).digest('hex')!==members[f])
+      throw Error('Changed raw artwork: '+name+'/'+f);
+    const board=name.includes('Minus')?loadBoard(fileURLToPath(new URL(path+name+'.epcb2',root))):null;
+    cam[name]={files,members,board};
+  }
+  return {plan,boards,renamed,inward,jointPlan,returns,cam};
 }
 
 export function render(state=null) {
   const license=read('LICENSE').trim();
   if(license.includes('*/'))throw Error('Invalid license block');
   const js=['/*!\n'+license+'\n*/',"'use strict';","const PF=Object.create(null);",...modules.map(packModule),
-    ...['dom','drawing','picker','mounts','joint','delivery','editor','study','print','app'].map(x=>read('web/'+x+'.js'))].join('\n');
+    ...['dom','drawing','picker','mounts','joint','delivery','artwork','editor','study','print','app'].map(x=>read('web/'+x+'.js'))].join('\n');
   if(/<\/script/i.test(js))throw Error('Unexpected script terminator');
   const hash=createHash('sha256').update(js).digest('base64');
   const payload={schema:1,example:samples(),state};

@@ -7,10 +7,10 @@ import { samples, render } from '../tools/render.mjs';
 import { audit } from '../src/audit.mjs';
 import { parseProbes } from '../src/csv.mjs';
 
-test('the offline guide links to nine cases and loads nothing from the network',()=>{
+test('the offline guide links to ten cases and loads nothing from the network',()=>{
   const files=trialFiles(),guide=files['START.html'];
   assert.doesNotMatch(guide,/<script|<iframe|<object|<base|src=|@@|https?:\/\//i);
-  assert.equal(guide.match(/<article>/g).length,9);
+  assert.equal(guide.match(/<article>/g).length,10);
   for(const match of guide.matchAll(/href="([^"]+)"/g)){
     const target=match[1].split('#')[0];
     if(target)assert.ok(Object.hasOwn(files,target),target);
@@ -23,6 +23,17 @@ test('the offline guide links to nine cases and loads nothing from the network',
   assert.equal(audit(trial.boards[0],trial.renamed,configured).summary.modes.keep,16);
   assert.ok(guide.includes('ProbeFit.html#paired/TP01'));
   assert.ok(guide.includes('ProbeFit.html#delivery'));
+  assert.ok(guide.includes('ProbeFit.html#mask'));
+  const cam=JSON.parse(files['examples/mask-check/readback.json']);
+  assert.equal(Object.keys(cam.cases).length,6);
+  for(const [name,info] of Object.entries(cam.cases)){
+    const hash=x=>createHash('sha256').update(files['examples/'+x]).digest('hex');
+    assert.equal(hash(info.pcb),info.pcbSha256);
+    assert.equal(hash(info.csv),info.csvTextSha256);
+    for(const [file,sha] of Object.entries(info.members))assert.equal(hash('mask-check/'+name+'/'+file),sha);
+  }
+  const moved=parseProbes(files['expected/Minus3-dual.csv']);
+  assert.equal(moved.length,16);assert.equal(moved[0].x,8.1153);
   for(const {file,text} of trial.returns)assert.equal(files['examples/delivery/'+file].toString('utf8').replace(/\r\n/g,'\n'),text);
   const jointPlan=JSON.parse(files['examples/paired-grid/plan.json']);
   assert.equal(parseProbes(files['examples/paired-grid/E_Inward.csv'].toString('utf8')).length,16);

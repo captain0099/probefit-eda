@@ -2,7 +2,7 @@
 
 **板子改版后，旧针床还能用吗？如果两版要混测，针该往哪儿移？**
 
-[看 2 分 28 秒普通话演示](https://captain0099.github.io/probefit-eda/)　·　[打开工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)　·　[做九项试用任务](https://captain0099.github.io/probefit-eda/#try)　·　[目标验收表](docs/acceptance.md)　·　[计算原理](docs/engineering.md)　·　[原生板图核对](docs/native/)　·　[Agent 用法](docs/agent.md)　·　[本地模型实测](docs/models/)
+[看 2 分 28 秒普通话演示](https://captain0099.github.io/probefit-eda/)　·　[打开工具](https://captain0099.github.io/probefit-eda/ProbeFit.html)　·　[离线试用包](https://captain0099.github.io/probefit-eda/ProbeFit-trial.zip)　·　[做十项试用任务](https://captain0099.github.io/probefit-eda/#try)　·　[目标验收表](docs/acceptance.md)　·　[计算原理](docs/engineering.md)　·　[原生板图核对](docs/native/)　·　[Agent 用法](docs/agent.md)　·　[本地模型实测](docs/models/)
 
 同一根旧针，过去接 3V3，现在可能碰到 GND。ProbeFit 读入嘉立创 EDA 专业版的两份 PCB，按定位孔对齐，逐针核对网络、探测面和接触余量。旧针落空时，优先寻找两版都能接触的坐标。只能给新版用的建议单独列出。
 
@@ -14,7 +14,7 @@
 
 **0.10.0 圆角修正**　早期版本把 RECT 焊盘的圆角值当成 mil。实测它表示短边的比例。请用新版重算涉及圆角的针位。[查看七组制板文件对照和三种阻焊开窗](examples/mask-check/)
 
-## 用九个问题试一遍
+## 用十个问题试一遍
 
 1. **[TP03 原位换网](https://captain0099.github.io/probefit-eda/ProbeFit.html#eco/TP03)**　点「核对来源与计算依据」。旧板来源是 TP03 / 3V3，新版原位是 TP03 / GND，新版建议是 TP04 / 3V3。不能把这个建议拿去混测。
 2. **[TP01 双版共针](https://captain0099.github.io/probefit-eda/ProbeFit.html#dual/TP01)**　新板焊盘右移 0.9144 mm。只把针右移 0.4572 mm，两版还能各剩 0.0556 mm。把位置公差从 0.10 调到 0.16 mm，整套共针表停止导出。恢复后再导出，用针表重算。
@@ -25,6 +25,8 @@
 7. **[定位孔换号](https://captain0099.github.io/probefit-eda/ProbeFit.html#mounts)**　旧板选 H1，新版选离亮点最近的 MH4，再试对角孔 MH1。定位残差都显示 0，为什么后一组会有 8 根错网、8 根落空？[核对试板和配对命令](examples/mount-check/)。
 8. **[两根针一起调](https://captain0099.github.io/probefit-eda/ProbeFit.html#paired/TP01)**　在 TP01 详情点「双针联调 · 查看组合」。针距设为 4.245 mm，用「下一组」找出 6 种搭配。改为 4.247 mm，为什么连最远的一组也放不下？[用两版原生坐标复算 7,225 种搭配](examples/paired-grid/)。
 9. **[回传针表少一根](https://captain0099.github.io/probefit-eda/ProbeFit.html#delivery)**　退回来的 15 根都能测，原任务却有 16 根。点「改针号」「取两位」「移过头」和「倒序」，对照[五张模拟回传表](examples/delivery/)。核对自己的表，在原任务的「导出结果」中选「核对回传针表」。
+
+10. **[铜面没变，开窗缩了](https://captain0099.github.io/probefit-eda/ProbeFit.html#mask)**　看红色月牙。每边内缩 3 mil，原探测范围有 20.6 μm 越界。按新版板图重算，右移 38.1 μm 后两版都能测。改成 −5 mil，整套共针表会被拦下。可在「导出结果」中选「核对制板开窗」，或用[四条命令](examples/mask-check/)对照本机制板资料。
 
 手机上点板图里的原针，图下会显示针号、判定与建议，点「详情」可跳转到局部对照。「板图」和「清单」可以来回切换。默认视野下可直接上下滑动页面。点加号放大后，在图内拖动查看局部。若建议点恰好覆盖另一根原针，点中心会选择该处的原针。顶面和底面重叠时，请先切换探测面。
 
