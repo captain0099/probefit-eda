@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="generator" content="ProbeFit 0.5.0">
+<meta name="generator" content="ProbeFit 0.6.0">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D1B6B2Fs5KB4hmtRrhUpbr0eEpI4rC0MrGRjTqR+XHI='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RmtxejRVSV8XD14/gMfKNViOsFyVeVPVnXv3VDASbHs='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
 <title>ProbeFit · 针位复核</title>
 <style id="skin">:root{
   color-scheme:light;
@@ -581,7 +581,7 @@ dialog.picking{width:min(1100px,96vw)}
     <section class="notice" id="notice" hidden></section>
     <div class="print-only" id="print-view"></div>
   </div>
-  <footer><span>ProbeFit  v0.5.0 <b>·</b> 嘉立创 EDA 专业版</span><span>仅作设计复核，实际开窗、治具干涉和电气接触仍须实测。</span></footer>
+  <footer><span>ProbeFit  v0.6.0 <b>·</b> 嘉立创 EDA 专业版</span><span>仅作设计复核，实际开窗、治具干涉和电气接触仍须实测。</span></footer>
 </main>
 <dialog id="dialog" aria-labelledby="dialog-title">
   <div class="dialog-head"><h2 id="dialog-title"></h2><button class="icon-btn" data-do="close" title="关闭" aria-label="关闭" data-icon="x"></button></div>
@@ -768,6 +768,12 @@ function maxClearanceBound(pad,center,hx,hy){
   const theta=radians(pad.angle),c=Math.abs(Math.cos(theta)),s=Math.abs(Math.sin(theta));
   return localClearance(pad,Math.max(0,Math.abs(x)-c*hx-s*hy),Math.max(0,Math.abs(y)-s*hx-c*hy));
 }
+// A rounded box is its rectangular core plus a disk. Use the opposite
+// core corner and add the disk radius to bound every possible center.
+function farthest(box,p){
+  const {x,y}=local(box,p);
+  return Math.hypot(Math.abs(x)+box.w/2-box.r,Math.abs(y)+box.h/2-box.r)+box.r;
+}
 function contact(pad, p, required) {
   const d=clearance(pad,p);
   return d===null ? null : d-pad.inset-required;
@@ -943,7 +949,64 @@ function landingWithin(a,b,needA,needB,origin,maxMove){
   return {...point,limited:true};
 }
 
-return {EPS,movePad,clearance,maxClearanceBound,contact,erode,witness,commonPoint,project,projectPair,landingWithin};
+// Some fixtures require the center to clear a stationary neighbor. First
+// find the closest admissible point to the old needle in the eroded pads,
+// ignoring travel. If that point is blocked, the nearest remaining point
+// must lie on a pitch circle. The valid arcs can end at an outline or at
+// another pitch circle. On each open arc a distance minimum lies on the
+// radius towards the origin. This also handles a single feasible tangency.
+function outsideDisks(A,B,origin,disks,seeds,maxMove){
+  if(!B)return null;
+  const q=A?projectPair(A,B,origin):project(B,origin);
+  if(!q||distance(q,origin)>maxMove+EPS)return null;
+  const clear=p=>disks.every(c=>distance(p,c)>=c.r-EPS);
+  if(clear(q))return q;
+  let best=null,min=Infinity;
+  function take(p){
+    const d=distance(p,origin);
+    if(d>=min||d>maxMove+EPS||clearance(B,p)<-EPS||A&&clearance(A,p)<-EPS||!clear(p))return;
+    best=p;min=d;
+  }
+  for(const p of seeds)take(p);
+  for(const pad of A?[A,B]:[B]){
+    const f=features(pad);
+    for(const segment of f.segments){take(segment[0]);take(segment[1]);}
+    for(const c of disks){
+      for(const segment of f.segments)lineDisk(segment,c,take);
+      for(const disk of f.disks)twoDisks(disk,c,take);
+    }
+  }
+  return best;
+}
+
+function landingBeside(a,b,needA,needB,origin,maxMove,centers,pitch){
+  if(!b||b.unknown||a?.unknown||!(maxMove>=0&&pitch>0))return null;
+  const disks=centers.map(p=>({x:p.x,y:p.y,r:pitch})),seeds=[];
+  for(const [i,c] of disks.entries()){
+    const d=distance(c,origin);
+    if(d>EPS)seeds.push(between(c,origin,pitch/d));
+    else seeds.push({x:c.x+pitch,y:c.y});
+    for(let j=0;j<i;j++)twoDisks(c,disks[j],p=>seeds.push(p));
+  }
+  function feasible(m){
+    const A=a?erode(a,a.inset+needA+m):null;
+    if(a&&!A)return null;
+    const B=erode(b,b.inset+needB+m);
+    return outsideDisks(A,B,origin,disks,seeds,maxMove);
+  }
+  let point=feasible(0);
+  if(!point)return null;
+  let lo=0,hi=Math.min(a?contact(a,a,needA):Infinity,contact(b,b,needB));
+  for(let k=0;k<48&&hi-lo>EPS;k++){
+    const mid=(hi+lo)/2,p=feasible(mid);
+    if(p){point=p;lo=mid;}else hi=mid;
+  }
+  if(contact(b,point,needB)<-EPS||a&&contact(a,point,needA)<-EPS||
+    distance(point,origin)>maxMove+EPS||disks.some(c=>distance(c,point)<pitch-EPS))return null;
+  return {...point,limited:Math.abs(distance(point,origin)-maxMove)<=EPS};
+}
+
+return {EPS,movePad,clearance,maxClearanceBound,farthest,contact,erode,witness,commonPoint,project,projectPair,landingWithin,landingBeside};
 })();
 PF.grid=(()=>{
 const { guard, transform, inverse, radians }=PF.registration;
@@ -2044,15 +2107,70 @@ function classify(pin,point,index,allowed,byNet){
 return {statusNames,marginNames,modeNames,referenceNames,groupKey,indexNets,contactIndex,obstruction,isolated,referenceFor,classify};
 })();
 PF.audit=(()=>{
+const { mm6 }=PF.csv;
 const { prepare }=PF.plan;
 const { guard, distance, transform, inverse }=PF.registration;
-const { contact, clearance, erode, movePad, commonPoint, landingWithin, EPS }=PF.geometry;
+const { contact, clearance, erode, farthest, movePad, commonPoint, landingWithin, landingBeside, EPS }=PF.geometry;
 const { allocate }=PF.pitch;
 const { shortages }=PF.matching;
 const { gridLanding, stepBudget, stepGap }=PF.grid;
 const { classify, contactIndex, isolated, obstruction, referenceFor, groupKey, indexNets }=PF.contacts;
 
-const VERSION='0.5.0';
+const VERSION='0.6.0';
+
+// Only retry continuous moves whose best point conflicts with a stationary
+// needle. A discrete move already checks pitch inside its lattice search.
+function clearStill(ctx,row,source,target,free,accept){
+  const {cfg,fit,still}=ctx,pitch=cfg.minPitchMm;
+  if(!pitch)return free;
+  let blocked=null,nearest=pitch-EPS;
+  const nearby=[];
+  const reach=Math.hypot(target.w,target.h)/2+pitch+2e-6;
+  for(const q of still){
+    if(q.side!==row.side||q.id===row.id||distance(q.at,target)>reach)continue;
+    nearby.push(q);
+    const d=distance(free,q.at);
+    if(d<nearest){blocked=q;nearest=d;}
+  }
+  if(!blocked)return free;
+  const usable=erode(target,target.inset+row.needB);
+  for(const q of nearby){
+    const far=farthest(usable,q.at);
+    if(far<pitch-EPS){
+      if(target.key===row.nearest)row.pitchGap={target:target.key,pin:q.id,fixed:q.at,
+        minimumMm:pitch,farthestMm:far,shortMm:pitch-far};
+      return null;
+    }
+  }
+  const count=nearby.length;
+  ctx.pairWork+=count*count;
+  guard(count<=64&&ctx.pairWork<=40000,'PITCH_LIMIT',
+    '固定针距约束过多，已停止复核。请分组检查并另核对组间针距。');
+  const centers=nearby.map(q=>q.at);
+  const search=pad=>landingBeside(source,target,row.needA,row.needB,row.at,
+    cfg.maxMoveMm-pad,centers,pitch+2*pad);
+  let point=search(0);
+  if(!point)return null;
+  function serializable(p){
+    const origin=inverse(fit,p);
+    const rounded={x:mm6(origin.x),y:mm6(origin.y)};
+    if(distance(rounded,row)>cfg.maxMoveMm+EPS||!accept(transform(fit,rounded),rounded))return false;
+    return nearby.every(q=>distance(rounded,{x:mm6(q.x),y:mm6(q.y)})>=pitch-EPS);
+  }
+  let cushioned=false;
+  if(!serializable(point)){
+    // Each coordinate is serialized to 1e-6 mm. Allow for the independent
+    // rounding of both centers, but keep a valid nominal tangent when no
+    // such interior point exists. verifyFixture still decides CSV export.
+    const other=search(Math.SQRT1_2*1e-6+2*EPS);
+    if(other&&serializable(other)){
+      point=other;cushioned=true;
+    }
+  }
+  const after=distance(point,blocked.at);
+  return {...point,spacing:{pin:blocked.id,minimumMm:pitch,beforeMm:nearest,afterMm:after,
+    before:{x:free.x,y:free.y},fixed:blocked.at,cushioned}};
+}
 
 function targetsFor(row,ctx){
   const {byNet,locked,cfg,fit,oldSpace,newSpace,sourceIndex}=ctx;
@@ -2090,16 +2208,17 @@ function targetsFor(row,ctx){
         (!common||isolated(oldSpace,s,fixture,row.needA))&&
         (!cfg.minPitchMm||!ctx.still.some(q=>q.side===row.side&&q.id!==row.id&&
           distance(q.at,point)<cfg.minPitchMm-EPS));
-      const point=cfg.moveStepMm?gridLanding({oldPad:common?s:null,target,fit,origin:row,
+      let point=cfg.moveStepMm?gridLanding({oldPad:common?s:null,target,fit,origin:row,
         needA:row.needA,needB:row.needB,step:cfg.moveStepMm,travel:cfg.maxMoveMm,accept,budget:ctx.grid}):
         landingWithin(common?nominal:null,target,row.needA,row.needB,row.at,cfg.maxMoveMm);
+      if(point&&!cfg.moveStepMm)point=clearStill(ctx,row,common?nominal:null,target,point,accept);
       if(!point)continue;
       const move=distance(point,row.at);
       const fixture=point.fixture??inverse(fit,point);
       if(move>cfg.maxMoveMm+EPS||!accept(point,fixture))continue;
       const delta={x:fixture.x-row.x,y:fixture.y-row.y};
       offers.push({id:row.id,mode,target:target.key,targetLine:target.line,point:{x:point.x,y:point.y},
-        fixture,delta,distance:move,...(point.steps?{steps:point.steps}:{}),limited:point.limited,marginB:contact(target,point,row.needB),
+        fixture,delta,distance:move,...(point.spacing?{spacing:point.spacing}:{}),...(point.steps?{steps:point.steps}:{}),limited:point.limited,marginB:contact(target,point,row.needB),
         marginA:mode==='common'?contact(s,fixture,row.needA):null});
       break;
     }
@@ -2110,6 +2229,12 @@ function targetsFor(row,ctx){
 }
 function reason(row,cfg){
   const f=row.screen,fmt=x=>String(Number(x.toFixed(9)));
+  if(row.pitchGap){
+    const gap=row.pitchGap;
+    return '在 '+gap.target+' 的可接触区域内，距固定针 '+gap.pin+' 最远也只有 '+
+      fmt(gap.farthestMm)+' mm。距要求还差 '+fmt(gap.shortMm)+' mm。'+
+      (f.total>1?'其余目标也未找到建议。':'');
+  }
   if(!f?.total)return '当前允许下针的点中，没有同面同网目标。';
   if(f.tooSmall===f.total)return '即使对准 '+f.bestSmall.key+' 中心，仍缺 '+
     fmt(-f.bestSmall.marginMm)+' mm 接触余量。';
@@ -2180,7 +2305,7 @@ function audit(a,b,plan,measured=null) {
     }
   }
   const grid=stepBudget();
-  const ctx={byNet,locked,cfg,fit,oldSpace,newSpace,grid,sourceIndex:A.index,
+  const ctx={byNet,locked,cfg,fit,oldSpace,newSpace,grid,sourceIndex:A.index,pairWork:0,
     still:rows.filter(r=>['KEEP','REVIEW','CONFLICT'].includes(r.status))};
   const offers=[];
   for(const row of rows){
@@ -2200,7 +2325,14 @@ function audit(a,b,plan,measured=null) {
   }
   for(const row of rows){
     if(allocations.has(row.id))row.action=allocations.get(row.id);
+    if(row.action||row.candidates)delete row.pitchGap;
     if(row.action?.limited)row.note='受行程上限约束，已在可移动范围内重新求落点。';
+    if(row.action?.spacing){
+      const p=row.action.spacing,fmt=v=>String(Number(v.toFixed(7)));
+      row.note+='按接触余量选点时，距固定针 '+p.pin+' 只有 '+fmt(p.beforeMm)+
+        ' mm。避让后为 '+fmt(p.afterMm)+' mm，最小针距 '+fmt(p.minimumMm)+' mm。'+
+        (p.cushioned?'已为导出坐标取整预留间隔。':'');
+    }
     if(initial.get(row.id)!==allocations.get(row.id)&&row.action)
       row.note+='原分配有针距冲突，已换用其他候选。';
     if(!row.action&&row.candidates)row.note=allocation.initialBlocked?
@@ -2260,7 +2392,8 @@ function reviewCSV(report) {
     'landing_in_next_x_mm','landing_in_next_y_mm','proposed_old_margin_mm','proposed_next_margin_mm',
     '判定依据','分配备注','source_uid','center_uids','center_lines','target_uid','within_2um_of_limit','step_mm','delta_x_steps','delta_y_steps','datum_mode','datum_notes',
     'ref_board','ref_kind','ref_key','ref_net','ref_side','ref_uid','ref_line','ref_distance_mm','ref_edge_mm','ref_overlap_mm',
-    'shortage_group','group_pins','group_distinct_pads','group_shortfall'
+    'shortage_group','group_pins','group_distinct_pads','group_shortfall',
+    'fixed_pin','min_pitch_mm','before_pitch_mm','after_pitch_mm','farthest_pitch_mm','pitch_shortfall_mm'
   ];
   const body=report.rows.map(r=>{
     const a=r.action, mode=a?.mode??'none',g=r.shortage?report.shortages[r.shortage-1]:null;
@@ -2277,7 +2410,9 @@ function reviewCSV(report) {
       report.config.requireRoundHoles?'round_holes':'pad_centers',report.fit.datumNotes?.join(' '),
       r.reference?.board,r.reference?.kind,r.reference?.key,r.evidence?.reference?.net,r.evidence?.reference?.side,
       r.reference?.uid,r.reference?.line,mm6(r.reference?.distanceMm),mm6(r.reference?.edgeMm),mm6(r.reference?.overlapMm),
-      r.shortage,g?.pins.length,g?.targets.length,g?.shortfall];
+      r.shortage,g?.pins.length,g?.targets.length,g?.shortfall,
+      a?.spacing?.pin??r.pitchGap?.pin,mm6(report.config.minPitchMm),
+      mm6(a?.spacing?.beforeMm),mm6(a?.spacing?.afterMm),mm6(r.pitchGap?.farthestMm),mm6(r.pitchGap?.shortMm)];
   });
   return csv([header,...body]);
 }
@@ -2394,7 +2529,9 @@ function sampleStudy(a,b,plan,probes,key,value){
   return {value,summary:report.summary,verified:report.verification.ok,
     truncated:report.allocation.truncated,contentionDeficit:report.shortages.reduce((sum,g)=>sum+g.shortfall,0),
     rows:report.rows.map(r=>({id:r.id,net:r.net,status:r.status,mode:r.action?.mode??'none',
-      candidates:r.candidates,contested:!!r.shortage,target:r.action?.target??null,travel:r.action?.distance??null,marginA:r.action?.marginA??null,
+      candidates:r.candidates,contested:!!r.shortage,target:r.action?.target??null,
+      fixedPin:r.action?.spacing?.pin??r.pitchGap?.pin??null,pitchBlocked:!!r.pitchGap,
+      dx:mm6(r.action?.delta.x),dy:mm6(r.action?.delta.y),travel:r.action?.distance??null,marginA:r.action?.marginA??null,
       marginB:r.action?.marginB??null}))};
 }
 
@@ -2402,7 +2539,8 @@ function combineStudy(a,b,plan,probes,key,samples){
   const first=samples[0].rows;
   const changes=first.map((r,i)=>{
     const history=samples.map(s=>s.rows[i]);
-    const changed=history.some(q=>q.status!==r.status||q.mode!==r.mode||q.target!==r.target||q.contested!==r.contested||q.candidates!==r.candidates);
+    const changed=history.some(q=>q.status!==r.status||q.mode!==r.mode||q.target!==r.target||q.contested!==r.contested||q.candidates!==r.candidates||
+      q.fixedPin!==r.fixedPin||q.pitchBlocked!==r.pitchBlocked||q.dx!==r.dx||q.dy!==r.dy);
     return {id:r.id,net:r.net,changed};
   });
   return {unit:'mm',from:a.title,to:b.title,plan,parameter:key,
@@ -2417,10 +2555,11 @@ function study(a,b,plan,probes,key,input){
 }
 function studyCSV(result){
   const header=['parameter','value_mm','id','net','status','原位判定','mode','建议类别','target',
-    'travel_mm','margin_a_mm','margin_b_mm','all_dual_verified','search_capped','candidate_count','in_contested_group','all_contention_deficit'];
+    'travel_mm','margin_a_mm','margin_b_mm','all_dual_verified','search_capped','candidate_count','in_contested_group','all_contention_deficit',
+    'fixed_pin','fixed_pitch_blocked','delta_x_mm','delta_y_mm'];
   return csv([header,...result.samples.flatMap(s=>s.rows.map(r=>[result.parameter,s.value,r.id,r.net,r.status,
     statusNames[r.status],r.mode,modeNames[r.mode],r.target,mm6(r.travel),mm6(r.marginA),mm6(r.marginB),
-    s.verified,s.truncated,r.candidates,r.contested,s.contentionDeficit]))]);
+    s.verified,s.truncated,r.candidates,r.contested,s.contentionDeficit,r.fixedPin,r.pitchBlocked,r.dx,r.dy]))]);
 }
 
 return {parameters,studyValues,sampleStudy,combineStudy,study,studyCSV};
@@ -2873,6 +3012,11 @@ function drawLens(row) {
   if(ea&&eb&&row.action&&(row.action.mode!=='new'||plan.moveStepMm)){
     add('<defs><clipPath id="lens-clip">'+padShape(ea,map,scale,'')+'</clipPath></defs>');
     add('<g clip-path="url(#lens-clip)">'+padShape(eb,map,scale,'fill="#c8f677" fill-opacity=".86"')+'</g>');
+  }
+  const spacingGuard=row.action?.spacing??row.pitchGap;
+  if(spacingGuard){
+    const anchor=map(spacingGuard.fixed),r=spacingGuard.minimumMm*scale;
+    add(circle(anchor.x,anchor.y,r,'class="pitch-zone" stroke="#ff847b" stroke-width="1.45" fill="#fb5e58" fill-opacity=".19"'));
   }
   // Pattern origin is the *old needle*, rotated into the B frame. A
   // decorative screen-aligned grid would be misleading on a turned board.
@@ -3520,8 +3664,9 @@ function openStudy(preset){
     radiusMm:[.1,.15,.2,.25,.3,.35,.4,.45,.5],
     maxMoveMm:[0,.2,.3,.4,.42,.5,.75,1,2,3,4,5,6],
     moveStepMm:[0,.01,.0254,.05,.1,.2,.25,.5],
-    minPitchMm:[0,.8,1,1.27,1.5,2,2.54,3,4,5,5.08]
+    minPitchMm:scenario==='pitch'?[4.62,4.66,4.6784,4.69,5]:[0,.8,1,1.27,1.5,2,2.54,3,4,5,5.08]
   };
+  if(!preset&&scenario==='pitch')preset={key:'minPitchMm',values:initial.minPitchMm};
   if(preset)initial[preset.key]=preset.values;
   const mark={keep:'原',common:'共',new:'新',none:'×'};
   modal('参数试算', '<p>一次改变一个治具参数。每一列都重新配准、分配并检查间距，整套共针还会用 CSV 回读两版。</p>'+
@@ -3549,19 +3694,21 @@ function openStudy(preset){
     const shortage=contested?'<tr class="study-summary"><th>争用缺口</th>'+samples.map(s=>
       '<td>'+s.contentionDeficit+'</td>').join('')+'</tr>':'';
     const notes=(contested?'<p>带「争」的单元格有候选争用。争用缺口只统计有候选的针，表示至少还缺几个不同焊盘。无候选的针另计，缺口为 0 也可能无法覆盖。</p>':'')+
+      (samples.some(s=>s.rows.some(r=>r.fixedPin))?'<p>「避」表示已避开同面固定针，「距」表示最近目标的整个有效区域都不满足该针距。点单元格查看具体距离。</p>':'')+
       (k==='moveStepMm'?'<p>步距为 0 时允许连续移动。每个非零值都按旧治具坐标系在原针周围重新选点，不能用较小步距的结果直接推断下一列。</p>':'')+
       (k==='radiusMm'&&result.fixedRadii?'<p>CSV 为 '+result.fixedRadii+' 根针指定了半径。这些针不随默认半径改变。</p>':'')+
       (samples.some(s=>s.truncated)?'<p>部分列达到针距搜索上限，可能还有其他可行分配。</p>':'');
     const keyLegend=Object.entries(modeLabel).map(([m,name])=>'<span><i class="bg-'+m+' dot"></i>'+name+'</span>').join('');
-    out.innerHTML=notes+'<div class="study-caption"><b>'+changed.length+' 根针的判定、候选或分配变化</b>'+
+    out.innerHTML=notes+'<div class="study-caption"><b>'+changed.length+' 根针的判定、候选或落点变化</b>'+
       '<span>点击单元格，将该数值带回复核页</span></div>'+
       '<div class="matrix-key">'+keyLegend+'</div>'+
       '<div class="matrix"><table><thead><tr><th scope="col">针号 · 网络</th>'+header+'</tr></thead>'+
       '<tbody>'+overview('两版共用','dualUse')+overview('新版覆盖','covered')+shortage+verified+
       index.slice(0,500).map(({id,net,changed,i})=>'<tr><th scope="row" title="'+esc(id+' · '+net)+'">'+(changed?'● ':'')+esc(id)+' <small>'+esc(net)+'</small></th>'+
         samples.map(({value,rows},n)=>{
-          const r=rows[i],hint=esc(r.id+' · '+value+' mm · '+statusNames[r.status]+' · '+modeLabel[r.mode]+(r.target?' → '+r.target:'')+(r.contested?' · 候选争用':''));
-          return '<td><button data-col="'+n+'" data-index="'+i+'" class="cell '+r.mode+'" title="'+hint+'" aria-label="'+hint+'">'+mark[r.mode]+(r.contested?' · 争':'')+'</button></td>';
+          const r=rows[i],hint=esc(r.id+' · '+value+' mm · '+statusNames[r.status]+' · '+modeLabel[r.mode]+(r.target?' → '+r.target:'')+(r.contested?' · 候选争用':'')+
+            (r.fixedPin?' · '+(r.pitchBlocked?'针距不足 ':'避让 ')+r.fixedPin:''));
+          return '<td><button data-col="'+n+'" data-index="'+i+'" class="cell '+r.mode+'" title="'+hint+'" aria-label="'+hint+'">'+mark[r.mode]+(r.contested?' · 争':'')+(r.fixedPin?r.pitchBlocked?' · 距':' · 避':'')+'</button></td>';
         }).join('')+'</tr>').join('')+'</tbody></table></div>'+
       (index.length>500?'<p>表格仅展示前 500 项，下载包含全部针位。</p>':'')+
       '<p>表内是所选离散条件下的结果。点数相同的两列也可能分配给不同的焊盘。实际生产请留出工艺余量。</p>'+
@@ -3618,12 +3765,14 @@ const bundle=()=>({a:boardA,b:boardB,plan,measured,measurementName,selected});
 function initMenu(){
   const menu=$('scenario');
   menu.innerHTML=(custom?option('custom','我的复核 · '+String(custom.b.title).slice(0,18)):'')+
-    boards.slice(1).map((b,i)=>option(i+1,'示例 · '+names[i+1])).join('')+option('steps','示例 · 移针步距');
+    boards.slice(1).map((b,i)=>option(i+1,'示例 · '+names[i+1])).join('')+option('steps','示例 · 移针步距')+option('pitch','示例 · 固定针避让');
   menu.value=scenario;
 }
 function setCase(value){
   scenario=value;
-  const input=value==='custom'?custom:value==='steps'?
+  const input=value==='custom'?custom:value==='pitch'?
+    {a:boards[0],b:boards[2],plan:{...samplePlan,minPitchMm:4.66},selected:'TP01',measured:null}:
+    value==='steps'?
     {a:boards[0],b:boards[2],plan:{...samplePlan,moveStepMm:.20},selected:'TP01',measured:null}:
     {a:boards[0],b:boards[Number(value)],plan:samplePlan,measured:null};
   baseState=input;
@@ -3755,12 +3904,16 @@ function renderDetail(){
     (r.nearLimit.length?'<p class="note">临界余量 · '+r.nearLimit.map(k=>PF.contacts.marginNames[k]).join('、')+'。请核对输入精度。</p>':'');
   const figures=r.nearLimit.length||a?.steps?6:4;
   const sideRef=r.reference?.kind==='opposite';
-  const lensCopy=sideRef?'层面示意 · 沿原方向无法接触另一面的焊盘':
+  const around=a?.spacing??r.pitchGap;
+  const lensCopy=around?'红色区域内的针心距 '+esc(around.pin)+' 不足 '+concise(around.minimumMm)+' mm':
+    sideRef?'层面示意 · 沿原方向无法接触另一面的焊盘':
     r.reference?.kind==='neighbor'||r.reference?.kind==='via'?'红色为需复核的邻近图元，十字为原针心':
     r.status==='WRONG_NET'?'红色为错网焊盘，箭头指向同网候选':!a?'十字为原针心，虚线圆为所需范围':
     a.mode==='new'?'圆环为针尖，虚线圆含公差和配准残差':'亮绿为两版扣除针尖和公差后的交集';
   const showLens=!oldIndex.get(r.source)?.unknown&&!(newIndex.get(a?.target??r.nearest)?.unknown);
-  const stepTrial=scenario==='steps'?'<div class="step-trial" role="group" aria-label="试换移针步距"><span>步距 mm</span>'+
+  const stepTrial=scenario==='pitch'?'<div class="step-trial" role="group" aria-label="试换同面针距"><span>针距 mm</span>'+
+    [4.62,4.66,4.6784,4.69].map(n=>'<button data-pitch="'+n+'" aria-pressed="'+(n===plan.minPitchMm)+'">'+n+'</button>').join('')+'</div>':
+    scenario==='steps'?'<div class="step-trial" role="group" aria-label="试换移针步距"><span>步距 mm</span>'+
     [0,.05,.1,.2,.25].map(n=>'<button data-stride="'+n+'" aria-pressed="'+(n===plan.moveStepMm)+'">'+(n?n.toFixed(2):'连续')+'</button>').join('')+'</div>':'';
   const lensView=showLens?drawLens(r):null;
   box.innerHTML='<div class="inspector-head"><div><span class="kicker">针位详情</span><span class="counter">'+(activeIndex+1)+' / '+filteredRows().length+
@@ -3865,6 +4018,10 @@ function boot(){
     if(t.filter!==undefined){
       filter=t.filter===filter?'all':t.filter;updateSelection();$('rows').scrollTop=0;return;
     }
+    if(scenario==='pitch'&&t.pitch!==undefined){
+      const n=Number(t.pitch);adjust('minPitchMm',n);
+      $('inspector').querySelector('[data-pitch="'+n+'"]')?.focus({preventScroll:true});return;
+    }
     if(scenario==='steps'&&t.stride!==undefined){
       const n=Number(t.stride);adjust('moveStepMm',n);
       $('inspector').querySelector('[data-stride="'+n+'"]')?.focus({preventScroll:true});return;
@@ -3887,8 +4044,8 @@ function boot(){
   window.addEventListener('beforeprint',printView);
   // Deep links can only select built-in exercises at initial load. A saved
   // report always takes precedence and fragments never contain design data.
-  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
-  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps'}[example[1]];
+  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps|pitch)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
+  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps',pitch:'pitch'}[example[1]];
   attachPlot();setCase(scenario);
   if(report&&example?.[2])selectPin(example[2],true);
 }
