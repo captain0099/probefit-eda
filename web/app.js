@@ -242,6 +242,11 @@ function boot(){
     else if(e.key==='-')zoomAt(1/1.3);
   });
   window.addEventListener('beforeprint',printView);
+  // Deep links can only select built-in exercises at initial load. A saved
+  // report always takes precedence and fragments never contain design data.
+  const example=!custom&&/^#(eco|dual|frame|datum)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
+  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4'}[example[1]];
   attachPlot();setCase(scenario);
+  if(report&&example?.[2])selectPin(example[2],true);
 }
 boot();
