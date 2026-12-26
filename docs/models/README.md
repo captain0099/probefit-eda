@@ -7,6 +7,8 @@
 | 模型开发方 | 模型及版本 | GGUF 发布方 | 本组结果 | 未通过的题目 | 逐题记录 |
 | --- | --- | --- | ---: | --- | --- |
 | 百度 | [ERNIE-4.5-0.3B-PT](https://huggingface.co/baidu/ERNIE-4.5-0.3B-PT) | [unsloth](https://huggingface.co/unsloth/ERNIE-4.5-0.3B-PT-GGUF/blob/32b9743ef4cb56af53d71a6ab4b822d191ccb4fc/ERNIE-4.5-0.3B-PT-Q4_K_M.gguf) | 6/8 | Q02、Q05 | [JSON](ernie45-03.json) |
+| Qwen | [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) | [Qwen](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/blob/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf) | 6/8 | Q03、Q06 | [JSON](qwen25-05.json) |
+| OpenBMB | [MiniCPM4-0.5B-QAT-Int4](https://huggingface.co/openbmb/MiniCPM4-0.5B-QAT-Int4-GGUF) | [openbmb](https://huggingface.co/openbmb/MiniCPM4-0.5B-QAT-Int4-GGUF/blob/4d70679dbea99c0dfa7bef0c6fa1bffc25997246/MiniCPM4-0.5B-QAT-Int4_gptq_aware_q4_0.gguf) | 5/8 | Q02、Q04、Q05 | [JSON](minicpm4-05.json) |
 
 “GGUF 发布方”链接指向本次所用权重的固定版本。不同量化版或同系列不同参数量不会增加开发方数量。蒸馏和基座来源按各模型卡说明，最终计数以赛事审核为准。这里不推断其他任务上的表现。
 

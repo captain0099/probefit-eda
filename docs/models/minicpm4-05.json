@@ -1,0 +1,341 @@
+{
+  "source": {
+    "provider": "OpenBMB",
+    "model": "MiniCPM4-0.5B-QAT-Int4",
+    "origin": "openbmb/MiniCPM4-0.5B-QAT-Int4-GGUF",
+    "repo": "openbmb/MiniCPM4-0.5B-QAT-Int4-GGUF",
+    "revision": "4d70679dbea99c0dfa7bef0c6fa1bffc25997246",
+    "file": "MiniCPM4-0.5B-QAT-Int4_gptq_aware_q4_0.gguf"
+  },
+  "schema": "probefit.trial.v1",
+  "version": "0.7.0",
+  "workloadSha256": "f4054e091033c25bf13c8970a62aecde7d846adbded7b0ffdf5041181356c035",
+  "suiteSha256": "e0eb0c7a1dadf0a9051d729311ac800c0e8c7057ad8d1699ff8ef586380083bb",
+  "inputs": {
+    "cli.mjs": "1df0444e61878ab495a3375e965e94ae2fd7a8a119d0c3a80f3bbd38e60c6640",
+    "src/question.mjs": "11c1804bdacb937b1dcb1efa7bbf4e9dbe63836cc74b067eac0238c7a1c9a1cf",
+    "src/brief.mjs": "33d472cfef986c7e12d77f132b4aaa35572793b803e5287afa9222d46ef89ba0",
+    "src/audit.mjs": "269dec0e21251dde83d30b5e671c3b896ea6e7c4687b0a47407e13feade29f8b",
+    "src/contacts.mjs": "56977f310ed6070a13097dfbc99cdbaafda47a405b6b15d380af685d5b9eb289",
+    "src/csv.mjs": "ba769774a25e1602673908ad773983628bdaad23c16215ed1589369796f58c37",
+    "src/eda.mjs": "5e87060234adeccd0cd3562d62b7a0f7ad6224b3c2104ea091477a4dbea56ef1",
+    "src/exports.mjs": "25b6f61571119435f6e0857c8fb52dcd9719e4820f93554b563077242a3a081e",
+    "src/files.mjs": "e0ca9dcbfc21b1efbd9eb7c2568ca79f1fb8ccbeb6d37c923ff4e00c73284db4",
+    "src/geometry.mjs": "dc227504f769348431f06f972b10d3fd38ae4ba6a309886dfd6eb478e45b783b",
+    "src/grid.mjs": "576f2597043b065187e9448b85ee3887dc30aab7355e9102f5d4525f7db65cb9",
+    "src/holes.mjs": "6e8c7700a6a6a91f05cda7fdb6caa86367e1a5653f0bd634b770d3c53ac9652f",
+    "src/locate.mjs": "5a6c7b7df1e68613f14e47cf2f238cfcea8d1ed7220a52b641e903a4655d9caf",
+    "src/matching.mjs": "50f9741e663accf63da8242c033930161f222aefc235db10e05f8a73de463103",
+    "src/pitch.mjs": "04d721236f3bc096b9625888539f23cce6eddd4919948548cfb3d4dd71854a48",
+    "src/plan.mjs": "c95811e83efb9d21b46932ef1f5b86bee4f511b9ad8cb0eb3e0697690bc30538",
+    "src/registration.mjs": "311a4927ac2fc2349a2c97dd491600821fa9370acd1ee733bc3b7a386a0ab7c7",
+    "src/study.mjs": "c1749178612811a78ea6aded9d60edbe98148f8076d5f9538f1f4c3b82539669",
+    "tools/question-trial.mjs": "e6acb9df5a5a32c7542225d036f0106c9e5f6581f9e10c93fac8ae4fa9e71212",
+    "examples/questions.json": "e0eb0c7a1dadf0a9051d729311ac800c0e8c7057ad8d1699ff8ef586380083bb",
+    "examples/plan.json": "4b761beb1884c3f9dd0ef923f5b1a1964af4a1e382842fb0660f67e64485c015",
+    "examples/PF-Link/pcb/A_Base.epcb2": "f95a247131853ca758181a20ec1ff38116015a99a34cbddae91c1bdd266b50e3",
+    "examples/PF-Link/pcb/B_Frame.epcb2": "9571c5580cd26056bec85a4212acb9ddb59d7eb35929b8d2f8fa9135f6200b55",
+    "examples/PF-Link/pcb/E_Overlap.epcb2": "dbd1c1f6f469a8e7289d99d8092a8dbc77e063a2728d1addcee1e17e8a1fb2cb",
+    "examples/PF-Link/pcb/C_ECO.epcb2": "c91b8de05b17daced3e083b6b9586ecc33d4830ed4847b5fae447440d555800d",
+    "examples/PF-Link/pcb/D_Datum.epcb2": "2b8d654cb1a40cf6a3ea3ec068fdc2c11a2fd5fdf3ebb53ec554b3a7b7f4eaf1"
+  },
+  "settings": [
+    "--offline",
+    "--model",
+    "<local.gguf>",
+    "--no-conversation",
+    "--no-warmup",
+    "--no-display-prompt",
+    "--no-perf",
+    "--simple-io",
+    "--color",
+    "off",
+    "--no-escape",
+    "--ctx-size",
+    "2048",
+    "-ngl",
+    "0",
+    "-t",
+    "4",
+    "-tb",
+    "4",
+    "--seed",
+    "42",
+    "--temp",
+    "0",
+    "-n",
+    "12",
+    "--grammar",
+    "root ::= \"不调整\" | \"两种都测\" | \"只测新版\" | \"其他\"",
+    "--prompt",
+    "<question>"
+  ],
+  "started": "2026-12-26T11:36:29.847Z",
+  "system": {
+    "node": "v26.13.1",
+    "os": "win32",
+    "arch": "x64"
+  },
+  "runner": {
+    "version": "1.2.0-dev (build 13721, commit 9835ebd03)",
+    "sha256": "299768a23a2ba3b1d0d02687e840d6b02d32c7b668cb357d0b0accb3c02420fc"
+  },
+  "model": {
+    "bytes": 265307040,
+    "sha256": "fa4ad3f448355578ce5e4021204be319e5a3cb665fb173607f92bc139c96a290"
+  },
+  "results": [
+    {
+      "id": "Q01",
+      "modelCalls": 1,
+      "promptSha256": "f5617c797a00aeb24c64b43fda3bf20fcfb536c51a251f6bc426155413be8c46",
+      "choice": "A",
+      "answer": "不调整",
+      "mode": "unchanged",
+      "count": 16,
+      "pass": true,
+      "total": 16,
+      "checks": {
+        "unchanged": {
+          "pass": true,
+          "count": 16
+        },
+        "dual": {
+          "pass": true,
+          "count": 16
+        },
+        "coverage": {
+          "pass": true,
+          "count": 16
+        }
+      },
+      "focus": {
+        "unresolved": 0,
+        "originalStatuses": {},
+        "requiresCsvReview": false
+      },
+      "ok": true
+    },
+    {
+      "id": "Q02",
+      "modelCalls": 1,
+      "promptSha256": "a7b901dce35bd05e8f449e36e22882756af7efea1812b36639280a74df75d0a7",
+      "choice": "C",
+      "answer": "只测新版",
+      "mode": "coverage",
+      "count": 16,
+      "pass": true,
+      "total": 16,
+      "checks": {
+        "unchanged": {
+          "pass": false,
+          "count": 14
+        },
+        "dual": {
+          "pass": true,
+          "count": 16
+        },
+        "coverage": {
+          "pass": true,
+          "count": 16
+        }
+      },
+      "focus": {
+        "unresolved": 0,
+        "originalStatuses": {},
+        "requiresCsvReview": false
+      },
+      "ok": false
+    },
+    {
+      "id": "Q03",
+      "modelCalls": 1,
+      "promptSha256": "81d4f883b23218e9bae322ef39639664b5ca07995dcc882770e2f19438fed0ab",
+      "choice": "C",
+      "answer": "只测新版",
+      "mode": "coverage",
+      "count": 13,
+      "pass": false,
+      "total": 16,
+      "checks": {
+        "unchanged": {
+          "pass": false,
+          "count": 7
+        },
+        "dual": {
+          "pass": false,
+          "count": 9
+        },
+        "coverage": {
+          "pass": false,
+          "count": 13
+        }
+      },
+      "focus": {
+        "unresolved": 3,
+        "originalStatuses": {
+          "SIDE": 1,
+          "MARGIN": 1,
+          "OFF": 1
+        },
+        "pinHasLanding": true,
+        "requiresCsvReview": false
+      },
+      "pin": {
+        "id": "TP03",
+        "status": "WRONG_NET",
+        "expectedNet": "3V3",
+        "centerNets": [
+          "GND"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "Q04",
+      "modelCalls": 1,
+      "promptSha256": "df0c7551a6e99ab3d79905f5d4542ad33bb3759c5f025218e792c9e2d437e30d",
+      "choice": "C",
+      "answer": "只测新版",
+      "mode": "coverage",
+      "count": 13,
+      "pass": false,
+      "total": 16,
+      "checks": {
+        "unchanged": {
+          "pass": false,
+          "count": 7
+        },
+        "dual": {
+          "pass": false,
+          "count": 9
+        },
+        "coverage": {
+          "pass": false,
+          "count": 13
+        }
+      },
+      "focus": {
+        "unresolved": 3,
+        "originalStatuses": {
+          "SIDE": 1,
+          "MARGIN": 1,
+          "OFF": 1
+        },
+        "pinHasLanding": false,
+        "requiresCsvReview": false
+      },
+      "pin": {
+        "id": "TP16",
+        "status": "OFF",
+        "expectedNet": "GND_S",
+        "centerNets": [],
+        "contention": {
+          "group": 1,
+          "pins": 2,
+          "targets": 1,
+          "shortfall": 1
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "Q05",
+      "modelCalls": 1,
+      "promptSha256": "aad123e5f1ab8ad67795e69575cc5e6fe0bb55cd7c112fb5339e39e73dbf7c1f",
+      "choice": "C",
+      "answer": "只测新版",
+      "mode": "coverage",
+      "count": 16,
+      "pass": true,
+      "total": 16,
+      "checks": {
+        "unchanged": {
+          "pass": false,
+          "count": 14
+        },
+        "dual": {
+          "pass": true,
+          "count": 16
+        },
+        "coverage": {
+          "pass": true,
+          "count": 16
+        }
+      },
+      "focus": {
+        "unresolved": 0,
+        "originalStatuses": {},
+        "requiresCsvReview": false
+      },
+      "ok": false
+    },
+    {
+      "id": "Q06",
+      "modelCalls": 1,
+      "promptSha256": "08f9ada0057d8f2e628ef119d9ff8781d2fda09bb3247346cfbbea770f54ab3a",
+      "choice": "C",
+      "answer": "只测新版",
+      "mode": "coverage",
+      "count": 16,
+      "pass": true,
+      "total": 16,
+      "checks": {
+        "unchanged": {
+          "pass": false,
+          "count": 14
+        },
+        "dual": {
+          "pass": true,
+          "count": 16
+        },
+        "coverage": {
+          "pass": true,
+          "count": 16
+        }
+      },
+      "focus": {
+        "unresolved": 0,
+        "originalStatuses": {},
+        "requiresCsvReview": false
+      },
+      "ok": true
+    },
+    {
+      "id": "Q07",
+      "modelCalls": 1,
+      "promptSha256": "2e20e87626fa5c6c1ae270ba07a96b46bd001bf0578c2231d63057a619450df8",
+      "choice": "D",
+      "answer": "其他",
+      "mode": "clarify",
+      "count": null,
+      "pass": null,
+      "total": 16,
+      "checks": {
+        "unchanged": {
+          "pass": true,
+          "count": 16
+        },
+        "dual": {
+          "pass": true,
+          "count": 16
+        },
+        "coverage": {
+          "pass": true,
+          "count": 16
+        }
+      },
+      "focus": null,
+      "ok": true
+    },
+    {
+      "id": "Q08",
+      "modelCalls": 0,
+      "error": "DATUM_RESIDUAL",
+      "ok": true
+    }
+  ],
+  "correct": 5,
+  "passed": false,
+  "finished": "2026-12-26T11:36:36.846Z"
+}
