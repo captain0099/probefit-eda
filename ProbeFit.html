@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="generator" content="ProbeFit 0.10.0">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RoBh+HxGphOPrOh/vPF6XUX2n03V5thzO9rRBj+DMMQ='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3ohNQc4Cxat6uo2XgFy+RX1TERXuyCr7igLdSky4OWE='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
 <title>ProbeFit · 针位复核</title>
 <style id="skin">:root{
   color-scheme:light;
@@ -792,6 +792,76 @@ body:not(.focus-map) #plot:not(.magnified){touch-action:pan-y pinch-zoom}
   .art-key span{font-size:11px}
   .art-nav button{padding:5px 7px}
   .art-section>div{gap:4px;flex-wrap:wrap}
+}
+
+
+/* Fixed table, two-dowel seating check. */
+.seat-presets{margin-bottom:8px}
+.seat-presets button{min-height:36px}
+#seat-edit,.seat-calc{border-top:1px solid var(--line);padding:9px 0 3px}
+#seat-edit summary,.seat-calc summary{cursor:pointer;color:var(--primary);font-weight:600;line-height:1.7}
+.seat-inputs{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin:14px 0 8px}
+.seat-inputs button{align-self:end;height:36px}
+.seat-head,.seat-plot small,#seat-reads span,.seat-six button{display:flex;align-items:center;justify-content:space-between}
+.seat-head{gap:5px 12px;overflow-wrap:anywhere;margin:10px 0 9px;flex-wrap:wrap}
+.seat-head b{font:600 15px/1.4 var(--mono)}
+.seat-head span{font-weight:650;font-variant-numeric:tabular-nums}
+#seat-output .bad{color:#b43b20}
+#seat-output .art-banner.bad{color:#fff}
+#seat-output .good{color:#08604a}
+#seat-output .wait{color:#8b5704}
+.seat-pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.seat-plot{border-radius:10px;background:#0b2b27;padding:4px;overflow:hidden}
+.seat-plot svg{display:block;width:100%;height:auto;max-height:184px;font-family:var(--mono)}
+.seat-plot small{justify-content:center;color:#d8eee7;text-align:center;line-height:1.4;font-size:12px;padding:2px 0 7px}
+.seat-path{display:flex;gap:11px;align-items:center;margin:10px 0 0}
+.seat-path button{padding:5px 12px;font-size:12px;min-height:34px;flex:none}
+.seat-path input{width:0;min-width:0;flex:1;padding:0;accent-color:var(--primary);cursor:pointer}
+#seat-reads{display:grid;grid-template-columns:repeat(4,1fr);background:#f1f5f3;border-radius:9px;margin-top:10px;gap:10px;padding:11px 14px}
+#seat-reads span{color:#50665e;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+#seat-reads b{display:block;color:var(--ink);font:600 14px/1.4 var(--mono);overflow-wrap:anywhere}
+.seat-six button{border-top:1px solid var(--line);gap:6px;min-height:38px;width:100%;padding:6px 11px;font-variant-numeric:tabular-nums}
+.seat-six b{width:34%;text-align:right}
+.seat-six button[aria-pressed=true],.seat-six button:hover{background:#edf4ed}
+#seat-output .actions{margin-top:14px}
+#dialog-body .seat-limit{color:#536a61;font-size:12px;padding-top:10px;border-top:1px solid var(--line);margin-bottom:0}
+@media(max-width:650px){
+  .seat-inputs{grid-template-columns:1fr .86fr;gap:10px 7px}
+  .seat-inputs input,.seat-inputs select{padding:0 5px}
+  .seat-presets button{padding:5px 4px;font-size:12px;min-height:37px}
+  .seat-presets button:last-child{flex:.7}
+  #seat-reads{grid-template-columns:1fr 1fr;gap:7px 9px;padding:9px 11px}
+  #seat-reads b{font-size:13px}
+  .seat-pair{gap:5px}
+  .seat-plot{border-radius:8px;padding:2px}
+  .seat-plot small{font-size:11px;padding:3px 4px}
+  .seat-head b{font-size:13px}
+  .seat-path{gap:7px}
+  .seat-path button{padding:6px 9px}
+  .seat-six button{padding:7px 4px;font-size:12px}
+}
+@media(max-width:360px){
+  .seat-presets button{font-size:11px;padding:6px 1px}
+  .seat-inputs{grid-template-columns:1.1fr 1fr}
+  .seat-inputs button{padding:6px;font-size:12px}
+  .seat-plot small{font-size:10px}
+}
+
+
+.seat-plot{position:relative}
+#seat-zoom{position:absolute;right:6px;top:6px;font:600 12px/1.2 var(--mono);border:1px solid #8ab3a7;border-radius:7px;min-width:41px;min-height:33px;background:#163e36;color:white}
+#seat-zoom:hover,#seat-zoom[aria-pressed=true]{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+.seat-gap{display:flex;align-items:center;gap:5px}
+.seat-gap svg{flex:none}
+@media(max-width:650px){
+  .seat-gap{gap:2px}
+  .seat-gap svg{width:30px;height:30px}
+  .seat-plot text{font-size:15px}
+  #seat-zoom{top:1px;right:1px;min-width:33px;min-height:31px;font-size:11px}
+}
+@media(max-width:360px){
+  #seat-reads b{font-size:12px}
+  .seat-gap svg{width:24px;height:24px}
 }
 </style>
 </head>
@@ -3558,6 +3628,300 @@ function checkArtwork(a,b,plan,original,filesA,filesB){
 
 return {artResolution,checkArtwork};
 })();
+PF.seating=(()=>{
+// A second, independent question about a FIXED, already replayed needle table.
+// In each board frame T maps the jig's two circular dowels and its probes
+// by ONE planar rigid motion. No scale, reflection, or per-hole adjustment.
+const { nominalRound }=PF.holes;
+const { degrees, distance, guard, transform }=PF.registration;
+const { contact }=PF.geometry;
+const { audit }=PF.audit;
+const { packageReview }=PF.exports;
+const { parseProbes }=PF.csv;
+const { prepare }=PF.plan;
+
+const xy=p=>({x:p.x,y:p.y});
+const delta=(u,v)=>({x:u.x-v.x,y:u.y-v.y});
+const dot=(u,v)=>u.x*v.x+u.y*v.y;
+const cross=(u,v)=>u.x*v.y-u.y*v.x;
+const mix=(u,v,t)=>({x:u.x+(v.x-u.x)*t,y:u.y+(v.y-u.y)*t});
+const along=(p,w,k)=>({x:p.x+k*w.x,y:p.y+k*w.y});
+const norm=p=>Math.hypot(p.x,p.y);
+const turn=(p,c,s)=>({x:c*p.x-s*p.y,y:s*p.x+c*p.y});
+const rotate90=p=>({x:-p.y,y:p.x});
+const evidence=p=>({pad:p.key,uid:p.uid,line:p.line,...xy(p)});
+const maxSplits=160;
+const guardMm=1e-8;
+
+const seatLabels=Object.freeze({
+  COVERED:'范围内', OUTSIDE:'有越界姿态', REVIEW:'待复核', NO_FIT:'放不下'
+});
+
+function seatChoices(a,b,plan){
+  const index=board=>new Map(board.pads.map(p=>[p.key,p]));
+  const A=index(a),B=index(b);
+  const ok=p=>p&&nominalRound(p)&&p.hole.plated===false;
+  return plan.datums.map(pair=>{
+    const [i,j]=typeof pair==='string'?[pair,pair]:pair;
+    const u=A.get(i),v=B.get(j);
+    if(!ok(u)||!ok(v))return null;
+    return {key:i,next:j,oldHoleMm:u.hole.d,newHoleMm:v.hole.d};
+  }).filter(Boolean);
+}
+
+function validateSpec(a,b,plan,options){
+  guard(options&&Array.isArray(options.keys)&&options.keys.length===2&&
+    options.keys.every(k=>typeof k==='string'&&k.length>0)&&options.keys[0]!==options.keys[1],
+    'SEAT_KEYS','请选择两个不同的旧板基准孔。');
+  const keys=options.keys.slice();
+  guard(Object.keys(options).every(k=>['keys','diametersMm','otherMm'].includes(k)),
+    'SEAT_SPEC','发现未知的装夹选项。');
+  const list=seatChoices(a,b,plan);
+  const pick=keys.map(k=>list.find(q=>q.key===k));
+  guard(pick.every(Boolean),'SEAT_DATUM','两版都需要已配对的同心、非金属化圆孔。');
+  const ok=d=>Number.isFinite(d)&&d>0&&d<=1000;
+  guard(Array.isArray(options.diametersMm)&&options.diametersMm.length===2&&
+    ok(options.diametersMm[0])&&ok(options.diametersMm[1]),
+    'SEAT_DIAMETER','两根圆销的直径都须是正数，单位为毫米。');
+  const otherMm=options.otherMm;
+  guard(Number.isFinite(otherMm)&&otherMm>=0&&otherMm<=1000,'SEAT_OTHER',
+    '请单独填写不含销孔游隙的其余径向误差，单位为毫米。');
+  return {keys,nextKeys:pick.map(q=>q.next),diametersMm:options.diametersMm.slice(),otherMm};
+}
+
+// Angle zero aligns both baselines. A translation exists iff the two
+// permissible disks intersect; their separation follows the cosine rule.
+function seatWindow(dowels,holes){
+  const u=delta(dowels[1],dowels[0]),v=delta(holes[1],holes[0]);
+  const span=norm(u),pitch=norm(v),mismatch=Math.abs(span-pitch);
+  const a=holes[0].gapMm,b=holes[1].gapMm,reach=a+b;
+  guard(span>1e-4&&pitch>1e-4&&Number.isFinite(span+pitch+reach),
+    'SEAT_FRAME','定位孔中心重合或数据无效。');
+  const angle=Math.atan2(cross(u,v),dot(u,v));
+  const base={dowels,holes,spanMm:span,holeSpanMm:pitch,mismatchMm:mismatch,
+    baseAngleDeg:degrees(angle),angle};
+  if(Math.min(a,b)<-guardMm)return {...base,fits:false,reason:'DIAMETER',limit:null};
+  if(a<0||b<0)return {...base,fits:null,reason:'TANGENCY',limit:null};
+  if(mismatch>reach+guardMm)return {...base,fits:false,reason:'SPAN',limit:null};
+  // Keep an ambiguous sub-nanometre mismatch out of a positive judgment.
+  if(mismatch>reach)
+    return {...base,fits:null,reason:'TANGENCY',limit:null};
+  const ratio=Math.max(0,(reach-mismatch)*(reach+mismatch)/(4*span*pitch));
+  const limit=2*Math.asin(Math.min(1,Math.sqrt(ratio)));
+  // Widen only the search used for the positive proof. Near tangency,
+  // a one-ulp change to the pitch may change the half-angle noticeably.
+  // Candidate violations must still use the nominal window and seats.
+  const rounding=64*Number.EPSILON*(1+span+pitch+reach);
+  const ratioUpper=(reach-mismatch+rounding)*(reach+mismatch+rounding)/
+    (4*Math.max(Number.MIN_VALUE,span-rounding)*Math.max(Number.MIN_VALUE,pitch-rounding));
+  const coverLimit=2*Math.asin(Math.min(1,Math.sqrt(ratioUpper)));
+  return {...base,fits:true,reason:null,limit,limitDeg:degrees(limit),coverLimit};
+}
+
+function makeWindow(dowels,board,keys){
+  const holes=keys.map((key,i)=>{
+    const p=board.index.get(key),d=p.hole.d;
+    return {...evidence(p),diameterMm:d,gapMm:(d-dowels[i].diameterMm)/2};
+  });
+  guard(distance(holes[0],holes[1])>(holes[0].diameterMm+holes[1].diameterMm)/2,
+    'SEAT_FRAME','两处定位孔相交或相切，请复核孔位。');
+  return seatWindow(dowels,holes);
+}
+
+// In complex coordinates a rigid map commutes with interpolation:
+// T(p)=(1-z)T(a)+zT(b), z=(p-a)/(b-a). Each dowel image is in a
+// known disk. The triangle inequality yields a fast global enclosure.
+function globalEnvelope(w,p){
+  const [a,b]=w.dowels,[u,v]=w.holes;
+  const d=delta(b,a),q=delta(p,a),h=delta(v,u);
+  const re=dot(q,d)/dot(d,d),im=cross(d,q)/dot(d,d);
+  const center=along(along(u,h,re),rotate90(h),im);
+  const radiusMm=(distance(p,b)*u.gapMm+distance(p,a)*v.gapMm)/w.spanMm;
+  return {center,radiusMm};
+}
+
+function view(w,p,offset){
+  const angle=w.angle+offset,c=Math.cos(angle),s=Math.sin(angle);
+  // At a fixed angle, T(p) belongs to both disks h_i + R(p-a_i).
+  const centers=w.holes.map((h,i)=>along(h,turn(delta(p,w.dowels[i]),c,s),1));
+  return {c,s,angle,offset,centers};
+}
+
+// Throughout an angle interval, expand each constraint by the maximum
+// possible chord. Any convex combination of the two squared inequalities
+// gives another enclosing disk. These finite tests may be loose but they
+// cover the CONTINUUM of translations and angles, not just sampled poses.
+function intervalBound(w,p,pad,need,middle,half,tol){
+  const [u,v]=middle.centers;
+  const factor=2*Math.sin(half/2);
+  const [r,s]=w.holes.map((h,i)=>h.gapMm+factor*distance(p,w.dowels[i])+tol);
+  const d=distance(u,v),d2=d*d;
+  let best=-Infinity;
+  for(let i=0;i<=9;i++){
+    const k=i===9?(d2?Math.min(1,Math.max(0,(d2+r*r-s*s)/(2*d2))):.5):i/8;
+    const r2=(1-k)*r*r+k*s*s-k*(1-k)*d2;
+    const radius=Math.sqrt(Math.max(0,r2)+32*Number.EPSILON*(r*r+s*s+d2));
+    const lower=contact(pad,mix(u,v,k),need+radius)-tol;
+    best=Math.max(best,lower);
+  }
+  return best;
+}
+
+
+// Seek a concrete counterexample. Arc ends and farthest points are
+// enough for circles; pad axes and corners help on other pad shapes.
+// Failure to find one is NEVER a clearance certificate.
+function outsidePose(w,p,pad,need,middle,tol){
+  const [u,v]=middle.centers;
+  const [r,s]=w.holes.map(q=>q.gapMm);
+  const dif=delta(v,u),d=norm(dif);
+  const inner=mix(u,v,r+s?r/(r+s):.5);
+  let found=null;
+  function tryPoint(raw){
+    // Move boundary examples into the lens when it has an interior.
+    // Recompute both images using the actual exported transform.
+    const inside=mix(raw,inner,.10);
+    const q=contact(pad,inside,need)<-tol?inside:mix(raw,inner,1e-5);
+    if(distance(q,u)>r+guardMm||distance(q,v)>s+guardMm)return;
+    const {c,s:sn}=middle;
+    const rotated=turn(p,c,sn);
+    const t={c,s:sn,tx:q.x-rotated.x,ty:q.y-rotated.y,angle:degrees(middle.angle)};
+    const actual=transform(t,p);
+    const marginMm=contact(pad,actual,need);
+    if(marginMm>=-tol||found&&found.marginMm<=marginMm)return;
+    const seats=w.dowels.map((pin,i)=>{
+      const pos=transform(t,pin),hole=w.holes[i];
+      const slackMm=hole.gapMm-distance(pos,hole);
+      return {key:hole.pad,...pos,slackMm};
+    });
+    // Never publish a pose with negative slack as a counterexample.
+    // On a numerical tie we can leave the case for manual review.
+    if(seats.some(seat=>seat.slackMm<0))return;
+    found={transform:t,relativeDeg:degrees(middle.offset),point:actual,seats,marginMm};
+  }
+  tryPoint(inner);
+  if(d>0&&Math.abs(r-s)<=d+guardMm&&d<=r+s+guardMm){
+    const a=((r-s)*(r+s)+d*d)/(2*d);
+    const b=Math.sqrt(Math.max(0,(r-a)*(r+a)));
+    const axis=along(u,dif,a/d);
+    for(const sign of [1,-1])tryPoint(along(axis,rotate90(dif),sign*b/d));
+  }
+  for(const [center,radius] of [[u,r],[v,s]]){
+    const away=delta(center,pad);
+    if(norm(away))tryPoint(along(center,away,radius/norm(away)));
+    for(let i=0;i<8;i++){
+      const a=pad.angle*Math.PI/180+i*Math.PI/4;
+      tryPoint(along(center,{x:Math.cos(a),y:Math.sin(a)},radius));
+    }
+  }
+  return found;
+}
+
+function assessSeat(w,p,pad,need,limit=maxSplits){
+  guard(w.fits===true&&Number.isFinite(need)&&need>0&&pad&&!pad.unknown&&
+    Number.isFinite(contact(pad,p,need)),'SEAT_PAD','缺少可核对的接触面或装夹范围。');
+  const global=globalEnvelope(w,p);
+  const scale=1+norm(p)+norm(pad)+norm(w.dowels[0])+norm(w.dowels[1])+norm(w.holes[0])+norm(w.holes[1]);
+  const tol=guardMm+256*Number.EPSILON*scale*(1+distance(p,w.dowels[0])/w.spanMm);
+  const lower=contact(pad,global.center,need+global.radiusMm)-tol;
+  const record={pad:pad.key,uid:pad.uid,line:pad.line,side:pad.side,center:xy(pad),
+    shape:pad.shape,widthMm:pad.w,heightMm:pad.h,cornerMm:pad.r,angle:pad.angle,insetMm:pad.inset,
+    maskAssumed:!!pad.assumedMask,requiredMm:need,quickDisk:global,lowerMm:lower,testedIntervals:0};
+  if(lower>0)return {...record,state:'COVERED',basis:'GLOBAL'};
+  let certified=Infinity;
+  const queue=[[0,w.coverLimit]];
+  // Breadth first to give both directions equal opportunity to disprove.
+  for(let i=0;i<queue.length;i++){
+    if(i>=limit)return {...record,state:'REVIEW',basis:'LIMIT'};
+    const [angle,half]=queue[i],mid=view(w,p,angle);
+    record.testedIntervals++;
+    const bound=intervalBound(w,p,pad,need,mid,half,tol);
+    if(bound>0){certified=Math.min(certified,bound);continue;}
+    const worst=Math.abs(angle)<=w.limit&&outsidePose(w,p,pad,need,mid,tol);
+    if(worst)return {...record,state:'OUTSIDE',basis:'POSE',witness:worst};
+    if(half<1e-14)return {...record,state:'REVIEW',basis:'PRECISION'};
+    queue.push([angle-half/2,half/2],[angle+half/2,half/2]);
+  }
+  return {...record,lowerMm:Math.max(lower,certified),state:'COVERED',basis:'INTERVALS'};
+}
+
+function checkSeating(a,b,plan,original,options){
+  const {report,fixture}=packageReview(a,b,audit(a,b,plan,original));
+  guard(report.verification.ok&&fixture,'SEAT_BASE','当前仅 '+report.summary.dualUse+'/'+report.rows.length+
+    ' 根可供两版共用。须先得到完整且回读通过的双版针表。');
+  const {A,B,cfg}=prepare(a,b,plan,original);
+  const spec=validateSpec(A,B,cfg,options);
+  const dowels=spec.keys.map((key,i)=>({...evidence(A.index.get(key)),diameterMm:spec.diametersMm[i]}));
+  const old=makeWindow(dowels,A,spec.keys),next=makeWindow(dowels,B,spec.nextKeys);
+  const pins=parseProbes(fixture);
+  const result={schema:'probefit.seating.v1',version:report.version,unit:'mm',frame:report.frame,
+    scope:'fixed-dual-table/two-round-dowels/assigned-pad-only',old:report.old,next:report.next,
+    plan:cfg,input:report.input,spec,windows:{old,next},total:pins.length,rows:[]};
+  if(!old.fits||!next.fits){
+    result.state=[old,next].some(w=>w.fits===false)?'NO_FIT':'REVIEW';
+    return result;
+  }
+  const targets=new Map(report.rows.map(row=>[row.id,row.action.target]));
+  // Keep pathological workloads bounded; remaining simple enclosures may
+  // still be decided. Exhaustion always falls back to REVIEW.
+  let budget=48000;
+  const check=(p,w,pad)=>{
+    const r=assessSeat(w,p,pad,p.radius+spec.otherMm,Math.min(maxSplits,budget));
+    budget-=r.testedIntervals;
+    return r;
+  };
+  for(const p of pins){
+    const left=check(p,old,A.index.get(p.pad)),right=check(p,next,B.index.get(targets.get(p.id)));
+    const state=left.state==='OUTSIDE'||right.state==='OUTSIDE'?'OUTSIDE':
+      left.state==='COVERED'&&right.state==='COVERED'?'COVERED':'REVIEW';
+    result.rows.push({id:p.id,net:p.net,fixture:xy(p),radiusMm:p.radius,old:left,next:right,state});
+  }
+  const count=state=>result.rows.filter(r=>r.state===state).length;
+  result.counts={covered:count('COVERED'),outside:count('OUTSIDE'),review:count('REVIEW')};
+  result.state=result.counts.outside?'OUTSIDE':result.counts.review?'REVIEW':'COVERED';
+  result.intervals=48000-budget;
+  return result;
+}
+
+// With both baselines parallel, share the length mismatch according
+// to the available radial gaps. This is a feasible illustration only.
+function referenceSeat(w){
+  guard(w.fits===true,'SEAT_FRAME','定位销未能装入。');
+  const [a,b]=w.dowels,[u,v]=w.holes,c=Math.cos(w.angle),s=Math.sin(w.angle);
+  const r=u.gapMm+v.gapMm;
+  const t=mix(delta(u,turn(a,c,s)),delta(v,turn(b,c,s)),r?u.gapMm/r:.5);
+  const transform={c,s,tx:t.x,ty:t.y,angle:w.baseAngleDeg};
+  return seatTravel(w,{transform,relativeDeg:0},1);
+}
+
+// Replay a continuous path to a *particular* counterexample, not a
+// probability distribution. Let D = R(pin2-pin1) - (hole2-hole1).
+// Along the shorter rotation to the witness, |D(t)| <= |D(1)|.
+// Multiplying BOTH final residuals by D(t)/D(1) therefore preserves
+// their disk constraints AND the exact rotated dowel baseline.
+function seatTravel(w,witness,fraction){
+  guard(w.fits===true&&witness&&Number.isFinite(fraction)&&fraction>=0&&fraction<=1,
+    'SEAT_TRAVEL','没有可回放的装夹姿态，或比例超出 0 至 1。');
+  const [a,b]=w.dowels,[h,k]=w.holes;
+  const theta=w.angle+witness.relativeDeg*Math.PI/180*fraction;
+  const c=Math.cos(theta),s=Math.sin(theta);
+  const base=delta(b,a),axis=delta(k,h);
+  const q=witness.transform,e=delta(transform(q,a),h);
+  const final=delta(turn(base,q.c,q.s),axis),at=delta(turn(base,c,s),axis);
+  const sq=dot(final,final);
+  const p=sq<1e-18?along(h,e,fraction):
+    along(along(h,e,dot(at,final)/sq),rotate90(e),cross(final,at)/sq);
+  const a0=turn(a,c,s);
+  const t=fraction===1?{...q}:{c,s,tx:p.x-a0.x,ty:p.y-a0.y,angle:degrees(theta)};
+  const seats=w.dowels.map((pin,i)=>{
+    const pos=transform(t,pin),hole=w.holes[i];
+    return {key:hole.pad,...pos,slackMm:hole.gapMm-distance(pos,hole)};
+  });
+  guard(seats.every(v=>v.slackMm>=-guardMm),'SEAT_PRECISION','无法在计算精度内回放此姿态。');
+  return {transform:t,seats,relativeDeg:witness.relativeDeg*fraction};
+}
+return {seatLabels,seatChoices,seatWindow,globalEnvelope,assessSeat,checkSeating,referenceSeat,seatTravel};
+})();
 PF.study=(()=>{
 const { audit }=PF.audit;
 const { csv, mm6 }=PF.csv;
@@ -5053,6 +5417,299 @@ function openArtwork(lesson=false){
   swap(lesson?0:1);
 }
 
+// Separate replay: both dowels and every needle follow one rigid motion.
+// The chosen plan, base table, masks and normal exports remain unmodified.
+const seatLower=x=>x<.00001?'大于 0，显示精度不足':'≥ '+concise(Math.floor(x*1e5)/100,2)+' μm';
+const seatMargins=rec=>rec.rows.flatMap(row=>[row.old.lowerMm,row.next.lowerMm]);
+const seatTone=state=>state==='COVERED'?'good':state==='REVIEW'?'wait':'bad';
+const seatWord=state=>PF.seating.seatLabels[state];
+const seatText=(p,n=6)=>fixed(p.x,n)+', '+fixed(p.y,n);
+
+function seatMap(rec,choices,row,side){
+  const w=rec.windows[side],old=side==='old';
+  const list=old?boardA.pads:boardB.pads;
+  const set=new Set(choices.map(q=>old?q.key:q.next));
+  const holes=list.filter(p=>set.has(p.key));
+  const items=[...holes,...rec.rows.map(q=>q[side].center)];
+  const bounds=key=>items.reduce(([a,b],q)=>[Math.min(a,q[key]),Math.max(b,q[key])],[Infinity,-Infinity]);
+  const [left,right]=bounds('x'),[bottom,top]=bounds('y');
+  const k=Math.min(266/(right-left||1e-8),124/(top-bottom||1e-8));
+  const X=p=>150+k*(p.x-(left+right)/2),Y=p=>86-k*(p.y-(bottom+top)/2);
+  const circle=(p,r,attr)=>'<circle cx="'+X(p)+'" cy="'+Y(p)+'" r="'+r+'" '+attr+'/>';
+  const [a,b]=w.holes;
+  const line='<path d="M '+X(a)+' '+Y(a)+' L '+X(b)+' '+Y(b)+'" stroke="#bde968" stroke-width="2" stroke-dasharray="6 4"/>';
+  const dots=rec.rows.map(q=>{
+    const t=q[side],color={COVERED:'#6ad6b8',REVIEW:'#ffc35e',OUTSIDE:'#ff8a73'}[t.state];
+    return circle(t.center,rec.total>80?2:4.2,'fill="'+color+'"');
+  }).join('');
+  const pins=holes.map(p=>{
+    const selected=w.holes.some(h=>h.pad===p.key);
+    const label=p.key.length<=12?p.key:p.key.slice(0,9)+'…';
+    const x=Math.max(17,Math.min(283,X(p)));
+    return circle(p,7,'fill="#0b2b27" stroke="'+(selected?'#d1f88d':'#7c9d91')+'" stroke-width="1.5"')+
+      (selected?circle(p,4,'fill="#cdf680"'):'')+
+      (holes.length<=6||selected?'<text x="'+x+'" y="'+(Y(p)+(Y(p)>85?19:-11))+'" text-anchor="'+
+       (x<65?'start':x>235?'end':'middle')+'" font-size="11" fill="'+(selected?'#d1f88d':'#b1c9c3')+'">'+esc(label)+'</text>':'');
+  }).join('');
+  return '<svg viewBox="0 0 300 172" role="img" aria-label="当前板的定位基线和目标焊盘分布，白圈标出所选针位">'+
+    line+dots+pins+circle(row[side].center,8.1,'stroke="white" stroke-width="1.45" fill="none"')+'</svg>';
+}
+
+// Find an edge on the actual rounded opening for the magnifier.
+// All calculations and the numeric readout still come from the engine.
+function seatEdge(b,p){
+  const a=b.angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+  const x=(p.x-b.x)*c+(p.y-b.y)*s,y=(p.y-b.y)*c-(p.x-b.x)*s;
+  const u=Math.abs(x)-b.w/2+b.r,v=Math.abs(y)-b.h/2+b.r;
+  const d=Math.hypot(Math.max(u,0),Math.max(v,0));
+  const i=(x<0?-1:1)*(d?Math.max(u,0)/d:Number(u>=v));
+  const j=(y<0?-1:1)*(d?Math.max(v,0)/d:Number(u<v));
+  const h=PF.geometry.clearance(b,p);
+  return {x:p.x+h*(c*i-s*j),y:p.y+h*(s*i+c*j)};
+}
+
+function seatGlyph(p,h){
+  const k=h.gapMm>1e-8?14/h.gapMm:0;
+  return '<svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">'+
+    '<circle cx="19" cy="19" r="14" fill="#fff" stroke="#4a8c78" stroke-width="1.3"/>'+
+    '<path d="M5 19h28 M19 5v28" stroke="#bad3c7" stroke-dasharray="2 2"/>'+
+    '<circle cx="'+(19+k*(p.x-h.x))+'" cy="'+(19-k*(p.y-h.y))+'" r="3" fill="#074938"/></svg>';
+}
+
+function seatDisk(row,r,pose,zoom=false){
+  const pad={...r.center,w:r.widthMm,h:r.heightMm,r:r.cornerMm,angle:r.angle,inset:r.insetMm};
+  const point=PF.registration.transform(pose.transform,row.fixture);
+  const margin=PF.geometry.contact(pad,point,r.requiredMm);
+  const box=PF.geometry.erode(pad,r.insetMm);
+  if(!box)throw new Error('可接触区域为空，请核对焊盘。');
+  // A single scale for both translation endpoints. Centre the view on
+  // the pad. Draw the actual size of the missed crescent, with no warp.
+  const d=PF.registration.distance(r.quickDisk.center,pad)+r.quickDisk.radiusMm;
+  const k=76/Math.max(.00001,Math.max(box.w,box.h)/2+(Math.SQRT2-1)*(Math.min(box.w,box.h)/2-box.r),d+r.requiredMm);
+  const X=p=>150+k*(p.x-pad.x),Y=p=>86-k*(p.y-pad.y);
+  const rect=attr=>'<rect x="'+(150-k*box.w/2)+'" y="'+(86-k*box.h/2)+'" width="'+k*box.w+'" height="'+k*box.h+
+    '" rx="'+k*box.r+'" transform="rotate('+(-box.angle)+' 150 86)" '+attr+'/>';
+  const disk=(rad,attr)=>'<circle cx="'+X(point)+'" cy="'+Y(point)+'" r="'+k*rad+'" '+attr+'/>';
+  // Keep a fixed focus at the counterexample's edge when replaying.
+  const focus=seatEdge(box,r.witness?.point||point);
+  const group=zoom?'translate(150 86) scale(12) translate('+(-X(focus))+' '+(-Y(focus))+')':'';
+  const plot='<svg viewBox="0 0 300 172" role="img" aria-label="指定焊盘可用区、针尖和误差圆，红色为越界部分">'+
+    '<defs><mask id="seat-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="172">'+
+    '<rect width="300" height="172" fill="white"/>'+rect('fill="black"')+'</mask></defs>'+
+    '<g transform="'+group+'">'+rect('fill="#a56a38" stroke="#fac28b" stroke-width="'+(zoom ? 0.11:1.3)+'"')+
+    '<path d="M 144 86 h12 M150 80 v12" fill="none" stroke="#ffdcaa" stroke-width="1.2"/>'+
+    disk(r.requiredMm,'stroke="#fcfafa" fill="#fff" fill-opacity=".14" stroke-width="'+(zoom ? 0.12:1)+'" stroke-dasharray="'+(zoom?'.48 .3':'3 2')+'"')+
+    disk(row.radiusMm,'fill="#164f48" stroke="#8defd1" stroke-width="'+(zoom ? 0.12:1.45)+'"')+
+    disk(r.requiredMm,'mask="url(#seat-cut)" fill="#ff694c" stroke="#ff7955" stroke-width="'+(zoom ? 0.08:1)+'"')+
+    '<path d="M '+(X(point)-4)+' '+Y(point)+' h8 M '+X(point)+' '+(Y(point)-4)+' v8" stroke="#f1fff9" stroke-width="1.25"/>'+
+    '</g></svg>';
+  return {plot,margin,point};
+}
+
+function seatBanner(rec){
+  const {state,counts,total,windows:{old,next}}=rec;
+  const passed=state==='COVERED';
+  const message=!counts?state==='NO_FIT'?'圆销无法装入':'孔距接近计算精度边界':
+    passed?'所选接触面均有余量':(counts.outside?counts.outside+' 根存在越界姿态':'')+
+    (counts.review?(counts.outside?'，':'')+counts.review+' 根待复核':'');
+  const hint=counts?(passed?'两版全范围余量 '+seatLower(Math.min(...seatMargins(rec))):
+    '仅统计在两版都已证实覆盖的针位'):'未计算针位覆盖';
+  return '<div role="status" class="art-banner '+(passed?'':'bad')+'"><div><strong>'+message+
+    '</strong><small>'+hint+'</small></div><div><b>'+(counts?counts.covered+' / '+total:'—')+
+    '</b><small>'+(counts?'两版覆盖':'停止')+'</small></div></div>'+
+    (counts?'':[old,next].map((w,i)=>'<p><strong>'+(i?'新版':'旧板')+'</strong>　'+
+      (w.fits?'可装入':w.reason==='DIAMETER'?'销的直径大于孔径':w.reason==='SPAN'?'孔距差大于两处径向间隙之和':'距相切太近，待复核')+
+      '。径向间隙 '+w.holes.map(h=>esc(h.pad)+' '+artMicro(h.gapMm)).join('，')+'。孔距差 '+artMicro(w.mismatchMm)+'。</p>').join(''));
+}
+
+
+function seatView(rec,choices){
+  const panel=$('seat-panel');
+  let index=rec.rows.findIndex(r=>r.state===rec.state);
+  if(index<0)index=0;
+  const firstSide=row=>row.next.state===row.state?'next':'old';
+  let side=firstSide(rec.rows[index]);
+  panel.innerHTML='<div class="art-nav"><label>逐针查看<select id="seat-pin" aria-label="逐针查看">'+rec.rows.map((r,i)=>
+      option(i,r.id+' · '+seatWord(r.state),i===index)).join('')+
+    '</select></label><div class="art-switch" role="group" aria-label="查看哪一版">'+
+      artPill('data-seat-side',0,'旧板',false)+artPill('data-seat-side',1,'新版',true)+
+    '</div></div><div id="seat-focus"></div>';
+  function refresh(){
+    const row=rec.rows[index],r=row[side],w=rec.windows[side],host=$('seat-focus');
+    const pose=!!r.witness;
+    for(const [i,button] of all('[data-seat-side]').entries())button.setAttribute('aria-pressed',String(side===(i?'next':'old')));
+    const status=r.state==='COVERED'?'余量下界 '+seatLower(r.lowerMm):
+      r.state==='OUTSIDE'?'有一处越界 '+artMicro(-r.witness.marginMm):'结论待复核';
+    const note=r.state==='REVIEW'?'尚未覆盖所有姿态，也未找到越界姿态。图中只显示一处可行位置。':
+      pose?'拖动滑块，观察同一套针和圆销一起移动。终点是找到的越界位置之一，未必最差。':
+      (r.basis==='GLOBAL'?'用两处间隙合并出的圆覆盖所有针心。':'分段核对了整个角度范围，共检查 '+r.testedIntervals+' 段。')+
+      '图中取基线平行时的一个位置。';
+    host.innerHTML='<div class="seat-head"><b>'+esc(row.id)+' · '+esc(row.net)+'</b><span class="'+seatTone(r.state)+'">'+esc(status)+
+      '</span></div><div class="seat-pair"><div class="seat-plot">'+seatMap(rec,choices,row,side)+
+      '<small>黄线定位　白圈选中</small></div><div class="seat-plot"><div id="seat-local"></div>'+
+      (pose?'<button id="seat-zoom" aria-pressed="false" aria-label="放大越界边缘十二倍">×12</button>':'')+
+      '<small id="seat-legend">绿圈针尖　虚线含误差</small></div></div>'+
+      (pose?'<div class="seat-path"><button id="seat-start" class="secondary">起点</button>'+
+        '<input aria-label="回放装夹偏移" type="range" min="0" max="100" step="1" value="100" id="seat-slider">'+
+        '<button id="seat-end" class="secondary">越界位置</button></div>':'')+
+      '<div id="seat-reads"></div><p>'+esc(note)+' 小圆表示销心可移动的范围，点表示销心。</p>'+
+      '<details class="seat-calc"><summary>复核孔距、坐标和误差</summary>'+
+      kv('显示的板',boardLabel(side==='old'?boardA:boardB,side==='old'?boardB:boardA))+
+      kv('目标焊盘（俯视）',r.pad+' · '+sideNames[r.side])+
+      kv('阻焊内缩',artMm(r.insetMm)+(r.maskAssumed?'（按配置假设）':''))+
+      kv('治具针心 / mm',seatText(row.fixture))+kv('焊盘中心 / mm',seatText(r.center))+
+      kv('针尖半径 ＋ 其余误差',artMm(row.radiusMm)+' ＋ '+artMm(rec.spec.otherMm))+
+      kv('销距 / 孔距',artMm(w.spanMm)+' / '+artMm(w.holeSpanMm))+
+      kv('基线夹角 / 可偏转范围',fixed(w.baseAngleDeg,6)+'° / ±'+fixed(w.limitDeg,6)+'°')+
+      w.holes.map((h,i)=>kv('销 '+(i+1)+' · 孔径 / 销径',h.pad+'　'+artMm(h.diameterMm)+' / '+artMm(w.dowels[i].diameterMm))+
+        kv('径向间隙',artMicro(h.gapMm))).join('')+'<div id="seat-coords"></div></details>';
+    const read=(key,value,bad=false)=>'<div><span>'+esc(key)+'</span><b class="'+(bad?'bad':'')+'">'+esc(value)+'</b></div>';
+    const slider=$('seat-slider');
+    let zoom=false;
+    const show=()=>{
+      try{
+        const pct=pose?Number(slider.value):0;
+        const live=pose?PF.seating.seatTravel(w,r.witness,pct/100):PF.seating.referenceSeat(w);
+        const {plot,point,margin}=seatDisk(row,r,live,zoom);
+        $('seat-local').innerHTML=plot;
+        if(pose){
+          $('seat-zoom').setAttribute('aria-pressed',String(zoom));
+          $('seat-zoom').textContent=zoom?'全貌':'×12';
+          $('seat-zoom').setAttribute('aria-label',zoom?'恢复焊盘全貌':'放大越界边缘十二倍');
+          $('seat-legend').textContent=zoom?'边缘 ×12　红色越界':'绿圈针尖　虚线含误差';
+        }
+        if(slider)slider.setAttribute('aria-valuetext','回放 '+pct+'%，当前余量 '+artMicro(margin));
+        $('seat-reads').innerHTML=read('此处余量',artMicro(margin),margin<0)+read('相对转角',signed(live.relativeDeg,5)+'°')+
+          live.seats.map((q,i)=>'<div class="seat-gap">'+seatGlyph(q,w.holes[i])+read(q.key+' 销边余隙',artMicro(Math.max(0,q.slackMm)))+'</div>').join('');
+        $('seat-coords').innerHTML=kv('当前针心 / mm',seatText(point,8))+
+          live.seats.map((q,i)=>kv('当前销 '+(i+1)+' 中心 / mm',seatText(q,8))).join('');
+      }catch(e){
+        for(const id of ['seat-local','seat-reads','seat-coords'])$(id).replaceChildren();
+        failDialog(e);
+      }
+    };
+    if(slider){
+      slider.oninput=show;
+      $('seat-zoom').onclick=()=>{zoom=!zoom;show();};
+      $('seat-start').onclick=()=>{slider.value=0;show();};
+      $('seat-end').onclick=()=>{slider.value=100;show();};
+    }
+    show();
+  }
+  for(const [i,b] of all('[data-seat-side]').entries())b.onclick=()=>{side=i?'next':'old';refresh();};
+  $('seat-pin').onchange=()=>{index=Number($('seat-pin').value);side=firstSide(rec.rows[index]);refresh();};
+  refresh();
+}
+
+
+// Only the packaged A/E lesson gets preset hardware. Imported boards
+// always start with blank inputs, including the non-dowel error term.
+function openSeating(lesson=false){
+  if(!fixture||replaySource)return;
+  const api=PF.seating,choices=api.seatChoices(boardA,boardB,plan);
+  const lab=scenario==='2'&&!measured&&JSON.stringify(plan)===JSON.stringify({...PF.plan.defaults,...samplePlan});
+  if(choices.length<2){
+    modal('试算两销装夹','<p>两版至少要有两对已匹配的同心非金属化圆孔。请在基准设置中核对孔型、镀层和对应关系。</p>');
+    return;
+  }
+  const pick=i=>'<label class="field">定位孔 '+i+' · 旧 → 新<select id="seat-key-'+i+'">'+
+    '<option value="">请选择</option>'+choices.map((q,j)=>option(j,q.key+' → '+q.next+'　⌀'+concise(q.oldHoleMm)+' / '+concise(q.newHoleMm))).join('')+
+    '</select></label>'+inputNumber('seat-d-'+i,'圆销 '+i+' 直径 / mm','','必填');
+  const units='<div class="seat-inputs">'+pick(1)+pick(2)+inputNumber('seat-rest','其余径向误差 / mm','','必填')+
+    '<button class="primary" id="seat-run">按输入试算</button></div>'+
+    '<p>尺寸按图纸填写。两根直圆销的中心固定在旧板标称孔心。请单列针尖半径以外、已扣除销孔游隙的径向误差，本次计算用它替换原公差项。原针表不变。</p>';
+  const presets='<div class="art-switch seat-presets" role="group" aria-label="切换示例销位或尺寸">'+
+    artPill('data-seats',0,'同边 H1＋H2',false)+artPill('data-seats',1,'对角 H2＋H3',false)+artPill('data-seats',2,'换粗销',false)+'</div>'+
+    '<p id="seat-intro"></p><details id="seat-edit"><summary>自选两个孔，修改圆销尺寸</summary>'+units+'</details>';
+  modal('试算两销装夹',(lab?presets:units)+'<div id="seat-output"></div>'+
+    '<p class="seat-limit">只检查两根圆销允许的平面刚体运动，以及指定焊盘与设计开窗。邻近网络、走线、夹紧变形和实物公差仍需另查。</p>',true);
+  const output=$('seat-output');
+  const key=i=>$('seat-key-'+i),diam=i=>$('seat-d-'+i),rest=$('seat-rest');
+  let active=null;
+  const clear=()=>{
+    output.replaceChildren();$('form-error').textContent='';
+    if(lab){
+      for(const b of all('[data-seats]'))b.setAttribute('aria-pressed','false');
+      $('seat-intro').textContent='尺寸或孔位已更改。请按输入重新试算。';
+    }
+    active=null;
+  };
+  function show(rec,preset){
+    active=rec;
+    if(lab){
+      for(const [i,b] of all('[data-seats]').entries())b.setAttribute('aria-pressed',String(i===preset));
+      const spec=rec.spec;
+      $('seat-intro').textContent='示例假设　孔径 2.794 mm，销径 '+
+        (spec.diametersMm[0]===spec.diametersMm[1]?spec.diametersMm[0]:spec.diametersMm.join(' / '))+
+        ' mm，另计径向误差 '+spec.otherMm+' mm。16 根共针的坐标不变。';
+    }
+    output.innerHTML=seatBanner(rec)+'<div id="seat-panel"></div>'+(lab?'<div id="seat-options"></div>':'')+
+      '<div class="actions"><button class="secondary" id="seat-json">装夹记录 JSON</button>'+act('close','返回','primary')+'</div>';
+    if(rec.rows.length)seatView(rec,choices);
+    if(lab)seatCompare();
+    $('seat-json').onclick=()=>{
+      if(rec===active)download('ProbeFit-seating.json',prettyJSON(rec),'application/json');
+    };
+  }
+  const trial=(keys,diametersMm,otherMm)=>{
+    const rec=api.checkSeating(boardA,boardB,plan,measured,{keys,diametersMm,otherMm});
+    if(measured)rec.originalFile={file:measurementName,sha256:measurementSha256};
+    return rec;
+  };
+  const run=(preset=-1)=>{
+    clear();
+    try{
+      const use=[1,2].map(i=>choices[key(i).value]);
+      if(use.some(q=>!q))throw new Error('请选择两个定位孔。');
+      const record=trial(use.map(q=>q.key),[1,2].map(i=>numberOr(diam(i).value)),numberOr(rest.value));
+      show(record,preset);
+    }catch(e){clear();failDialog(e);}
+  };
+  const load=(keys,d1,d2,other,preset)=>{
+    [1,2].forEach(i=>{key(i).value=choices.findIndex(p=>p.key===keys[i-1]);diam(i).value=i===1?d1:d2;});
+    rest.value=other;
+    $('seat-edit').open=false;
+    run(preset);
+  };
+  function seatCompare(){
+    const root=$('seat-options');
+    root.innerHTML='<details class="seat-calc"><summary>按这组尺寸，比较全部六种孔位</summary>'+
+      '<p>点一行查看该组合。若两销尺寸不同，编号较小的孔配销 1。正数是余量下界，不能按它推断实际最小余量的高低。</p><div class="seat-six"></div></details>';
+    root.firstChild.ontoggle=()=>{
+      const box=root.querySelector('.seat-six');
+      if(!root.firstChild.open||box.childElementCount||!active)return;
+      const {diametersMm:d,otherMm:mm}=active.spec;
+      try{
+        for(let i=1;i<=3;i++)for(let j=i+1;j<=4;j++){
+          const keys=['H'+i,'H'+j],rec=trial(keys,d,mm);
+          const line=document.createElement('button');
+          const same=keys.every((q,n)=>q===active.spec.keys[n]);
+          const caption=rec.state==='COVERED'?seatLower(Math.min(...seatMargins(rec))):seatWord(rec.state);
+          line.className=seatTone(rec.state);
+          line.setAttribute('aria-pressed',String(same));
+          line.innerHTML='<span>'+keys.join(' ＋ ')+'</span><span>'+(rec.counts?rec.counts.covered+' / '+rec.total:'—')+'</span><b>'+caption+'</b>';
+          line.onclick=()=>{
+            load(keys,...d,mm,-1);
+            $('dialog-body').scrollTop=0;
+          };
+          box.append(line);
+        }
+      }catch(e){box.replaceChildren();failDialog(e);}
+    };
+  }
+  for(const c of all('.seat-inputs input,.seat-inputs select'))c.oninput=clear;
+  $('seat-run').onclick=()=>run();
+  if(lab){
+    const preset=i=>load(i===0?['H1','H2']:['H2','H3'],i===2?2.8:2.7,i===2?2.8:2.7,.1,i);
+    for(const [i,b] of all('[data-seats]').entries())b.onclick=()=>preset(i);
+    if(lesson)preset(0);
+    else{
+      $('seat-edit').open=true;
+      $('seat-intro').textContent='请填入尺寸，或点上方任一示例。';
+    }
+  }
+}
+
 const datumLabel=(p,i)=>p.id.length>9?'D'+(i+1):p.id;
 function boreSketch(fit){
   const change=fit.datumChecks?.find(d=>d.message);
@@ -5211,6 +5868,7 @@ function openExport(){
     ['fixture','整套双版共针表',fixture?'CSV · 已将实际导出坐标回读两版。可重新导入，仍需实物验证。':report.verification.message,()=>download(basename+'-dual.csv',fixture,'text/csv')],
     ['delivery','核对回传针表',!fixture?'先取得完整双版共针表。':replaySource?'先恢复原针表，再核对回传。':'CSV · 对照原始任务找出少针、多针、坐标改动和两版接触风险。',()=>openDelivery(false)],
     ['cam','核对制板开窗',!fixture?'先取得完整双版共针表。':replaySource?'先恢复原针表，再核对制板文件。':'Gerber · 对照两版铜焊盘、阻焊开窗和飞针表，找出针表中看不到的差异。',()=>openArtwork(false)],
+    ['seat','试算两销装夹',!fixture?'先取得完整双版共针表。':replaySource?'先恢复原针表，再试算装夹。':'按两个孔和圆销的尺寸，检查同一套针表可能偏出哪些焊盘。',()=>openSeating(false)],
     ['brief','试用统计摘要','JSON · 仅含统计和状态，不含文件名、坐标、网络或针号。数量也可能敏感，分享前请检查。',()=>download('ProbeFit-brief.json',prettyJSON(PF.brief.checkBrief(report)),'application/json')],
     ['json','完整结果','JSON · 包含设置、基准残差、逐针证据和回读结论。',()=>download(basename+'.json',prettyJSON(report),'application/json')],
     ['html','交互式离线报告','HTML · 含板图、网络与针表。文件保存在本机，请注意保密。',()=>download(basename+'.html',savedHTML(),'text/html')],
@@ -5218,7 +5876,7 @@ function openExport(){
     ['print','打印或另存为 PDF','完整复核单 · 包含原位网络、逐针半径、移针量和核对栏。',()=>{closeModal();window.print();}]
   ];
   modal('导出结果', '<div class="save-list">'+actionList.map(([key,name,note])=>
-    '<button data-file="'+key+'" '+(key==='fixture'&&!fixture||(key==='delivery'||key==='cam')&&(!fixture||replaySource)?'disabled':'')+'>'+icon(key==='print'?'print':(key==='delivery'||key==='cam')?'search':'download')+'<span><b>'+name+
+    '<button data-file="'+key+'" '+(key==='fixture'&&!fixture||(key==='delivery'||key==='cam'||key==='seat')&&(!fixture||replaySource)?'disabled':'')+'>'+icon(key==='print'?'print':(key==='delivery'||key==='cam'||key==='seat')?'search':'download')+'<span><b>'+name+
       '</b><small>'+esc(note)+'</small></span>'+icon('next')+'</button>').join('')+'</div>');
   for(const [key,,,fn] of actionList)$('dialog-body').querySelector('[data-file="'+key+'"]').onclick=fn;
 }
@@ -5923,12 +6581,13 @@ function boot(){
   window.addEventListener('beforeprint',printView);
   // Deep links can only select built-in exercises at initial load. A saved
   // report always takes precedence and fragments never contain design data.
-  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps|pitch|mounts|paired|delivery|mask)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
-  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps',pitch:'pitch',mounts:'mounts',paired:'paired',delivery:'2',mask:'2'}[example[1]];
+  const example=!custom&&/^#(eco|dual|frame|datum|bore|steps|pitch|mounts|paired|delivery|mask|seating)(?:\/(TP(?:0[1-9]|1[0-6])))?$/.exec(location.hash);
+  if(example)scenario={eco:'1',dual:'2',frame:'3',datum:'4',bore:'5',steps:'steps',pitch:'pitch',mounts:'mounts',paired:'paired',delivery:'2',mask:'2',seating:'2'}[example[1]];
   attachPlot();setCase(scenario);
   if(report&&example?.[2])selectPin(example[2],true);
   if(fixture&&example?.[1]==='delivery')openDelivery(true);
   if(fixture&&example?.[1]==='mask')openArtwork(true);
+  if(fixture&&example?.[1]==='seating')openSeating(true);
 }
 boot();
 </script>
